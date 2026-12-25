@@ -163,6 +163,13 @@ router.get("/daily-sales", async (req, res, next) => {
         itemsSold: 0,
       }
 
+      // Visa is paid in USD, so USD stores show a single USD amount
+      const revenue = { ...salesData.revenue }
+      if (store.defaultCurrency === "usd") {
+        revenue.usd += revenue.visa
+        revenue.visa = 0
+      }
+
       const productsInStock = store.items
         .filter((item) => item.item_id && item.quantity > 0)
         .reduce((sum, item) => sum + item.quantity, 0)
@@ -174,7 +181,7 @@ router.get("/daily-sales", async (req, res, next) => {
           address: store.address,
         },
         totalSales: salesData.totalSales,
-        revenue: salesData.revenue,
+        revenue,
         transactions: salesData.transactions,
         itemsSold: salesData.itemsSold,
         productsInStock,
