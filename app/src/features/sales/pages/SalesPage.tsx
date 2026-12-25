@@ -149,7 +149,7 @@ export function SalesPage() {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
+    <div className="page-fill w-full min-w-0 gap-4">
       <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
         <div>
           <h1 className="text-[28px] leading-tight font-medium">Sales</h1>

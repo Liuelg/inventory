@@ -318,7 +318,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
           <UserMenu />
         </header>
         <div className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 has-[.page-fill]:flex has-[.page-fill]:min-h-0 has-[.page-fill]:flex-1 has-[.page-fill]:flex-col sm:px-6 lg:px-8">
             {children ?? <Outlet />}
           </div>
         </div>

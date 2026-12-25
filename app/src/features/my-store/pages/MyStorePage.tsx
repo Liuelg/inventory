@@ -92,7 +92,7 @@ export function MyStorePage() {
   ]
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="page-fill w-full gap-4">
       <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-[28px] leading-tight font-medium">My store</h1>
@@ -123,14 +123,16 @@ export function MyStorePage() {
         </div>
       ) : null}
 
-      <DataTable
-        data={items}
-        columns={columns}
-        keyExtractor={(item) => item._id || item.item_id._id}
-        loading={isLoading}
-        emptyMessage="No products in stock."
-        fixedHeader
-      />
+      <div className="page-fill-body">
+        <DataTable
+          data={items}
+          columns={columns}
+          keyExtractor={(item) => item._id || item.item_id._id}
+          loading={isLoading}
+          emptyMessage="No products in stock."
+          fixedHeader
+        />
+      </div>
     </div>
   )
 }

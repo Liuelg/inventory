@@ -2,7 +2,7 @@ import { GoodInTable } from "../components/GoodInTable"
 
 export function GoodInPage() {
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="page-fill w-full gap-4">
       <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
         <div>
           <h1 className="text-[28px] leading-tight font-medium">Stock in</h1>

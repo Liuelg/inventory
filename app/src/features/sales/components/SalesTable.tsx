@@ -445,7 +445,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-fill-body gap-4">
       {remove.error ? (
         <p className="text-sm text-destructive" role="alert">
           {remove.error.message}

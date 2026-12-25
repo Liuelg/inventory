@@ -142,7 +142,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-fill-body gap-4">
       <DataTable
         data={stockouts ?? []}
         columns={columns}

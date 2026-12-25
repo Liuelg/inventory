@@ -187,6 +187,26 @@
 @utility table-scroll {
   max-height: 65svh;
   overflow: auto;
+
+  .page-fill & {
+    max-height: none;
+  }
+}
+
+/* A page that fits the screen, so only its table scrolls. The layout sizes it. */
+@utility page-fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The part of a page-fill page that takes the leftover height */
+@utility page-fill-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 18rem;
 }
 
 @utility no-scrollbar {
