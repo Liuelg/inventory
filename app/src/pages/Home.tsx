@@ -17,6 +17,36 @@ function formatCurrency(amount: number) {
   )
 }
 
+const REVENUE_CURRENCIES = [
+  { code: "birr", label: "Birr" },
+  { code: "usd", label: "USD" },
+  { code: "eur", label: "EUR" },
+  { code: "gbp", label: "GBP" },
+  { code: "visa", label: "USD Visa" },
+] as const
+
+function Revenue({ row }: { row: DailySalesRow }) {
+  const { revenue } = row
+  const amounts = revenue
+    ? REVENUE_CURRENCIES.map(({ code, label }) => ({
+        label,
+        amount: revenue[code],
+      })).filter(({ amount }) => amount > 0)
+    : [{ label: "USD", amount: row.totalSales }]
+
+  if (amounts.length === 0) return "0"
+  return (
+    <ul className="grid justify-end gap-x-1.5 gap-y-0.5">
+      {amounts.map(({ label, amount }) => (
+        <li key={label} className="col-span-2 grid grid-cols-subgrid">
+          <span>{formatCurrency(amount)}</span>
+          <span className="text-left text-muted-foreground">{label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 const columns: ColumnDef<DailySalesRow>[] = [
   {
     header: "Store",
@@ -31,7 +61,7 @@ const columns: ColumnDef<DailySalesRow>[] = [
   },
   {
     header: "Revenue",
-    cell: (row) => formatCurrency(row.totalSales),
+    cell: (row) => <Revenue row={row} />,
     className: "text-right font-mono text-[13px] whitespace-nowrap tabular-nums",
   },
   {
@@ -175,7 +205,7 @@ export function Home() {
             <div className="mt-auto flex items-center gap-3 pt-4">
               <span aria-hidden className="stitch w-10" />
               <p className="text-xs text-muted-foreground">
-                {isLoading ? "Loading stores" : `Across ${storeCount}`}
+                {isLoading ? "Loading stores" : `USD equivalent · across ${storeCount}`}
               </p>
             </div>
           </div>

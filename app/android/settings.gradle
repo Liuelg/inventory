@@ -1,0 +1,8 @@
+plugins {
+    // Fetches the Java 21 that Capacitor's plugins compile with, if it is missing
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+include ':app'
+
+apply from: 'capacitor.settings.gradle'

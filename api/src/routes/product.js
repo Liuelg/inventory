@@ -25,6 +25,7 @@ router.post("/", async (req, res) => {
     if (req.user?.role !== "admin") {
       delete body.price;
       delete body.previous_prices;
+      delete body.taxType;
     }
 
     // Prevent duplicate products by name (case-insensitive)
@@ -81,6 +82,7 @@ router.patch("/:id", async (req, res) => {
     if (req.user?.role !== "admin") {
       delete body.price;
       delete body.previous_prices;
+      delete body.taxType;
     }
 
     const oldProduct = await Product.findByIdAndUpdate(

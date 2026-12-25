@@ -13,6 +13,9 @@ function getTodayRange() {
   return { start, end }
 }
 
+const CURRENCIES = ["birr", "usd", "eur", "gbp", "visa"]
+const noRevenue = () => Object.fromEntries(CURRENCIES.map((c) => [c, 0]))
+
 function computeItemPriceUSD(item, rates) {
   const safeRates = {
     eur: rates?.eur > 0 ? rates.eur : 1,
@@ -122,6 +125,7 @@ router.get("/daily-sales", async (req, res, next) => {
 
       const existing = salesMap.get(storeId) || {
         totalSales: 0,
+        revenue: noRevenue(),
         transactions: 0,
         itemsSold: 0,
       }
@@ -131,8 +135,16 @@ router.get("/daily-sales", async (req, res, next) => {
         0
       )
 
+      // What customers actually paid, in each currency, without conversion
+      for (const item of sale.items) {
+        for (const currency of CURRENCIES) {
+          existing.revenue[currency] += item[currency] || 0
+        }
+      }
+
       salesMap.set(storeId, {
         totalSales: existing.totalSales + (sale.totalAmount || 0),
+        revenue: existing.revenue,
         transactions: existing.transactions + 1,
         itemsSold: existing.itemsSold + itemsQuantity,
       })
@@ -146,6 +158,7 @@ router.get("/daily-sales", async (req, res, next) => {
       const storeId = store._id.toString()
       const salesData = salesMap.get(storeId) || {
         totalSales: 0,
+        revenue: noRevenue(),
         transactions: 0,
         itemsSold: 0,
       }
@@ -161,6 +174,7 @@ router.get("/daily-sales", async (req, res, next) => {
           address: store.address,
         },
         totalSales: salesData.totalSales,
+        revenue: salesData.revenue,
         transactions: salesData.transactions,
         itemsSold: salesData.itemsSold,
         productsInStock,

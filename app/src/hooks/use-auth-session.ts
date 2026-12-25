@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
 import {
-  clearAuthSession,
   fetchCurrentUser,
   getAuthToken,
   getStoredUser,
@@ -19,8 +18,9 @@ export function useAuthSession() {
       try {
         return await fetchCurrentUser()
       } catch {
-        clearAuthSession()
-        return null
+        // Offline or server trouble: stay signed in with what we know. The
+        // API still checks the token on every request.
+        return getStoredUser()
       }
     },
     initialData: () => {

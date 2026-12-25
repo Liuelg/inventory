@@ -18,6 +18,8 @@ export type Product = {
   prices?: ProductPrice[]
   previous_prices?: number
   tags?: string[]
+  /** 1 = VAT applies, 4 = non-taxable */
+  taxType?: number
   image?: string
 }
 
@@ -30,5 +32,7 @@ export type ProductPayload = {
   prices?: ProductPrice[]
   previous_prices?: number
   tags?: string[]
+  /** 1 = VAT applies, 4 = non-taxable */
+  taxType?: number
   image?: string
 }

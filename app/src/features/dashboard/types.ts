@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/features/currency/types"
+
 export type DashboardStore = {
   _id: string
   name: string
@@ -6,7 +8,10 @@ export type DashboardStore = {
 
 export type DailySalesRow = {
   store: DashboardStore
+  /** USD equivalent */
   totalSales: number
+  /** Amounts as paid, per currency. Missing on servers not yet updated. */
+  revenue?: Record<CurrencyCode, number>
   transactions: number
   itemsSold: number
   productsInStock: number

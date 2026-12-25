@@ -1,3 +1,4 @@
+import { saveFile } from "@/lib/native"
 import * as XLSX from "xlsx"
 import { getCurrencySymbol } from "./components/CurrencySelector"
 import type { Sale, SaleItem } from "./types"
@@ -192,5 +193,6 @@ export function exportSalesToExcel(
   XLSX.utils.book_append_sheet(wb, personWs, "By Sales Person")
 
   const fileName = `sales_export_${dateLabel}.xlsx`
-  XLSX.writeFile(wb, fileName)
+  const data = XLSX.write(wb, { bookType: "xlsx", type: "array" })
+  void saveFile(new Blob([data]), fileName)
 }

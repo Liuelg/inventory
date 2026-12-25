@@ -15,6 +15,7 @@ import { useProducts } from "@/features/products/hooks"
 import { getProductImageUrl, getPriceCurrency } from "@/features/products/utils"
 import { useStore, useStores } from "@/features/stores/hooks"
 import { useCreateSale, useUpdateSale } from "../hooks"
+import { useEInvoicingStatus } from "@/features/einvoices/hooks"
 import {
   Select,
   SelectContent,
@@ -29,7 +30,7 @@ interface SalesFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   editing?: Sale | null
-  onSuccess?: () => void
+  onSuccess?: (sale: Sale) => void
 }
 
 type SaleItemForm = {
@@ -49,6 +50,8 @@ type SaleItemForm = {
 type SaleFormState = {
   date: string
   remarks: string
+  customerName: string
+  customerTin: string
   items: SaleItemForm[]
 }
 
@@ -68,6 +71,8 @@ const emptyItem: SaleItemForm = {
 const initialState: SaleFormState = {
   date: "",
   remarks: "",
+  customerName: "",
+  customerTin: "",
   items: [{ ...emptyItem }],
 }
 
@@ -119,6 +124,8 @@ function getInitialState(editing?: Sale | null): SaleFormState {
   return {
     date: editing.date_time ? formatDateInputValue(editing.date_time) : "",
     remarks: editing.remarks ?? "",
+    customerName: editing.customerName ?? "",
+    customerTin: editing.customerTin ?? "",
     items: editing.items.length
       ? editing.items.map((i) => ({
           item_id: getItemId(i.item_id),
@@ -336,6 +343,12 @@ export function SalesForm({
   )
   const [error, setError] = useState<string | null>(null)
   const [selectedStoreId, setSelectedStoreId] = useState<string>("")
+  // Stays the same when the sale is resent after a lost connection, so the
+  // server can tell it apart from a second sale
+  const [clientRef] = useState(
+    () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+  )
+  const { data: einvoicing } = useEInvoicingStatus()
   const { data: session } = useAuthSession()
   const { data: products } = useProducts()
   const { data: allStores } = useStores()
@@ -354,6 +367,9 @@ export function SalesForm({
     : isAdmin
       ? selectedStoreId
       : session?.store || ""
+
+  const registersTax =
+    !!einvoicing?.enabled && einvoicing.stores.includes(activeStoreId)
 
   const { data: activeStore } = useStore(activeStoreId)
   const create = useCreateSale()
@@ -587,12 +603,23 @@ export function SalesForm({
       }
     }
 
+    const customerTin = form.customerTin.trim()
+    if (registersTax && customerTin && !/^\d{10}$/.test(customerTin)) {
+      setError("The customer's TIN must be 10 digits.")
+      return
+    }
+
     if (!session?.id) {
       setError("You must be logged in.")
       return
     }
 
     const payload = toPayload(form, editing, isAdmin ? selectedStoreId : undefined)
+    if (registersTax) {
+      payload.customerName = form.customerName.trim()
+      payload.customerTin = customerTin
+    }
+    if (!editing) payload.clientRef = clientRef
     const fd = new FormData()
     fd.append("data", JSON.stringify(payload))
 
@@ -606,7 +633,7 @@ export function SalesForm({
       update.mutate(
         { id: editing._id, payload: fd },
         {
-          onSuccess: () => onSuccess?.(),
+          onSuccess: (sale) => onSuccess?.(sale),
           onError: (err) => setError(err.message),
         }
       )
@@ -614,7 +641,7 @@ export function SalesForm({
     }
 
     create.mutate(fd, {
-      onSuccess: () => onSuccess?.(),
+      onSuccess: (sale) => onSuccess?.(sale),
       onError: (err) => setError(err.message),
     })
   }
@@ -689,6 +716,28 @@ export function SalesForm({
               onChange={(e) => setField("remarks", e.target.value)}
             />
           </div>
+
+          {registersTax ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="customer-name">Customer name (optional)</Label>
+                <Input
+                  id="customer-name"
+                  value={form.customerName}
+                  onChange={(e) => setField("customerName", e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="customer-tin">Customer TIN (optional)</Label>
+                <Input
+                  id="customer-tin"
+                  inputMode="numeric"
+                  value={form.customerTin}
+                  onChange={(e) => setField("customerTin", e.target.value)}
+                />
+              </div>
+            </div>
+          ) : null}
 
           <Label>Items</Label>
 
@@ -864,14 +913,16 @@ export function SalesForm({
                       <span className="text-destructive">×</span>
                     </Button>
                   </div>
-                  <div className="flex items-end gap-1.5">
+                  <div className="flex items-end gap-3">
                     <div className="shrink-0">{photoTrigger}</div>
-                    <div className="flex-1 min-w-0">{qtyInput}</div>
-                    <div className="flex-1 min-w-0">{eurInput}</div>
-                    <div className="flex-1 min-w-0">{usdInput}</div>
-                    <div className="flex-1 min-w-0">{birrInput}</div>
-                    <div className="flex-1 min-w-0">{visaInput}</div>
-                    <div className="flex-1 min-w-0">{gbpInput}</div>
+                    <div className="min-w-0 flex-1">{qtyInput}</div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 [&_input]:h-10 [&_input]:text-base">
+                    {birrInput}
+                    {usdInput}
+                    {eurInput}
+                    {visaInput}
+                    {gbpInput}
                   </div>
                 </div>
 

@@ -129,6 +129,7 @@ export function MyStorePage() {
         keyExtractor={(item) => item._id || item.item_id._id}
         loading={isLoading}
         emptyMessage="No products in stock."
+        fixedHeader
       />
     </div>
   )

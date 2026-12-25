@@ -19,6 +19,7 @@ export function useCreateSale() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sales"] })
+      qc.invalidateQueries({ queryKey: ["einvoices"] })
       qc.invalidateQueries({ queryKey: ["stores"] })
       qc.invalidateQueries({ queryKey: ["dashboard"] })
     },
@@ -41,6 +42,7 @@ export function useUpdateSale() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sales"] })
+      qc.invalidateQueries({ queryKey: ["einvoices"] })
       qc.invalidateQueries({ queryKey: ["stores"] })
       qc.invalidateQueries({ queryKey: ["dashboard"] })
     },
@@ -54,6 +56,7 @@ export function useDeleteSale() {
     mutationFn: (id: string) => saleApi.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sales"] })
+      qc.invalidateQueries({ queryKey: ["einvoices"] })
       qc.invalidateQueries({ queryKey: ["stores"] })
       qc.invalidateQueries({ queryKey: ["dashboard"] })
     },

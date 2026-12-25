@@ -33,6 +33,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar.tsx"
+import { BottomNav } from "@/layout/bottom-nav.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
 import { useStore } from "@/features/stores/hooks"
@@ -252,12 +253,12 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         : undefined
 
   return (
-    <SidebarProvider className="h-svh overflow-hidden bg-sidebar p-2">
+    <SidebarProvider className="h-svh overflow-hidden bg-sidebar pt-(--safe-top) md:p-2">
       <Sidebar
         collapsible="icon"
         className="left-2 h-svh overflow-hidden border-0 bg-sidebar"
       >
-        <SidebarHeader className="px-2 pt-3 pb-4">
+        <SidebarHeader className="px-2 pt-[calc(var(--safe-top)+0.75rem)] pb-4">
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
@@ -301,10 +302,13 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         </SidebarContent>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden rounded-xl bg-background ring-1 ring-border">
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-background md:rounded-xl md:ring-1 md:ring-border">
         <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <SidebarTrigger className="text-muted-foreground" />
+            <SidebarTrigger className="hidden text-muted-foreground md:inline-flex" />
+            <span className="truncate text-sm font-medium md:hidden">
+              {context ?? APP_NAME}
+            </span>
             {IS_DEMO ? (
               <span className="truncate text-xs text-muted-foreground">
                 Demo · sample data, resets daily
@@ -318,6 +322,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
             {children ?? <Outlet />}
           </div>
         </div>
+        <BottomNav />
       </SidebarInset>
     </SidebarProvider>
   )

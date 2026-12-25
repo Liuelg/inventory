@@ -1,3 +1,4 @@
+import { saveFile } from "@/lib/native"
 import * as XLSX from "xlsx"
 import type { ReportData, ReportType } from "./types"
 import { getCurrencySymbol } from "@/features/sales/components/CurrencySelector"
@@ -273,5 +274,6 @@ export function generateReportExcel(report: ReportData) {
   }
 
   const fileName = `${report.type}_${report.start}_${report.end}.xlsx`
-  XLSX.writeFile(wb, fileName)
+  const data = XLSX.write(wb, { bookType: "xlsx", type: "array" })
+  void saveFile(new Blob([data]), fileName)
 }

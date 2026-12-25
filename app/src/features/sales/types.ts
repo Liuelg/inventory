@@ -1,5 +1,6 @@
 import type { Product } from "@/features/products/types"
 import type { CurrencyRates } from "@/features/currency/types"
+import type { EInvoiceSummary } from "@/features/einvoices/types"
 
 export type SaleItem = {
   item_id: string | Product
@@ -20,6 +21,8 @@ export type Sale = {
   totalAmount: number
   rates?: CurrencyRates
   customerName?: string
+  customerTin?: string
+  einvoice?: EInvoiceSummary
   salesName?: string
   store: string | { _id: string; name?: string }
   processedBy: string | { _id: string; name?: string; email?: string }
@@ -40,6 +43,8 @@ export type SalePayload = {
   items: Omit<SaleItem, "_id">[]
   totalAmount: number
   customerName?: string
+  customerTin?: string
+  clientRef?: string
   date_time?: string
   store?: string
   remarks?: string

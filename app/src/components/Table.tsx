@@ -26,6 +26,8 @@ export interface DataTableProps<T> {
   loading?: boolean
   containerClassName?: string
   tableClassName?: string
+  /** Scroll the rows inside the table and keep the header in view */
+  fixedHeader?: boolean
   onRowClick?: (row: T) => void
 }
 
@@ -37,6 +39,7 @@ export function DataTable<T>({
   loading = false,
   containerClassName,
   tableClassName,
+  fixedHeader = false,
   onRowClick,
 }: DataTableProps<T>) {
   if (loading) {
@@ -55,16 +58,20 @@ export function DataTable<T>({
     <div
       className={cn(
         "relative w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-card",
+        fixedHeader && "table-scroll",
         containerClassName
       )}
     >
       <table className={cn("w-full caption-bottom border-separate border-spacing-0 text-sm", tableClassName)}>
-        <TableHeader className="bg-card shadow-[0_1px_0_0_var(--border)]">
+        <TableHeader className="bg-card">
           <TableRow>
             {columns.map((col, i) => (
               <TableHead
                 key={i}
-                className={cn("sticky top-0 z-10 bg-card", col.className)}
+                className={cn(
+                  "sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]",
+                  col.className
+                )}
               >
                 {col.header}
               </TableHead>

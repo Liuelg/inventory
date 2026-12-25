@@ -55,7 +55,14 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Capacitor sets --safe-area-inset-*; browsers only have env() */
 :root {
+    --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+:root {
+    color-scheme: light;
     /* Warm graphite ramp, cognac leather accent */
     --background: #f8f7f5;
     --foreground: #1c1a17;
@@ -97,6 +104,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --background: #161615;
     --foreground: #edebe6;
     --card: #1b1b19;
@@ -173,6 +181,12 @@
   );
   height: 2px;
   border-radius: 1px;
+}
+
+/* The rows scroll inside the table, so its sticky header stays in view */
+@utility table-scroll {
+  max-height: 65svh;
+  overflow: auto;
 }
 
 @utility no-scrollbar {

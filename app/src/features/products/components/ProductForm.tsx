@@ -42,6 +42,7 @@ type ProductFormState = {
   prices: PriceRow[]
   previousPrice: string
   tags: string
+  taxable: boolean
 }
 
 const emptyPriceRow: PriceRow = { amount: "", currency: "USD" }
@@ -54,6 +55,7 @@ const initialState: ProductFormState = {
   prices: [{ ...emptyPriceRow }],
   previousPrice: "",
   tags: "",
+  taxable: false,
 }
 
 function getId(value: string | { _id: string } | undefined | null): string {
@@ -99,6 +101,7 @@ function getInitialState(editing?: Product | null): ProductFormState {
         ? String(editing.previous_prices)
         : "",
     tags: editing.tags?.join(", ") ?? "",
+    taxable: editing.taxType === 1,
   }
 }
 
@@ -117,6 +120,8 @@ function toPayload(form: ProductFormState, isAdmin: boolean): ProductPayload {
   }
 
   if (isAdmin) {
+    payload.taxType = form.taxable ? 1 : 4
+
     const validPrices = form.prices
       .map((p) => ({
         amount: p.amount.trim() ? Number(p.amount) : undefined,
@@ -297,6 +302,18 @@ export function ProductForm({
               </SelectContent>
             </Select>
           </div>
+
+          {isAdmin && (
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-4"
+                checked={form.taxable}
+                onChange={(e) => setField("taxable", e.target.checked)}
+              />
+              VAT applies to this product
+            </label>
+          )}
 
           {isAdmin && (
             <div className="grid gap-3">

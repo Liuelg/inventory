@@ -8,6 +8,15 @@ import { getLatestRates } from '../services/rates.js';
 import { uploadSaleImages } from '../middleware/upload.js';
 import { sendSaleNotification } from '../services/telegram.js';
 import { voidInvoice } from '../services/peds.js';
+import EInvoice from '../models/EInvoice.js';
+import {
+  attachInvoices,
+  enqueueSale,
+  isStoreEnabled,
+  rebuildInvoice,
+  saleLock,
+  submitInvoice,
+} from '../services/einvoice/index.js';
 
 const router = Router();
 
@@ -62,62 +71,73 @@ function mapImagesToItems(body, files) {
   return { ...body, items };
 }
 
-// Helper to deduct sold items from store inventory
+function findShelf(store, item) {
+  const productId = item.item_id.toString();
+  return store.items.find(
+    (i) => i.item_id.toString() === productId && (item.price === undefined || i.price === item.price)
+  );
+}
+
+// Helper to deduct sold items from store inventory. Each deduction is atomic:
+// several phones can sell from the same shelf at once.
 async function deductItemsFromStore(storeId, items) {
   const store = await Store.findById(storeId);
   if (!store) {
     throw new Error('Store not found');
   }
 
-  for (const sold of items) {
-    const productId = sold.item_id.toString();
-    const existing = store.items.find(
-      (i) => i.item_id.toString() === productId && (sold.price === undefined || i.price === sold.price)
-    );
+  const done = [];
+  try {
+    for (const sold of items) {
+      const existing = findShelf(store, sold);
+      if (!existing) {
+        throw new Error('Product not available in store');
+      }
 
-    if (!existing) {
-      throw new Error('Product not available in store');
-    }
-
-    if (existing.quantity < sold.quantity) {
-      throw new Error(
-        `Insufficient stock for ${existing.item_id?.name || 'product'}. Available: ${existing.quantity}, Requested: ${sold.quantity}`
+      const result = await Store.updateOne(
+        { _id: storeId, items: { $elemMatch: { _id: existing._id, quantity: { $gte: sold.quantity } } } },
+        { $inc: { 'items.$.quantity': -sold.quantity } }
       );
+      if (result.matchedCount === 0) {
+        throw new Error(
+          `Insufficient stock. Available: ${existing.quantity}, Requested: ${sold.quantity}`
+        );
+      }
+      done.push(sold);
     }
-
-    existing.quantity -= sold.quantity;
+  } catch (err) {
+    // All or nothing
+    await restoreItemsToStore(storeId, done);
+    throw err;
   }
-
-  await store.save();
-  return store;
 }
 
 // Helper to restore items to store inventory
 async function restoreItemsToStore(storeId, items) {
+  if (items.length === 0) return;
   const store = await Store.findById(storeId);
   if (!store) {
     throw new Error('Store not found');
   }
 
   for (const item of items) {
-    const productId = item.item_id.toString();
-    const existing = store.items.find(
-      (i) => i.item_id.toString() === productId && (item.price === undefined || i.price === item.price)
+    const existing = findShelf(store, item);
+    const result = existing && await Store.updateOne(
+      { _id: storeId, 'items._id': existing._id },
+      { $inc: { 'items.$.quantity': item.quantity } }
     );
+    if (result?.matchedCount) continue;
 
-    if (existing) {
-      existing.quantity += item.quantity;
-    } else {
-      store.items.push({
-        item_id: item.item_id,
-        quantity: item.quantity,
-        price: item.price ?? ((item.eur || 0) + (item.usd || 0) + (item.birr || 0) + (item.visa || 0) + (item.gbp || 0)),
-      });
-    }
+    await Store.updateOne({ _id: storeId }, {
+      $push: {
+        items: {
+          item_id: item.item_id,
+          quantity: item.quantity,
+          price: item.price ?? ((item.eur || 0) + (item.usd || 0) + (item.birr || 0) + (item.visa || 0) + (item.gbp || 0)),
+        },
+      },
+    });
   }
-
-  await store.save();
-  return store;
 }
 
 router.post('/', uploadSaleImages, async (req, res) => {
@@ -146,6 +166,16 @@ router.post('/', uploadSaleImages, async (req, res) => {
       return res.status(400).json({ message: 'Assigned store does not have a branch code. Contact an admin.' });
     }
 
+    // The app resends a sale when the connection dropped before our answer
+    const clientRef = typeof body.clientRef === 'string' && body.clientRef ? body.clientRef : undefined;
+    if (clientRef) {
+      const existing = await Sale.findOne({ clientRef, store: storeId });
+      if (existing) {
+        Object.values(req.files || {}).flat().forEach((file) => deleteImage(file.path));
+        return res.status(200).json((await attachInvoices([existing]))[0]);
+      }
+    }
+
     // Atomically increment invoice counter for this store
     const counter = await InvoiceCounter.findOneAndUpdate(
       { store: storeId },
@@ -170,20 +200,43 @@ router.post('/', uploadSaleImages, async (req, res) => {
     // Deduct from store inventory
     await deductItemsFromStore(storeId, items);
 
-    const rates = await getLatestRates();
-    const totalAmount = computeConvertedTotal(items, rates);
+    let sale;
+    try {
+      const rates = await getLatestRates();
+      const totalAmount = computeConvertedTotal(items, rates);
+      const needsEInvoice = (await isStoreEnabled(store)) || undefined;
 
-    const sale = new Sale({
-      ...body,
-      store: storeId,
-      invoiceNumber,
-      items,
-      totalAmount,
-      rates,
-      processedBy: req.user?.sub,
-      salesName: req.user?.name || undefined,
-    });
-    await sale.save();
+      sale = new Sale({
+        ...body,
+        store: storeId,
+        invoiceNumber,
+        items,
+        totalAmount,
+        rates,
+        processedBy: req.user?.sub,
+        salesName: req.user?.name || undefined,
+        clientRef,
+        needsEInvoice,
+      });
+      await sale.save();
+    } catch (err) {
+      // Nothing was sold, so put the stock back
+      await restoreItemsToStore(storeId, items);
+      throw err;
+    }
+
+    // Register the tax invoice in the background. The sale is saved either
+    // way: whatever fails here is picked up again by the e-invoice worker.
+    if (sale.needsEInvoice) {
+      try {
+        const invoice = await enqueueSale(sale);
+        submitInvoice(invoice._id).catch((err) => {
+          console.error('[einvoice] Submit error:', err.message);
+        });
+      } catch (err) {
+        console.error('[einvoice] Could not queue invoice:', err.message);
+      }
+    }
 
     // Send Telegram notification (fire-and-forget, should not block the response)
     try {
@@ -195,7 +248,7 @@ router.post('/', uploadSaleImages, async (req, res) => {
       console.error('[telegram] Notification error:', err.message);
     }
 
-    res.status(201).json(sale);
+    res.status(201).json((await attachInvoices([sale]))[0]);
   } catch (err) {
     // Clean up uploaded images on error
     if (req.files) {
@@ -217,7 +270,7 @@ router.get('/', async (req, res) => {
         model: 'Products'
       })
       .sort({ date_time: -1, _id: -1 });
-    res.json(sales);
+    res.json(await attachInvoices(sales));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -242,7 +295,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Sale record not found' });
     }
 
-    res.json(sale);
+    res.json((await attachInvoices([sale]))[0]);
   } catch (err) {
     if (err.kind === 'ObjectId') {
       return res.status(400).json({ message: 'Invalid Sale ID format' });
@@ -260,6 +313,9 @@ router.patch('/:id', uploadSaleImages, async (req, res) => {
     delete body.store;
     delete body.processedBy;
     delete body.salesName;
+    delete body.clientRef;
+    delete body.invoiceNumber;
+    delete body.needsEInvoice;
 
     // Always load the existing sale so we can preserve immutable fields
     const existingSale = await Sale.findById(req.params.id);
@@ -271,6 +327,9 @@ router.patch('/:id', uploadSaleImages, async (req, res) => {
     if (!isAdmin && existingSale.store.toString() !== req.user?.store?.toString?.()) {
       return res.status(404).json({ message: 'Sale record not found' });
     }
+
+    const lock = await saleLock(existingSale, 'edit');
+    if (lock) return res.status(409).json({ message: lock });
 
     // Preserve the original sale date unless the client explicitly sent a new one
     if (!body.date_time) {
@@ -337,7 +396,18 @@ router.patch('/:id', uploadSaleImages, async (req, res) => {
       });
     }
 
-    res.json(updatedSale);
+    // Only a rejected invoice gets this far: send it again with the new data
+    const invoice = await EInvoice.findOne({ sale: updatedSale._id });
+    if (invoice) {
+      const rebuilt = await rebuildInvoice(invoice, req.user);
+      if (rebuilt?.status === 'pending') {
+        submitInvoice(rebuilt._id).catch((err) => {
+          console.error('[einvoice] Submit error:', err.message);
+        });
+      }
+    }
+
+    res.json((await attachInvoices([updatedSale]))[0]);
   } catch (err) {
     if (req.files) {
       Object.values(req.files).flat().forEach((file) => deleteImage(file.path));
@@ -357,11 +427,31 @@ router.delete('/:id', async (req, res) => {
       ? { _id: req.params.id }
       : { _id: req.params.id, store: req.user?.store };
 
+    const saleToDelete = await Sale.findOne(query);
+    const lock = saleToDelete && (await saleLock(saleToDelete, 'delete'));
+    if (lock) return res.status(409).json({ message: lock });
+
     const deletedSale = await Sale.findOneAndDelete(query);
 
     if (!deletedSale) {
       return res.status(404).json({ message: 'Sale record not found' });
     }
+
+    // A refused invoice was never registered, so there is nothing to cancel
+    await EInvoice.updateOne(
+      { sale: deletedSale._id, status: 'rejected' },
+      {
+        $set: { status: 'cancelled' },
+        $push: {
+          events: {
+            type: 'cancelled',
+            message: 'Sale deleted before registration',
+            user: req.user?.sub,
+            userName: req.user?.name,
+          },
+        },
+      }
+    );
 
     // Restore quantities to store inventory
     await restoreItemsToStore(deletedSale.store, deletedSale.items);

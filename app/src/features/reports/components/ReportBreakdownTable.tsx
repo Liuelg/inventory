@@ -33,8 +33,8 @@ export function ReportBreakdownTable({ data }: Props) {
 
   return (
     <div className="rounded-md border">
-      <Table>
-        <TableHeader className="sticky top-0 z-10 bg-background">
+      <Table containerClassName="table-scroll rounded-md">
+        <TableHeader className="sticky top-0 z-10 bg-background shadow-[0_1px_0_0_var(--border)]">
           <TableRow>
             <TableHead className="bg-background">Product</TableHead>
             <TableHead className="bg-background text-right">Quantity</TableHead>

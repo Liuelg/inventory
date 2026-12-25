@@ -6,12 +6,14 @@ import {
   HomeIcon,
   ListIcon,
   Package,
+  ReceiptText,
   ShoppingCart,
   Store,
   Truck,
   Users,
 } from "lucide-react"
 import { useLocation } from "react-router-dom"
+import { useEInvoicingStatus } from "@/features/einvoices/hooks"
 import { useAuthSession } from "./use-auth-session.ts"
 
 export type UserRole = "admin" | "sales" | "stock"
@@ -78,6 +80,13 @@ const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     roles: ["admin", "sales"],
   },
   {
+    title: "Tax invoices",
+    to: "/tax-invoices",
+    icon: ReceiptText,
+    tooltip: "Tax invoices",
+    roles: ["admin", "sales"],
+  },
+  {
     title: "Stock in",
     to: "/good-ins",
     icon: Truck,
@@ -107,8 +116,14 @@ export function useSidebarNavItems(): SidebarNavItemResolved[] {
   const { data: session } = useAuthSession()
   const role = (session?.role as UserRole) || "stock"
 
-  const allowedItems = SIDEBAR_NAV_ITEMS.filter((item) =>
-    item.roles.includes(role)
+  const { data: einvoicing } = useEInvoicingStatus()
+  const showTaxInvoices =
+    role === "admin" ? einvoicing?.enabled : einvoicing?.myStoreEnabled
+
+  const allowedItems = SIDEBAR_NAV_ITEMS.filter(
+    (item) =>
+      item.roles.includes(role) &&
+      (item.to !== "/tax-invoices" || showTaxInvoices)
   )
 
   return allowedItems.map((item) => ({

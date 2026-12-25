@@ -15,8 +15,10 @@ export async function fetcher<T>(
     headers.set("Authorization", `Bearer ${token}`)
   }
   const res = await fetch(`${API_BASE}${path}`, {
-    headers,
     ...options,
+    headers,
+  }).catch(() => {
+    throw new Error("No connection to the server. Check the internet and try again.")
   })
   const json = await res.json().catch(() => null)
   if (res.status === 401) {

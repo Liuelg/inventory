@@ -224,6 +224,7 @@ export function StoreDetailPage() {
                 columns={saleColumns}
                 keyExtractor={(s) => s._id}
                 emptyMessage="No sales recorded today."
+                fixedHeader
               />
             </div>
 
@@ -235,6 +236,7 @@ export function StoreDetailPage() {
                 columns={remainingColumns}
                 keyExtractor={(r) => r.key}
                 emptyMessage="No products in stock."
+                fixedHeader
               />
             </div>
           </div>

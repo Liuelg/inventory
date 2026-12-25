@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table"
 import { Pencil, Trash2, Eye } from "lucide-react"
 import { useDeleteSale } from "../hooks"
+import { EInvoiceBadge } from "@/features/einvoices/components/EInvoiceBadge"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { ProductImageCell } from "@/components/ProductImageCell"
 import { getCurrencySymbol } from "./CurrencySelector"
@@ -171,11 +172,12 @@ interface SalesTableProps {
   lineItems?: SaleLineItemRow[]
   isLoading?: boolean
   onEdit: (sale: Sale) => void
+  onReceipt: (saleId: string) => void
   displayCurrency: CurrencyCode
   rates: CurrencyRates
 }
 
-export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrency, rates }: SalesTableProps) {
+export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, displayCurrency, rates }: SalesTableProps) {
   const remove = useDeleteSale()
   const { data: user } = useAuthSession()
   const isAdmin = user?.role === "admin"
@@ -201,7 +203,14 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Invoice",
       cell: (sale) => (
-        <span className="font-medium">{sale.invoiceNumber || "-"}</span>
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-medium">{sale.invoiceNumber || "-"}</span>
+          {sale.einvoice ? (
+            <button type="button" onClick={() => onReceipt(sale._id)}>
+              <EInvoiceBadge status={sale.einvoice.status} />
+            </button>
+          ) : null}
+        </div>
       ),
       className: "w-[72px] sm:w-[120px]",
     },
@@ -236,6 +245,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Sales Person",
       cell: (sale) => sale.salesName || "-",
+      className: "hidden sm:table-cell",
     },
     {
       header: "Store",
@@ -245,7 +255,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Items",
       cell: (sale) => getTotalItems(sale),
-      className: "w-[60px] text-right",
+      className: "hidden w-[60px] text-right sm:table-cell",
     },
     {
       header: "Total",
@@ -317,7 +327,14 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Invoice",
       cell: (row) => (
-        <span className="font-medium">{row.sale.invoiceNumber || "-"}</span>
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-medium">{row.sale.invoiceNumber || "-"}</span>
+          {row.sale.einvoice ? (
+            <button type="button" onClick={() => onReceipt(row.sale._id)}>
+              <EInvoiceBadge status={row.sale.einvoice.status} />
+            </button>
+          ) : null}
+        </div>
       ),
       className: "w-[72px] sm:w-[120px]",
     },
@@ -349,6 +366,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Sales Person",
       cell: (row) => row.sale.salesName || "-",
+      className: "hidden sm:table-cell",
     },
     {
       header: "Store",
@@ -358,7 +376,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
     {
       header: "Qty",
       cell: (row) => row.item.quantity,
-      className: "w-[60px] text-right",
+      className: "hidden w-[60px] text-right sm:table-cell",
     },
     {
       header: "Total",
@@ -428,6 +446,11 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
 
   return (
     <div className="flex flex-col gap-4">
+      {remove.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {remove.error.message}
+        </p>
+      ) : null}
       {isLineItemView ? (
         <DataTable
           data={pagedLineItems ?? []}
@@ -435,6 +458,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
           keyExtractor={(row) => row._id}
           loading={isLoading ?? false}
           emptyMessage="No sales found."
+          fixedHeader
         />
       ) : (
         <DataTable
@@ -443,6 +467,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, displayCurrenc
           keyExtractor={(sale) => sale._id}
           loading={isLoading ?? false}
           emptyMessage="No sales found."
+          fixedHeader
         />
       )}
 

@@ -15,6 +15,7 @@ import {
 import { Plus, ListFilter, X, Download } from "lucide-react"
 import { useCurrencyRates } from "@/features/currency/hooks"
 import { useSales } from "../hooks"
+import { ReceiptDialog } from "@/features/einvoices/components/ReceiptDialog"
 import { useProducts } from "@/features/products/hooks"
 import { exportSalesToExcel } from "../utils"
 import type { Sale, SaleLineItemRow } from "../types"
@@ -48,6 +49,7 @@ function getItemProductId(item: Sale["items"][number]): string | null {
 export function SalesPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Sale | null>(null)
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null)
   const [displayCurrency, setDisplayCurrency] = useState<CurrencyCode>("usd")
   const { data: ratesData } = useCurrencyRates()
 
@@ -153,7 +155,7 @@ export function SalesPage() {
           <h1 className="text-[28px] leading-tight font-medium">Sales</h1>
           <p className="mt-1 text-sm text-muted-foreground">Sales and invoices</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto">
           <Button
             variant="outline"
             size="sm"
@@ -168,10 +170,12 @@ export function SalesPage() {
               </span>
             )}
           </Button>
-          <CurrencySelector
-            value={displayCurrency}
-            onChange={setDisplayCurrency}
-          />
+          <div className="order-last col-span-2 sm:order-none">
+            <CurrencySelector
+              value={displayCurrency}
+              onChange={setDisplayCurrency}
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -182,7 +186,10 @@ export function SalesPage() {
             <Download className="mr-1 h-4 w-4" />
             Export
           </Button>
-          <Button onClick={openAdd} className="w-full sm:w-auto">
+          <Button
+            onClick={openAdd}
+            className="order-first col-span-2 h-11 w-full sm:order-none sm:h-8 sm:w-auto"
+          >
             <Plus data-icon="inline-start" />
             Add Sale
           </Button>
@@ -272,6 +279,7 @@ export function SalesPage() {
         lineItems={lineItems}
         isLoading={isLoading}
         onEdit={openEdit}
+        onReceipt={setReceiptSaleId}
         displayCurrency={displayCurrency}
         rates={rates}
       />
@@ -282,12 +290,19 @@ export function SalesPage() {
           open={formOpen}
           onOpenChange={setFormOpen}
           editing={editing}
-          onSuccess={() => {
+          onSuccess={(sale) => {
             setFormOpen(false)
             setEditing(null)
+            if (sale.einvoice) setReceiptSaleId(sale._id)
           }}
         />
       ) : null}
+
+      <ReceiptDialog
+        key={receiptSaleId}
+        saleId={receiptSaleId}
+        onClose={() => setReceiptSaleId(null)}
+      />
     </div>
   )
 }

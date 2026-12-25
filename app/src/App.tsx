@@ -16,6 +16,7 @@ import { ProductPage } from "@/features/products/pages/ProductPage.tsx"
 import { StorePage } from "@/features/stores/pages/StorePage.tsx"
 import { StoreDetailPage } from "@/features/stores/pages/StoreDetailPage.tsx"
 import { SalesPage } from "@/features/sales/pages/SalesPage.tsx"
+import { EInvoicesPage } from "@/features/einvoices/pages/EInvoicesPage.tsx"
 import { GoodInPage } from "@/features/good-ins/pages/GoodInPage.tsx"
 import { StockoutPage } from "@/features/stockouts/pages/StockoutPage.tsx"
 import { MyStorePage } from "@/features/my-store/pages/MyStorePage.tsx"
@@ -153,6 +154,14 @@ export function App() {
             element={
               <RequireRole allowedRoles={["admin", "sales"]}>
                 <SalesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/tax-invoices"
+            element={
+              <RequireRole allowedRoles={["admin", "sales"]}>
+                <EInvoicesPage />
               </RequireRole>
             }
           />

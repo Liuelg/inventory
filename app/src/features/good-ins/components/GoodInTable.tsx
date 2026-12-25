@@ -189,6 +189,7 @@ export function GoodInTable() {
         keyExtractor={(s) => s._id}
         loading={isLoading}
         emptyMessage="No incoming stock requests."
+        fixedHeader
         onRowClick={(s) => setViewing(s)}
       />
 

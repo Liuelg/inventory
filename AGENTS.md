@@ -238,7 +238,7 @@ npm run format            # prettier --write "**/*.{ts,tsx}"
 npm run typecheck         # tsc --noEmit
 ```
 
-**Note:** There is currently no test suite, test runner, or test scripts configured in either workspace.
+**Note:** The backend has tests for e-invoicing only (`npm test` in `api/`). The frontend has none.
 
 ---
 
@@ -509,7 +509,7 @@ features/<name>/
 
 1. **Missing Input Validation** — No middleware (e.g., Joi, Zod, express-validator) validates request bodies on the backend before they reach Mongoose. Validation relies solely on schema-level rules and ad-hoc checks in route handlers.
 2. **ESLint Configuration Uses Browser Globals for Backend** — `api/eslint.config.mjs` sets `globals: globals.browser` for a Node.js backend. It should use `globals.node` instead.
-3. **No Tests** — There is no testing framework, test directory, or test scripts configured in either workspace.
+3. **Few Tests** — Only e-invoicing is covered (`api/test/`).
 4. **No CI/CD** — No GitHub Actions, pre-commit hooks, or deployment pipelines are configured.
 5. **No automated backups** — MongoDB backups are not configured (see `DEPLOY.md` for a manual cron-based backup strategy).
 6. **Password length mismatch** — The frontend signup form (`auth-schemas.ts`) requires passwords of at least 8 characters, but the backend register endpoint (`routes/auth.js`) only enforces a minimum of 6 characters.
@@ -526,6 +526,12 @@ features/<name>/
 - **CORS is configurable** on the backend (`app.use(cors(corsOptions))`) via the `CORS_ORIGIN` environment variable. In production, both frontend and backend are served from the same domain via Nginx, so CORS is typically not needed.
 - The `/api/auth/register` endpoint is protected by `authMiddleware` and restricts account creation to admins only.
 - The `seed-admin.js` script creates a default admin with a hardcoded password (`admin12345`). This password should be changed immediately after first login.
+
+---
+
+## Electronic Tax Invoices and Phone App
+
+`api/src/services/einvoice/` queues sales for tax registration through a swappable provider (`EINVOICE_PROVIDER`: `off`, `mock`, `mor`); the UI is in `app/src/features/einvoices/`. The Ministry's API (`mor`) is not implemented. The Android app in `app/android/` wraps the frontend with Capacitor (`npm run mobile:sync`). Backend tests run with `npm test` in `api/`. See `EINVOICE.md`.
 
 ---
 

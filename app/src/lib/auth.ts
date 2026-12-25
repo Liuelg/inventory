@@ -135,9 +135,13 @@ export async function fetchCurrentUser() {
   })
 
   const payload = await response.json().catch(() => null)
-  if (!response.ok) {
+  if (response.status === 401 || response.status === 404) {
     clearAuthSession()
     return null
+  }
+  // A server hiccup says nothing about the session
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`)
   }
 
   const user = payload?.user as AuthUser | undefined

@@ -149,6 +149,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
         keyExtractor={(s) => s._id}
         loading={isLoading}
         emptyMessage="No stockouts found."
+        fixedHeader
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>

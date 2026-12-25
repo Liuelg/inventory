@@ -32,6 +32,7 @@ const saleSchema = Schema({
     gbp: { type: Number, default: 1 },
   },
   customerName: { type: String},
+  customerTin: { type: String, trim: true },
   salesName: { type: String },
   store: {
     type: Schema.Types.ObjectId,
@@ -48,6 +49,11 @@ const saleSchema = Schema({
     default: Date.now // Automatically logs the exact time the sale document is created
   },
   invoiceNumber: { type: String, required: true, unique: true },
+  // Chosen by the app per sale, so resending after a lost connection can't
+  // record the sale twice
+  clientRef: { type: String, unique: true, sparse: true },
+  // Set until the tax invoice record exists (see services/einvoice)
+  needsEInvoice: { type: Boolean },
   pedsInvoiceNo: { type: String },
   pedsFsInvoiceNo: { type: String },
   pedsGuid: { type: String },
@@ -64,8 +70,8 @@ const saleSchema = Schema({
 saleSchema.index({ store: 1 })
 saleSchema.index({ date_time: -1 })
 saleSchema.index({ store: 1, date_time: -1 })
-saleSchema.index({ invoiceNumber: 1 })
 saleSchema.index({ pedsInvoiceNo: 1 })
 saleSchema.index({ source: 1 })
+saleSchema.index({ needsEInvoice: 1 }, { sparse: true })
 
 export default model('Sale', saleSchema);
