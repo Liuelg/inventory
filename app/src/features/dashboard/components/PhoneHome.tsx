@@ -28,8 +28,8 @@ function paidAmounts({ revenue, totalSales }: DailySalesRow) {
     .join(" + ")
 }
 
-/** Today's revenue on a hang tag, tied to the bar above it */
-function RevenueTag({
+/** Today's revenue, straight on the page */
+function Revenue({
   total,
   storeCount,
   loading,
@@ -46,67 +46,19 @@ function RevenueTag({
   })
 
   return (
-    <section className="relative flex h-[clamp(9.75rem,24svh,13rem)] shrink-0 flex-col rounded-2xl p-6 hang-tag">
-      {/* Saddle stitch along the edge */}
-      <svg
-        aria-hidden
-        className="pointer-events-none absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] overflow-visible"
-      >
-        <rect
-          width="100%"
-          height="100%"
-          rx="9"
-          fill="none"
-          stroke="var(--muted-foreground)"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeDasharray="6 5"
-        />
-      </svg>
-      {/* Eyelet and cord. The cord runs up behind the top bar */}
-      <svg
-        aria-hidden
-        viewBox="0 0 40 72"
-        className="pointer-events-none absolute -top-5 right-4 h-[72px] w-10"
-      >
-        <circle cx="20" cy="50" r="9" fill="var(--muted-foreground)" />
-        <circle
-          cx="20"
-          cy="50"
-          r="9"
-          fill="none"
-          stroke="var(--foreground)"
-          strokeOpacity="0.2"
-        />
-        <circle cx="20" cy="50" r="5.5" className="fill-background" />
-        <g fill="none" strokeLinecap="round">
-          <path
-            d="M20 53C14 40 13 18 16 0M20 53C27 40 27 18 23 0"
-            stroke="var(--background)"
-            strokeOpacity="0.6"
-            strokeWidth="3.5"
-          />
-          <path
-            d="M20 53C14 40 13 18 16 0M20 53C27 40 27 18 23 0"
-            stroke="var(--subtle-foreground)"
-            strokeWidth="1.75"
-          />
-        </g>
-      </svg>
-
+    <section className="shrink-0 px-1 pt-2 pb-3">
       <h1 className="text-sm leading-5 font-medium text-subtle-foreground!">
         {t("Revenue today")}
       </h1>
-      <div className="mt-auto">
+      <div className="mt-3">
         {loading ? (
-          <Skeleton className="h-11 w-44" />
+          <Skeleton className="h-[52px] w-48" />
         ) : (
           <p className="flex items-baseline gap-2 font-mono font-medium tabular-nums">
             <span
               className={cn(
                 "leading-none tracking-tight",
-                amount.length > 9 ? "text-[34px]" : "text-[44px]"
+                amount.length > 9 ? "text-[40px]" : "text-[52px]"
               )}
             >
               {amount}
@@ -114,7 +66,7 @@ function RevenueTag({
             <span className="text-base text-muted-foreground">USD</span>
           </p>
         )}
-        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+        <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
           {today}
           {loading ? null : ` · ${plural(storeCount, "store")}`}
         </p>
@@ -212,7 +164,7 @@ export function PhoneHome() {
 
   return (
     <div className="flex phone-fill min-w-0 flex-col gap-5">
-      <RevenueTag
+      <Revenue
         total={sum((row) => row.totalSales)}
         storeCount={rows.length}
         loading={isLoading}
