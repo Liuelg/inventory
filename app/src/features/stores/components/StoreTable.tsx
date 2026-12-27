@@ -15,7 +15,7 @@ import {
 import { Pencil, Trash2 } from "lucide-react"
 import { useDeleteStore, useStores } from "../hooks"
 import type { Store } from "../types"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 function getManagerLabel(store: Store) {
   // Prefer sales person (store staff) over manager_id
@@ -37,6 +37,7 @@ interface StoreTableProps {
 export function StoreTable({ onEdit }: StoreTableProps) {
   const { data: stores, isLoading } = useStores()
   const remove = useDeleteStore()
+  const navigate = useNavigate()
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const columns: ColumnDef<Store>[] = [
@@ -114,13 +115,28 @@ export function StoreTable({ onEdit }: StoreTableProps) {
         columns={columns}
         keyExtractor={(store) => store._id}
         loading={isLoading}
-        emptyMessage="No stores found."
+        emptyMessage="No stores yet"
+        mobileRow={(store) => ({
+          name: store.name,
+          title: store.name,
+          detail: [store.code, store.address].filter(Boolean).join(" · "),
+          onPress: () => navigate(`/stores/${store._id}`),
+          actions: [
+            { label: "Edit", icon: Pencil, onSelect: () => onEdit(store) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => setDeleteId(store._id),
+            },
+          ],
+        })}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this store?</AlertDialogTitle>
             <AlertDialogDescription>
               This action permanently deletes this store.
             </AlertDialogDescription>
@@ -130,7 +146,7 @@ export function StoreTable({ onEdit }: StoreTableProps) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

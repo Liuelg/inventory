@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,17 +65,18 @@ export function SubCategoryForm({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Sub Category" : "Add Sub Category"}
+            {editing ? "Edit subcategory" : "Add subcategory"}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the sub-category name and parent category."
-              : "Enter a name and select a parent category."}
+              ? "Change the name or its category"
+              : "Belongs to one category"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
-            placeholder="Sub-category name"
+            aria-label="Subcategory name"
+            placeholder="Subcategory name"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -90,7 +92,7 @@ export function SubCategoryForm({
               ))}
             </SelectContent>
           </Select>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -102,9 +104,9 @@ export function SubCategoryForm({
               type="submit"
               disabled={create.isPending || update.isPending}
             >
-              {editing ? "Update" : "Create"}
+              {editing ? "Save changes" : "Add subcategory"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

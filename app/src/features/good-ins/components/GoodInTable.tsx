@@ -1,3 +1,5 @@
+import { formatAmount, formatDay, plural } from "@/lib/format"
+import { FormActions } from "@/components/ui/form-actions"
 import { StatusLabel } from "@/components/StatusLabel"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
@@ -64,13 +66,13 @@ function ItemRow({ item }: { item: StockoutItemPopulated }) {
   const image =
     typeof item.item_id === "string" ? undefined : item.item_id.image
   return (
-    <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+    <div className="flex items-center justify-between gap-3 border-t border-border py-2 text-sm">
       <div className="flex items-center gap-3">
         <ProductImageCell image={image} altName={name || "Product image"} />
         <span className="font-medium">{name}</span>
       </div>
-      <span className="text-muted-foreground">
-        {item.quantity} × {item.price.toFixed(2)}
+      <span className="shrink-0 font-mono text-[13px] text-muted-foreground tabular-nums">
+        {item.quantity} × {formatAmount(item.price)}
       </span>
     </div>
   )
@@ -188,17 +190,29 @@ export function GoodInTable() {
         columns={columns}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No incoming stock requests."
+        emptyMessage="No stock has been sent yet"
         fixedHeader
         onRowClick={(s) => setViewing(s)}
+        mobileRow={(s) => ({
+          name: `delivery to ${getStoreName(s.store)}`,
+          title: isAdmin
+            ? getStoreName(s.store)
+            : plural(getTotalItems(s), "item"),
+          detail: isAdmin
+            ? `${formatDay(s.date)} · ${plural(getTotalItems(s), "item")}`
+            : formatDay(s.date),
+          value: formatAmount(getTotalAmount(s)),
+          note: <StatusBadge status={s.status} />,
+          onPress: () => setViewing(s),
+        })}
       />
 
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
         <DialogContent className="max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Stock In Request</DialogTitle>
+            <DialogTitle>Stock in</DialogTitle>
             <DialogDescription>
-              Details of the stock transfer from the warehouse.
+              Sent from the warehouse
             </DialogDescription>
           </DialogHeader>
 
@@ -216,26 +230,24 @@ export function GoodInTable() {
                 <div>
                   <p className="text-muted-foreground">Date</p>
                   <p className="font-medium">
-                    {viewing.date
-                      ? new Date(viewing.date).toLocaleDateString()
-                      : "-"}
+                    {formatDay(viewing.date)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Total Amount</p>
-                  <p className="font-medium">{viewingTotal.toFixed(2)}</p>
+                  <p className="text-muted-foreground">Total</p>
+                  <p className="font-medium">{formatAmount(viewingTotal)}</p>
                 </div>
               </div>
 
               {viewing.status === "accepted" && viewing.accepted_by ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Approved By</p>
+                  <p className="text-muted-foreground">Accepted by</p>
                   <p className="font-medium">{getUserName(viewing.accepted_by)}</p>
                 </div>
               ) : null}
               {viewing.status === "accepted" && viewing.accepted_at ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Approved At</p>
+                  <p className="text-muted-foreground">Accepted at</p>
                   <p className="font-medium">
                     {new Date(viewing.accepted_at).toLocaleString()}
                   </p>
@@ -248,15 +260,15 @@ export function GoodInTable() {
                 </div>
               ) : null}
 
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Items</p>
+              <div className="flex flex-col">
+                <p className="pb-2 text-sm font-medium">Products</p>
                 {viewing.items.map((item, idx) => (
                   <ItemRow key={idx} item={item} />
                 ))}
               </div>
 
               {viewing.status === "pending" && !isAdmin ? (
-                <div className="flex justify-end gap-2 pt-2">
+                <FormActions>
                   <Button
                     variant="outline"
                     className="text-destructive"
@@ -282,7 +294,7 @@ export function GoodInTable() {
                     <Check className="mr-1 size-4" />
                     Accept
                   </Button>
-                </div>
+                </FormActions>
               ) : null}
             </div>
           ) : null}

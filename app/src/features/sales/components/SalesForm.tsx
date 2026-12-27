@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, Check, ImagePlus, X } from "lucide-react"
+import { Search, Check, ImagePlus, Minus, Plus, Trash2, X } from "lucide-react"
+import { formatAmount } from "@/lib/format"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
 import { getProductImageUrl, getPriceCurrency } from "@/features/products/utils"
@@ -53,6 +55,68 @@ type SaleFormState = {
   customerName: string
   customerTin: string
   items: SaleItemForm[]
+}
+
+const PAID_CURRENCIES = [
+  { field: "birr", label: "Birr" },
+  { field: "usd", label: "USD" },
+  { field: "eur", label: "EUR" },
+  { field: "visa", label: "USD Visa" },
+  { field: "gbp", label: "GBP" },
+] as const
+
+function QuantityStepper({
+  value,
+  max,
+  onChange,
+}: {
+  value: string
+  max?: number
+  onChange: (value: string) => void
+}) {
+  const count = Number(value) || 0
+  const stepClass =
+    "flex size-11 items-center justify-center outline-none transition-colors focus-visible:bg-muted active:bg-muted disabled:opacity-40"
+  return (
+    <div className="grid gap-2">
+      <span className="text-[13px] font-medium">
+        Quantity
+        {max != null ? (
+          <span className="font-normal text-muted-foreground"> of {max}</span>
+        ) : null}
+      </span>
+      <div className="flex w-fit items-center overflow-hidden rounded-lg border border-input dark:bg-input/30">
+        <button
+          type="button"
+          aria-label="One fewer"
+          disabled={count <= 1}
+          onClick={() => onChange(String(count - 1))}
+          className={stepClass}
+        >
+          <Minus className="size-4" />
+        </button>
+        <input
+          type="number"
+          min="1"
+          max={max}
+          inputMode="numeric"
+          aria-label="Quantity"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-11 w-12 bg-transparent text-center font-mono text-base tabular-nums outline-none focus-visible:bg-muted"
+        />
+        <button
+          type="button"
+          aria-label="One more"
+          disabled={max != null && count >= max}
+          onClick={() => onChange(String(count + 1))}
+          className={stepClass}
+        >
+          <Plus className="size-4" />
+        </button>
+      </div>
+    </div>
+  )
 }
 
 const emptyItem: SaleItemForm = {
@@ -647,16 +711,20 @@ export function SalesForm({
   }
 
   const isPending = create.isPending || update.isPending
+  const paid = PAID_CURRENCIES.flatMap(({ field, label }) => {
+    const total = form.items.reduce((sum, i) => sum + (Number(i[field]) || 0), 0)
+    return total > 0 ? `${formatAmount(total)} ${label}` : []
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[900px]">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Sale" : "Add Sale"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit sale" : "New sale"}</DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the sale record."
-              : "Record a new sale with items and invoice details."}
+              ? "Change what was recorded"
+              : "The invoice number is added when you save"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -667,7 +735,7 @@ export function SalesForm({
           ) : null}
 
           <div className="grid gap-2">
-            <Label>Branch</Label>
+            <Label>Store</Label>
             {editing ? (
               <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
                 {activeStoreName}
@@ -697,7 +765,7 @@ export function SalesForm({
 
           {editing && (
             <div className="grid gap-2">
-              <Label htmlFor="sale-date">Sale Date</Label>
+              <Label htmlFor="sale-date">Sale date</Label>
               <Input
                 id="sale-date"
                 type="date"
@@ -711,7 +779,7 @@ export function SalesForm({
             <Label htmlFor="sale-remarks">Remarks</Label>
             <Input
               id="sale-remarks"
-              placeholder="Add any notes or remarks…"
+              placeholder="Optional"
               value={form.remarks}
               onChange={(e) => setField("remarks", e.target.value)}
             />
@@ -811,6 +879,8 @@ export function SalesForm({
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
+                  aria-label="Paid in EUR"
                   placeholder="0"
                   value={item.eur}
                   onChange={(e) =>
@@ -828,6 +898,8 @@ export function SalesForm({
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
+                  aria-label="Paid in USD"
                   placeholder="0"
                   value={item.usd}
                   onChange={(e) =>
@@ -840,11 +912,13 @@ export function SalesForm({
 
             const birrInput = (
               <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">BIRR</Label>
+                <Label className="text-[10px] leading-none">Birr</Label>
                 <Input
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
+                  aria-label="Paid in Birr"
                   placeholder="0"
                   value={item.birr}
                   onChange={(e) =>
@@ -857,11 +931,13 @@ export function SalesForm({
 
             const visaInput = (
               <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">VISA</Label>
+                <Label className="text-[10px] leading-none">USD Visa</Label>
                 <Input
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
+                  aria-label="Paid in USD by Visa"
                   placeholder="0"
                   value={item.visa}
                   onChange={(e) =>
@@ -879,6 +955,8 @@ export function SalesForm({
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
+                  aria-label="Paid in GBP"
                   placeholder="0"
                   value={item.gbp}
                   onChange={(e) =>
@@ -892,38 +970,55 @@ export function SalesForm({
             return (
               <div key={index}>
                 {/* Mobile layout */}
-                <div className="sm:hidden flex flex-col gap-2 rounded-lg border p-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                      <Label className="text-xs">Product</Label>
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-3 sm:hidden">
+                  <div className="flex items-end gap-2">
+                    <div className="grid min-w-0 flex-1 gap-2">
+                      <Label className="text-[13px]">Product</Label>
                       <VariantSearchSelect
                         variants={storeVariants}
                         value={`${item.item_id}|${item.storePrice}`}
                         onChange={(v) => handleVariantChange(index, v)}
                       />
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => removeItem(index)}
-                      disabled={form.items.length <= 1}
-                      className="h-8 w-8 shrink-0"
-                    >
-                      <span className="text-destructive">×</span>
-                    </Button>
+                    {form.items.length > 1 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove item ${index + 1}`}
+                        onClick={() => removeItem(index)}
+                        className="text-destructive"
+                      >
+                        <Trash2 strokeWidth={1.5} />
+                      </Button>
+                    ) : null}
                   </div>
-                  <div className="flex items-end gap-3">
-                    <div className="shrink-0">{photoTrigger}</div>
-                    <div className="min-w-0 flex-1">{qtyInput}</div>
+                  <div className="flex items-end justify-between gap-3">
+                    <QuantityStepper
+                      value={item.quantity}
+                      max={
+                        variantByKey.get(`${item.item_id}|${item.storePrice}`)
+                          ?.quantity
+                      }
+                      onChange={(v) => setItemField(index, "quantity", v)}
+                    />
+                    <div className="grid justify-items-end gap-2">
+                      <span className="text-[13px] font-medium">Photo</span>
+                      <div className="flex size-11 items-center justify-center *:size-11">
+                        {photoTrigger}
+                      </div>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 [&_input]:h-10 [&_input]:text-base">
+                  <fieldset className="grid grid-cols-3 gap-x-2 gap-y-3 [&_label]:text-xs [&_label]:font-normal [&_label]:text-muted-foreground">
+                    <legend className="mb-2 text-[13px] font-medium">
+                      Paid
+                    </legend>
                     {birrInput}
                     {usdInput}
                     {eurInput}
                     {visaInput}
                     {gbpInput}
-                  </div>
+                  </fieldset>
                 </div>
 
                 {/* Desktop layout */}
@@ -967,16 +1062,30 @@ export function SalesForm({
             onClick={addItem}
             disabled={storeVariants.length === 0}
           >
-            + Add Item
+            <Plus />
+            Add item
           </Button>
 
           {storeVariants.length === 0 && !editing && (
             <p className="text-muted-foreground text-xs">
-              No products available in store inventory.
+              {activeStoreId
+                ? "This store has no products in stock"
+                : "Choose a store to see its products"}
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <FormActions
+            summary={
+              paid.length > 0 ? (
+                <p className="flex items-baseline justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">Paid</span>
+                  <span className="text-right font-mono font-medium tabular-nums">
+                    {paid.join(" + ")}
+                  </span>
+                </p>
+              ) : null
+            }
+          >
             <Button
               type="button"
               variant="outline"
@@ -985,9 +1094,9 @@ export function SalesForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+              {isPending ? "Saving…" : editing ? "Save changes" : "Save sale"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

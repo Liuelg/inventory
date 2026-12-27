@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Package } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { getProductImageUrl } from "@/features/products/utils"
 
@@ -13,8 +14,11 @@ export function ProductImageCell({ image, altName = "Product image" }: ProductIm
 
   if (!src) {
     return (
-      <div className="h-10 w-10 rounded-md border bg-muted flex items-center justify-center text-xs text-muted-foreground">
-        No img
+      <div
+        aria-hidden
+        className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+      >
+        <Package className="size-[18px]" strokeWidth={1.5} />
       </div>
     )
   }
@@ -24,11 +28,13 @@ export function ProductImageCell({ image, altName = "Product image" }: ProductIm
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="cursor-zoom-in block"
+        aria-label={`Enlarge photo of ${altName}`}
+        className="block shrink-0 cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <img
           src={src}
-          alt={altName}
+          alt=""
+          loading="lazy"
           className="h-10 w-10 rounded-md object-cover border"
         />
       </button>

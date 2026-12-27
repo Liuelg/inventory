@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -240,7 +241,7 @@ export function ProductForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-auto">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Product" : "Add Product"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit product" : "Add product"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
@@ -278,7 +279,7 @@ export function ProductForm({
           </div>
 
           <div className="grid gap-2">
-            <Label>Sub Category</Label>
+            <Label>Subcategory</Label>
             <Select
               value={form.subCategory}
               onValueChange={(v) => setField("subCategory", v)}
@@ -288,7 +289,7 @@ export function ProductForm({
                 <SelectValue
                   placeholder={
                     form.category
-                      ? "Select sub category"
+                      ? "Select subcategory"
                       : "Select a category first"
                   }
                 />
@@ -337,7 +338,7 @@ export function ProductForm({
                       <select
                         value={row.currency}
                         onChange={(e) => setPriceRow(index, "currency", e.target.value)}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm max-sm:h-11 max-sm:text-base"
                       >
                         <option value="USD">USD</option>
                         <option value="ETB">ETB</option>
@@ -351,6 +352,7 @@ export function ProductForm({
                       size="icon"
                       onClick={() => removePriceRow(index)}
                       disabled={form.prices.length <= 1}
+                      aria-label={`Remove price ${index + 1}`}
                       className="h-9 w-9 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -365,13 +367,13 @@ export function ProductForm({
                   className="w-fit"
                 >
                   <Plus className="mr-1 h-4 w-4" />
-                  Add Price
+                  Add price
                 </Button>
               </div>
             </div>
           )}
 
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -380,9 +382,9 @@ export function ProductForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+              {isPending ? "Saving…" : editing ? "Save changes" : "Add product"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

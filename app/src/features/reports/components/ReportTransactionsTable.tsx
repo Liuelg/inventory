@@ -34,8 +34,8 @@ export function ReportTransactionsTable({ data }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {data.map((transaction) => (
-        <div key={transaction._id} className="rounded-md border">
-          <div className="flex items-center justify-between bg-muted/50 px-4 py-2 text-sm">
+        <div key={transaction._id} className="overflow-hidden rounded-xl border">
+          <div className="flex items-center justify-between gap-x-3 gap-y-0.5 bg-muted/50 px-4 py-2 text-sm max-md:flex-col max-md:items-start">
             <div className="flex items-center gap-3">
               <span className="font-medium">
                 {transaction.invoiceNumber}
@@ -43,9 +43,11 @@ export function ReportTransactionsTable({ data }: Props) {
               <span className="text-muted-foreground">
                 {transaction.salesName || "—"}
               </span>
-              <span className="text-muted-foreground">
-                {transaction.customerName || "—"}
-              </span>
+              {transaction.customerName ? (
+                <span className="text-muted-foreground">
+                  {transaction.customerName}
+                </span>
+              ) : null}
             </div>
             <div className="flex items-center gap-3 text-muted-foreground">
               <span>{transaction.storeName}</span>
@@ -71,10 +73,11 @@ export function ReportTransactionsTable({ data }: Props) {
                 if (item.usd) priceParts.push(`$${item.usd}`)
                 if (item.birr) priceParts.push(`Br${item.birr}`)
                 if (item.visa) priceParts.push(`Visa $${item.visa}`)
+                if (item.gbp) priceParts.push(`£${item.gbp}`)
 
                 return (
                   <TableRow key={idx}>
-                    <TableCell className="font-medium text-sm">
+                    <TableCell className="font-medium text-sm whitespace-normal">
                       {formatProductLabel(item.product.name, item.product.price)}
                     </TableCell>
                     <TableCell className="text-right">

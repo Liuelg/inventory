@@ -15,6 +15,13 @@ import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useAccounts, useDeleteAccount, useUpdateAccount } from "../hooks"
 import type { AccountUser } from "../types"
+import { Trash2, UserCheck, UserX } from "lucide-react"
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Admin",
+  sales: "Sales",
+  stock: "Stockroom",
+}
 
 export function AccountTable() {
   const { data: accounts, isLoading } = useAccounts()
@@ -37,7 +44,7 @@ export function AccountTable() {
       cell: (u) => <span className="font-medium">{u.name}</span>,
     },
     { header: "Email", cell: (u) => u.email || "-" },
-    { header: "Role", cell: (u) => u.role },
+    { header: "Role", cell: (u) => ROLE_LABELS[u.role] ?? u.role },
     {
       header: "Phone",
       cell: (u) => u.phone || "-",
@@ -99,13 +106,45 @@ export function AccountTable() {
         columns={columns}
         keyExtractor={(u) => u._id}
         loading={isLoading}
-        emptyMessage="No accounts found."
+        emptyMessage="No accounts yet"
+        mobileRow={(u) => {
+          const isSelf = u._id === session?.id
+          const isActive = u.is_active !== false
+          const store = typeof u.store === "object" ? u.store?.name : undefined
+          return {
+            name: u.name,
+            title: u.name,
+            detail: [ROLE_LABELS[u.role] ?? u.role, store, u.email || u.phone]
+              .filter(Boolean)
+              .join(" · "),
+            note: isActive ? undefined : (
+              <StatusLabel tone="neutral">Inactive</StatusLabel>
+            ),
+            actions: isSelf
+              ? undefined
+              : [
+                  {
+                    label: isActive ? "Deactivate" : "Activate",
+                    icon: isActive ? UserX : UserCheck,
+                    disabled: update.isPending,
+                    onSelect: () => toggleActive(u),
+                  },
+                  {
+                    label: "Delete",
+                    icon: Trash2,
+                    destructive: true,
+                    disabled: remove.isPending,
+                    onSelect: () => setDeleteId(u._id),
+                  },
+                ],
+          }
+        }}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this account?</AlertDialogTitle>
             <AlertDialogDescription>
               This action permanently deletes this user account. This cannot be
               undone.
@@ -116,7 +155,7 @@ export function AccountTable() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

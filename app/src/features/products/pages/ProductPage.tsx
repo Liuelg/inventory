@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
+import { PageHeader } from "@/components/PageHeader"
 import { ProductTable } from "../components/ProductTable"
 import { ProductForm } from "../components/ProductForm"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Plus, Search} from "lucide-react"
+import { Search } from "lucide-react"
 import { useProducts} from "../hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { useSubCategories } from "@/features/sub-categories/hooks"
@@ -82,41 +82,30 @@ export function ProductPage() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-medium">Products</h1>
-            {filteredProducts ? (
-              <span className="font-mono text-sm text-muted-foreground tabular-nums">
-                {filteredProducts.length}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">Products and their prices</p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-          <Button onClick={openAdd} className="w-full sm:w-auto">
-            <Plus data-icon="inline-start" />
-            Add product
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Products"
+        count={filteredProducts.length}
+        description="Products and their prices"
+        action={{ label: "Add product", onClick: openAdd }}
+      />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="grid gap-1.5 flex-1">
-          <Label className="text-xs text-muted-foreground">Search by name</Label>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-end sm:gap-3">
+        <div className="col-span-2 grid flex-1 gap-1.5">
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">Search by name</Label>
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search products"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
+              type="search"
+              aria-label="Search products"
+              className="pl-9 max-sm:pl-9"
             />
           </div>
         </div>
-        <div className="grid gap-1.5 w-full sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground">Filter by category</Label>
+        <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">Filter by category</Label>
           <Select
             value={selectedCategory}
             onValueChange={(val) => {
@@ -124,7 +113,7 @@ export function ProductPage() {
               setSelectedSubCategory("all")
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Category">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -137,13 +126,13 @@ export function ProductPage() {
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5 w-full sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground">Filter by subcategory</Label>
+        <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">Filter by subcategory</Label>
           <Select
             value={selectedSubCategory}
             onValueChange={setSelectedSubCategory}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Subcategory">
               <SelectValue placeholder="All subcategories" />
             </SelectTrigger>
             <SelectContent>

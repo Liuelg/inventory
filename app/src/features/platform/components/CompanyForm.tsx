@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -117,14 +118,14 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
               </div>
             </>
           )}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? "Saving…" : editing ? "Save" : "Add company"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,6 @@
 import * as React from "react"
+import { MobileList, type MobileListProps } from "@/components/MobileList"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import {
   TableBody,
@@ -29,6 +31,9 @@ export interface DataTableProps<T> {
   /** Scroll the rows inside the table and keep the header in view */
   fixedHeader?: boolean
   onRowClick?: (row: T) => void
+  /** How a row looks on a phone, where the table's columns don't fit */
+  mobileRow?: MobileListProps<T>["row"]
+  mobileGroup?: MobileListProps<T>["group"]
 }
 
 export function DataTable<T>({
@@ -41,7 +46,24 @@ export function DataTable<T>({
   tableClassName,
   fixedHeader = false,
   onRowClick,
+  mobileRow,
+  mobileGroup,
 }: DataTableProps<T>) {
+  const isMobile = useIsMobile()
+
+  if (isMobile && mobileRow) {
+    return (
+      <MobileList
+        data={data}
+        row={mobileRow}
+        group={mobileGroup}
+        keyExtractor={keyExtractor}
+        loading={loading}
+        emptyMessage={emptyMessage}
+      />
+    )
+  }
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -114,46 +136,6 @@ export function DataTable<T>({
           )}
         </TableBody>
       </table>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Demo                                                               */
-/* ------------------------------------------------------------------ */
-
-interface Invoice {
-  invoice: string
-  paymentStatus: string
-  totalAmount: string
-  paymentMethod: string
-}
-
-const invoices: Invoice[] = [
-  { invoice: "INV001", paymentStatus: "Paid", totalAmount: "$250.00", paymentMethod: "Credit Card" },
-  { invoice: "INV002", paymentStatus: "Pending", totalAmount: "$150.00", paymentMethod: "PayPal" },
-  { invoice: "INV003", paymentStatus: "Unpaid", totalAmount: "$350.00", paymentMethod: "Bank Transfer" },
-  { invoice: "INV004", paymentStatus: "Paid", totalAmount: "$450.00", paymentMethod: "Credit Card" },
-  { invoice: "INV005", paymentStatus: "Paid", totalAmount: "$550.00", paymentMethod: "PayPal" },
-  { invoice: "INV006", paymentStatus: "Pending", totalAmount: "$200.00", paymentMethod: "Bank Transfer" },
-  { invoice: "INV007", paymentStatus: "Unpaid", totalAmount: "$300.00", paymentMethod: "Credit Card" },
-]
-
-const invoiceColumns: ColumnDef<Invoice>[] = [
-  { header: "Invoice", cell: (r) => r.invoice, className: "w-[100px]" },
-  { header: "Status", cell: (r) => r.paymentStatus },
-  { header: "Method", cell: (r) => r.paymentMethod },
-  { header: "Amount", cell: (r) => r.totalAmount, className: "text-right" },
-]
-
-export function TableDemo() {
-  return (
-    <div className="flex flex-col">
-      <DataTable
-        data={invoices}
-        columns={invoiceColumns}
-        keyExtractor={(r) => r.invoice}
-      />
     </div>
   )
 }

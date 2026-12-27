@@ -18,15 +18,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Pencil, Trash2, Eye } from "lucide-react"
+import { Pencil, ReceiptText, Trash2, Eye } from "lucide-react"
+import type { MobileRow } from "@/components/MobileList"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { formatAmount, formatDay, formatTime, plural } from "@/lib/format"
 import { useDeleteSale } from "../hooks"
 import { EInvoiceBadge } from "@/features/einvoices/components/EInvoiceBadge"
 import { useAuthSession } from "@/hooks/use-auth-session"
@@ -54,6 +49,21 @@ function getProductName(item: SaleItem): string {
     return formatVariantLabel(item.item_id, 0)
   }
   return "Unknown"
+}
+
+/** The name alone: a phone row already shows the price */
+function getShortName(item?: SaleItem): string {
+  if (typeof item?.item_id === "object" && item.item_id !== null)
+    return item.item_id.name
+  return "Unknown"
+}
+
+const CURRENCY_NAMES: Record<string, string> = {
+  EUR: "EUR",
+  USD: "USD",
+  BIRR: "Birr",
+  VISA: "USD Visa",
+  GBP: "GBP",
 }
 
 function getProductImage(item: SaleItem): string | undefined {
@@ -157,16 +167,6 @@ function getItemConvertedTotal(
   )
 }
 
-function getItemPriceBreakdown(item: SaleItem): string {
-  const parts: string[] = []
-  if (item.eur) parts.push(`€${item.eur}`)
-  if (item.usd) parts.push(`$${item.usd}`)
-  if (item.birr) parts.push(`Br${item.birr}`)
-  if (item.visa) parts.push(`Visa $${item.visa}`)
-  if (item.gbp) parts.push(`£${item.gbp}`)
-  return parts.join(" | ") || "—"
-}
-
 interface SalesTableProps {
   sales: Sale[]
   lineItems?: SaleLineItemRow[]
@@ -186,14 +186,109 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
   const [page, setPage] = useState(1)
 
   const isLineItemView = lineItems !== undefined
-  const pageSize = 10
+  const isMobile = useIsMobile()
+  // Phones add rows to the end of the list instead of changing page
+  const pageSize = isMobile ? 25 : 10
   const rowCount = isLineItemView ? (lineItems?.length ?? 0) : sales.length
   const pageCount = Math.max(1, Math.ceil(rowCount / pageSize))
   const currentPage = Math.min(page, pageCount)
   const firstRow = rowCount === 0 ? 0 : (currentPage - 1) * pageSize + 1
   const lastRow = Math.min(currentPage * pageSize, rowCount)
-  const pagedSales = sales.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const pagedLineItems = lineItems?.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const start = isMobile ? 0 : (currentPage - 1) * pageSize
+  const pagedSales = sales.slice(start, currentPage * pageSize)
+  const pagedLineItems = lineItems?.slice(start, currentPage * pageSize)
+
+  // The day's whole total, also when only part of the day is on screen
+  const dayTotals = new Map<string, number>()
+  if (isMobile) {
+    const add = (sale: Sale, amount: number) => {
+      const day = new Date(sale.date_time).toDateString()
+      dayTotals.set(day, (dayTotals.get(day) ?? 0) + amount)
+    }
+    if (lineItems) {
+      for (const { sale, item } of lineItems)
+        add(sale, getItemConvertedTotal(item, displayCurrency, rates))
+    } else {
+      for (const sale of sales)
+        add(sale, getConvertedTotal(sale, displayCurrency, rates))
+    }
+  }
+
+  const money = (amount: number) =>
+    `${getCurrencySymbol(displayCurrency)}${amount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`
+
+  const dayGroup = (sale: Sale) => {
+    const day = new Date(sale.date_time).toDateString()
+    return {
+      key: day,
+      label: formatDay(sale.date_time),
+      note: money(dayTotals.get(day) ?? 0),
+    }
+  }
+
+  // What the customer handed over, when that isn't the currency on display
+  const paidNote = (paid: { label: string; total: number }[]) => {
+    const shown = displayCurrency.toUpperCase()
+    if (paid.length === 1 && paid[0].label === shown) return undefined
+    return paid
+      .map((p) => `${formatAmount(p.total)} ${CURRENCY_NAMES[p.label]}`)
+      .join(" + ")
+  }
+
+  const mobileRow = (
+    sale: Sale,
+    items: SaleItem[],
+    total: number,
+    paid: { label: string; total: number }[]
+  ): MobileRow => ({
+    name: `sale ${sale.invoiceNumber}`,
+    media: (
+      <ProductImageCell
+        image={items.map(getProductImage).find(Boolean)}
+        altName={getShortName(items[0])}
+      />
+    ),
+    title: items
+      .map((item) =>
+        item.quantity > 1
+          ? `${getShortName(item)} × ${item.quantity}`
+          : getShortName(item)
+      )
+      .join(", "),
+    detail: [
+      sale.invoiceNumber,
+      sale.date_time ? formatTime(sale.date_time) : undefined,
+      sale.salesName,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    value: money(total),
+    note: paidNote(paid),
+    onPress: () => setDetailSale(sale),
+    actions: [
+      ...(sale.einvoice
+        ? [
+            {
+              label: "Tax receipt",
+              icon: ReceiptText,
+              onSelect: () => onReceipt(sale._id),
+            },
+          ]
+        : []),
+      ...(isAdmin
+        ? [{ label: "Edit", icon: Pencil, onSelect: () => onEdit(sale) }]
+        : []),
+      {
+        label: "Delete",
+        icon: Trash2,
+        destructive: true,
+        onSelect: () => setDeleteId(sale._id),
+      },
+    ],
+  })
 
   useEffect(() => {
     setPage(1)
@@ -243,7 +338,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "hidden sm:table-cell",
     },
     {
-      header: "Sales Person",
+      header: "Sales person",
       cell: (sale) => sale.salesName || "-",
       className: "hidden sm:table-cell",
     },
@@ -364,7 +459,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "hidden sm:table-cell",
     },
     {
-      header: "Sales Person",
+      header: "Sales person",
       cell: (row) => row.sale.salesName || "-",
       className: "hidden sm:table-cell",
     },
@@ -457,8 +552,17 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           columns={lineItemColumns}
           keyExtractor={(row) => row._id}
           loading={isLoading ?? false}
-          emptyMessage="No sales found."
+          emptyMessage="No sales match these filters"
           fixedHeader
+          mobileRow={({ sale, item }) =>
+            mobileRow(
+              sale,
+              [item],
+              getItemConvertedTotal(item, displayCurrency, rates),
+              getItemCurrencies(item)
+            )
+          }
+          mobileGroup={({ sale }) => dayGroup(sale)}
         />
       ) : (
         <DataTable
@@ -466,12 +570,34 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           columns={saleColumns}
           keyExtractor={(sale) => sale._id}
           loading={isLoading ?? false}
-          emptyMessage="No sales found."
+          emptyMessage="No sales to show"
           fixedHeader
+          mobileRow={(sale) =>
+            mobileRow(
+              sale,
+              sale.items,
+              getConvertedTotal(sale, displayCurrency, rates),
+              getSaleCurrencies(sale)
+            )
+          }
+          mobileGroup={dayGroup}
         />
       )}
 
-      {rowCount > 0 && (
+      {isMobile && currentPage < pageCount ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setPage(currentPage + 1)}
+        >
+          Show more
+          <span className="font-mono text-xs font-normal text-muted-foreground tabular-nums">
+            {rowCount - lastRow} left
+          </span>
+        </Button>
+      ) : null}
+
+      {rowCount > 0 && !isMobile && (
         <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>
             Showing {firstRow}–{lastRow} of {rowCount} {isLineItemView ? "items" : "sales"}
@@ -506,81 +632,73 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           {detailSale && (
             <>
               <DialogHeader>
-                <DialogTitle>Sale #{detailSale.invoiceNumber}</DialogTitle>
+                <DialogTitle>Sale {detailSale.invoiceNumber}</DialogTitle>
                 <DialogDescription>
                   {detailSale.date_time
-                    ? new Date(detailSale.date_time).toLocaleString()
+                    ? `${formatDay(detailSale.date_time)}, ${formatTime(detailSale.date_time)}`
                     : "—"}
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Store:</span>{" "}
-                  <span className="font-medium">
+                  <dt className="text-muted-foreground">Store</dt>
+                  <dd className="font-medium">
                     {getStoreName(detailSale.store)}
-                  </span>
+                  </dd>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Sales Person:</span>{" "}
-                  <span className="font-medium">
-                    {detailSale.salesName || "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Total Items:</span>{" "}
-                  <span className="font-medium">
-                    {getTotalItems(detailSale)}
-                  </span>
+                  <dt className="text-muted-foreground">Sales person</dt>
+                  <dd className="font-medium">{detailSale.salesName || "—"}</dd>
                 </div>
                 {detailSale.remarks && (
                   <div className="col-span-2">
-                    <span className="text-muted-foreground">Remarks:</span>{" "}
-                    <span className="font-medium">
-                      {detailSale.remarks}
-                    </span>
+                    <dt className="text-muted-foreground">Remarks</dt>
+                    <dd className="font-medium">{detailSale.remarks}</dd>
                   </div>
                 )}
-              </div>
+              </dl>
 
-              <div className="mt-2">
-                <h4 className="text-sm font-medium mb-2">Items</h4>
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Payment</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detailSale.items.map((item, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {getProductImage(item) && (
-                                <ProductImageCell
-                                  image={getProductImage(item)}
-                                  altName={getProductName(item)}
-                                />
-                              )}
-                              <span className="font-medium text-sm">
-                                {getProductName(item)}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {item.quantity}
-                          </TableCell>
-                          <TableCell className="text-right text-xs text-muted-foreground">
-                            {getItemPriceBreakdown(item)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+              <div>
+                <h3 className="pb-2 text-sm font-medium">
+                  {plural(getTotalItems(detailSale), "item")}
+                </h3>
+                <ul>
+                  {detailSale.items.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-center gap-3 border-t border-border py-3 text-sm"
+                    >
+                      <ProductImageCell
+                        image={getProductImage(item)}
+                        altName={getShortName(item)}
+                      />
+                      <span className="min-w-0 flex-1 font-medium">
+                        {getProductName(item)}
+                        {item.quantity > 1 ? (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            × {item.quantity}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end font-mono text-[13px] text-subtle-foreground tabular-nums">
+                        {getItemCurrencies(item).map((paid) => (
+                          <span key={paid.label}>
+                            {formatAmount(paid.total)}{" "}
+                            {CURRENCY_NAMES[paid.label]}
+                          </span>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="flex items-baseline justify-between border-t border-border pt-3">
+                  <span className="text-sm">Total</span>
+                  <span className="font-mono text-xl font-medium tabular-nums">
+                    {money(getConvertedTotal(detailSale, displayCurrency, rates))}
+                  </span>
+                </p>
               </div>
             </>
           )}
@@ -590,7 +708,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this sale?</AlertDialogTitle>
             <AlertDialogDescription>
               This action permanently deletes this sale record.
             </AlertDialogDescription>
@@ -600,7 +718,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

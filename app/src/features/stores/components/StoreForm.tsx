@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -180,7 +181,7 @@ export function StoreForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Store" : "Add Store"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit store" : "Add store"}</DialogTitle>
           <DialogDescription>
             {editing
               ? "Update the store details."
@@ -204,7 +205,7 @@ export function StoreForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="store-code">Branch Code</Label>
+            <Label htmlFor="store-code">Branch code</Label>
             <Input
               id="store-code"
               placeholder="e.g. MB"
@@ -225,7 +226,7 @@ export function StoreForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="store-currency">Default Currency</Label>
+            <Label htmlFor="store-currency">Default currency</Label>
             <Select
               value={form.defaultCurrency}
               onValueChange={(v) =>
@@ -265,7 +266,7 @@ export function StoreForm({
                 onChange={(e) => setField("pedsEnabled", e.target.checked)}
                 className="h-4 w-4"
               />
-              Enable PEDS POS Integration
+              Connect to a PEDS till
             </label>
           </div>
 
@@ -335,7 +336,7 @@ export function StoreForm({
                     {testPeds.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Test PEDS Connection
+                    Test connection
                   </Button>
                   {testResult && (
                     <div
@@ -358,7 +359,7 @@ export function StoreForm({
             </div>
           )}
 
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -367,9 +368,9 @@ export function StoreForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+              {isPending ? "Saving…" : editing ? "Save changes" : "Add store"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

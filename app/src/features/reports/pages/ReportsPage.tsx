@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
+import { PageHeader } from "@/components/PageHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
@@ -6,10 +7,28 @@ import { ReportFilters } from "../components/ReportFilters"
 import { ReportSummaryCards } from "../components/ReportSummaryCards"
 import { ReportBreakdownTable } from "../components/ReportBreakdownTable"
 import { ReportTransactionsTable } from "../components/ReportTransactionsTable"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useReport } from "../hooks"
 import { generateReportExcel } from "../utils"
 import type { ReportParams } from "../types"
 import { FileSpreadsheet } from "lucide-react"
+
+const REPORT_TITLES: Record<string, string> = {
+  sales: "Sales",
+  goodIns: "Stock in",
+  stockouts: "Stockouts",
+  remaining: "Remaining products",
+}
+
+/** "2026-12-27", read as a local day */
+function formatDate(value?: string) {
+  if (!value) return ""
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+}
 
 export function ReportsPage() {
   const [params, setParams] = useState<ReportParams | null>(null)
@@ -21,49 +40,46 @@ export function ReportsPage() {
   }
 
   const loading = isLoading || isFetching
+  const isMobile = useIsMobile()
+  // On a phone the form fills the screen, so bring the result into view
+  const scrollToReport = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (isMobile) element?.scrollIntoView({ behavior: "smooth" })
+    },
+    [isMobile]
+  )
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div>
-        <h1 className="text-[28px] leading-tight font-medium">Reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sales, stock in, stockouts and remaining products for a date range
-        </p>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Sales, stock in, stockouts and remaining products for a date range"
+      />
 
       <ReportFilters onGenerate={handleGenerate} isLoading={loading} />
 
       {report && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground text-sm">
-            {report.type === "remaining" ? (
-              <>
-                Showing current inventory report for{" "}
-                <span className="font-medium">Remaining Products</span> (as
-                of {new Date(report.start).toLocaleDateString()})
-              </>
-            ) : (
-              <>
-                Showing report for{" "}
-                <span className="font-medium capitalize">
-                  {report.type === "goodIns"
-                    ? "Stock In"
-                    : report.type === "stockouts"
-                      ? "Stock Out"
-                      : "Sales"}
-                </span>{" "}
-                ({new Date(report.start).toLocaleDateString()} –{" "}
-                {new Date(report.end).toLocaleDateString()})
-              </>
-            )}
-          </div>
+        <div
+          ref={scrollToReport}
+          className="flex scroll-mt-4 items-center justify-between gap-3"
+        >
+          <h2 className="text-base font-medium">
+            {REPORT_TITLES[report.type]}
+            <span className="block text-sm font-normal text-muted-foreground">
+              {report.type === "remaining"
+                ? `As of ${formatDate(params?.endDate)}`
+                : params?.startDate === params?.endDate
+                  ? formatDate(params?.startDate)
+                  : `${formatDate(params?.startDate)} – ${formatDate(params?.endDate)}`}
+            </span>
+          </h2>
           <Button
             variant="outline"
             size="sm"
             onClick={() => generateReportExcel(report)}
           >
             <FileSpreadsheet className="mr-2 h-4 w-4" />
-            Export Data (.xlsx)
+            Export to Excel
           </Button>
         </div>
       )}
@@ -93,9 +109,9 @@ export function ReportsPage() {
             ) : (
               <Tabs defaultValue="product">
                 <TabsList>
-                  <TabsTrigger value="product">By Product</TabsTrigger>
+                  <TabsTrigger value="product">By product</TabsTrigger>
                   {report.type === "sales" && (
-                    <TabsTrigger value="transaction">By Transaction</TabsTrigger>
+                    <TabsTrigger value="transaction">By sale</TabsTrigger>
                   )}
                 </TabsList>
                 <TabsContent value="product" className="pt-2">
@@ -120,10 +136,9 @@ export function ReportsPage() {
       ) : null}
 
       {!params && !loading && (
-        <div className="text-muted-foreground flex flex-col items-center justify-center gap-2 py-16 text-sm">
-          <p className="text-lg font-medium">No report generated yet</p>
-          <p>Choose a report type and dates, then generate the report</p>
-        </div>
+        <p className="rounded-xl border border-dashed border-input px-6 py-10 text-center text-sm text-muted-foreground">
+          Your report appears here
+        </p>
       )}
     </div>
   )

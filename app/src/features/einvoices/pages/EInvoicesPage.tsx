@@ -2,6 +2,7 @@ import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { Button } from "@/components/ui/button"
 import { useAuthSession } from "@/hooks/use-auth-session"
+import { formatAmount, formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EInvoiceBadge } from "../components/EInvoiceBadge"
 import { ReceiptDialog } from "../components/ReceiptDialog"
@@ -74,7 +75,7 @@ export function EInvoicesPage() {
     <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[28px] leading-tight font-medium">
+          <h1 className="text-[28px] leading-tight font-medium max-md:sr-only">
             Tax invoices
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -112,7 +113,23 @@ export function EInvoicesPage() {
         columns={columns}
         keyExtractor={(i) => i._id}
         loading={isLoading}
-        emptyMessage="No tax invoices."
+        emptyMessage="No tax invoices yet"
+        mobileRow={(i) => ({
+          name: i.invoiceNumber,
+          title: i.invoiceNumber,
+          detail: [formatDay(i.issuedAt), i.store?.name]
+            .filter(Boolean)
+            .join(" · "),
+          value: i.document
+            ? `${formatAmount(i.document.totals.gross)} ETB`
+            : undefined,
+          note: isOpen(i) ? (
+            <Deadline invoice={i} />
+          ) : (
+            <EInvoiceBadge status={i.status} />
+          ),
+          onPress: () => setSaleId(i.sale),
+        })}
         onRowClick={(i) => setSaleId(i.sale)}
       />
       <ReceiptDialog

@@ -43,8 +43,8 @@ export function ReportBreakdownTable({ data }: Props) {
         <TableBody>
           {[...data].sort((a, b) => a.product.name.localeCompare(b.product.name)).map((item) => (
             <TableRow key={`${item.product._id}-${item.product.price ?? 0}`}>
-              <TableCell className="font-medium">{formatProductLabel(item.product.name, item.product.price)}</TableCell>
-              <TableCell className="text-right">{item.quantity}</TableCell>
+              <TableCell className="font-medium whitespace-normal">{formatProductLabel(item.product.name, item.product.price)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">{item.quantity}</TableCell>
             </TableRow>
           ))}
         </TableBody>

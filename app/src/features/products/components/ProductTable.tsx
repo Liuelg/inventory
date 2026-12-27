@@ -19,8 +19,23 @@ import {
 import { Pencil, Trash2 } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { useDeleteProduct } from "../hooks"
-import { getProductImageUrl } from "../utils"
+import { ProductImageCell } from "@/components/ProductImageCell"
+import { formatAmount } from "@/lib/format"
+import { getProductImageUrl, getProductPrices } from "../utils"
 import type { Product } from "../types"
+
+/** "85 USD", or "85 USD +1" when there are more prices */
+function getPriceLabel(product: Product) {
+  const prices = getProductPrices(product).filter(
+    (p, i, all) =>
+      all.findIndex(
+        (q) => q.amount === p.amount && q.currency === p.currency
+      ) === i
+  )
+  const [first, ...others] = prices
+  if (first?.amount == null) return undefined
+  return `${formatAmount(first.amount)} ${first.currency ?? ""}${others.length ? ` +${others.length}` : ""}`.trim()
+}
 
 interface ProductTableProps {
   products: Product[]
@@ -108,13 +123,41 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
         columns={columns}
         keyExtractor={(product) => product._id}
         loading={isLoading}
-        emptyMessage="No products found."
+        emptyMessage="No products match"
+        mobileRow={(product) => ({
+          name: product.name,
+          media: (
+            <ProductImageCell image={product.image} altName={product.name} />
+          ),
+          title: product.name || "-",
+          detail: [product.category, product.subCategory]
+            .map((c) => (typeof c === "object" ? c?.name : undefined))
+            .filter(Boolean)
+            .join(" · "),
+          value: getPriceLabel(product),
+          onPress: () => onEdit(product),
+          actions: isAdmin
+            ? [
+                {
+                  label: "Edit",
+                  icon: Pencil,
+                  onSelect: () => onEdit(product),
+                },
+                {
+                  label: "Delete",
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: () => setDeleteId(product._id),
+                },
+              ]
+            : undefined,
+        })}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this product?</AlertDialogTitle>
             <AlertDialogDescription>
               This action permanently deletes this product.
             </AlertDialogDescription>
@@ -124,7 +167,7 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

@@ -1,3 +1,4 @@
+import { formatAmount, formatDay, plural } from "@/lib/format"
 import { StatusLabel } from "@/components/StatusLabel"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
@@ -54,10 +55,10 @@ function ItemRow({ item }: { item: StockoutItemPopulated }) {
     ? formatVariantLabel(product, item.price)
     : String(item.item_id)
   return (
-    <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+    <div className="flex items-center justify-between gap-3 border-t border-border py-3 text-sm">
       <span className="font-medium">{name}</span>
-      <span className="text-muted-foreground">
-        {item.quantity} × {item.price.toFixed(2)}
+      <span className="shrink-0 font-mono text-[13px] text-muted-foreground tabular-nums">
+        {item.quantity} × {formatAmount(item.price)}
       </span>
     </div>
   )
@@ -148,14 +149,30 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
         columns={columns}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No stockouts found."
+        emptyMessage="No stockouts yet"
         fixedHeader
+        mobileRow={(s) => ({
+          name: `stockout to ${getStoreName(s.store)}`,
+          title: getStoreName(s.store),
+          detail: `${formatDay(s.date)} · ${plural(getTotalItems(s), "item")}`,
+          note: <StatusBadge status={s.status} />,
+          onPress: () => setViewing(s),
+          actions: [
+            { label: "Edit", icon: Pencil, onSelect: () => onEdit(s) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => setDeleteId(s._id),
+            },
+          ],
+        })}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this stockout?</AlertDialogTitle>
             <AlertDialogDescription>
               This action permanently deletes this stockout record.
             </AlertDialogDescription>
@@ -165,7 +182,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)
@@ -180,9 +197,9 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
         <DialogContent className="max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Stockout Items</DialogTitle>
+            <DialogTitle>Stockout</DialogTitle>
             <DialogDescription>
-              Products included in this stockout request.
+              Products sent to this store
             </DialogDescription>
           </DialogHeader>
 
@@ -200,13 +217,11 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
                 <div>
                   <p className="text-muted-foreground">Date</p>
                   <p className="font-medium">
-                    {viewing.date
-                      ? new Date(viewing.date).toLocaleDateString()
-                      : "-"}
+                    {formatDay(viewing.date)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Total Items</p>
+                  <p className="text-muted-foreground">Items</p>
                   <p className="font-medium">{getTotalItems(viewing)}</p>
                 </div>
               </div>
@@ -218,8 +233,8 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
                 </div>
               ) : null}
 
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Items</p>
+              <div className="flex flex-col">
+                <p className="pb-2 text-sm font-medium">Products</p>
                 {viewing.items.map((item, idx) => (
                   <ItemRow key={idx} item={item} />
                 ))}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -351,7 +352,7 @@ export function GoodInForm({
             + Add Item
           </Button>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -362,7 +363,7 @@ export function GoodInForm({
             <Button type="submit" disabled={isPending}>
               {editing ? "Update" : "Create"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

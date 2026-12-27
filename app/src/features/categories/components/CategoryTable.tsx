@@ -41,7 +41,7 @@ function SubCategoryDropdown({ categoryId }: { categoryId: string }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
-        <DropdownMenuLabel>Sub-categories</DropdownMenuLabel>
+        <DropdownMenuLabel>Subcategories</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {isLoading ? (
           <DropdownMenuItem disabled>Loading...</DropdownMenuItem>
@@ -50,11 +50,17 @@ function SubCategoryDropdown({ categoryId }: { categoryId: string }) {
             <DropdownMenuItem key={sc._id}>{sc.name}</DropdownMenuItem>
           ))
         ) : (
-          <DropdownMenuItem disabled>No sub-categories</DropdownMenuItem>
+          <DropdownMenuItem disabled>No subcategories</DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function SubCategoryNames({ categoryId }: { categoryId: string }) {
+  const { data: subCategories } = useSubCategoriesByCategory(categoryId)
+  if (!subCategories) return "…"
+  return subCategories.map((sc) => sc.name).join(", ") || "No subcategories"
 }
 
 export function CategoryTable({ onEdit }: CategoryTableProps) {
@@ -65,7 +71,7 @@ export function CategoryTable({ onEdit }: CategoryTableProps) {
   const columns: ColumnDef<Category>[] = [
     { header: "Name", cell: (c) => c.name },
     {
-      header: "Sub-categories",
+      header: "Subcategories",
       className: "w-[180px]",
       cell: (c) => <SubCategoryDropdown categoryId={c._id} />,
     },
@@ -97,16 +103,31 @@ export function CategoryTable({ onEdit }: CategoryTableProps) {
         columns={columns}
         keyExtractor={(c) => c._id}
         loading={isLoading}
-        emptyMessage="No categories found."
+        emptyMessage="No categories yet"
+        mobileRow={(c) => ({
+          name: c.name,
+          title: c.name,
+          detail: <SubCategoryNames categoryId={c._id} />,
+          onPress: () => onEdit(c),
+          actions: [
+            { label: "Edit", icon: Pencil, onSelect: () => onEdit(c) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => setDeleteId(c._id),
+            },
+          ],
+        })}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this category?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete the category and all its
-              sub-categories.
+              subcategories.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -114,7 +135,7 @@ export function CategoryTable({ onEdit }: CategoryTableProps) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

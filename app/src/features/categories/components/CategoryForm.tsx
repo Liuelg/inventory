@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -51,21 +52,22 @@ export function CategoryForm({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Category" : "Add Category"}
+            {editing ? "Edit category" : "Add category"}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the category name."
-              : "Enter a name for the new category."}
+              ? "Change the name"
+              : "Groups products in the catalog"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
+            aria-label="Category name"
             placeholder="Category name"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -74,9 +76,9 @@ export function CategoryForm({
               Cancel
             </Button>
             <Button type="submit" disabled={create.isPending || update.isPending}>
-              {editing ? "Update" : "Create"}
+              {editing ? "Save changes" : "Add category"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

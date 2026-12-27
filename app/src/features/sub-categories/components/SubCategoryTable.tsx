@@ -56,15 +56,30 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
         columns={columns}
         keyExtractor={(sc) => sc._id}
         loading={isLoading}
-        emptyMessage="No sub-categories found."
+        emptyMessage="No subcategories yet"
+        mobileRow={(sc) => ({
+          name: sc.name,
+          title: sc.name,
+          detail: sc.category?.name,
+          onPress: () => onEdit(sc),
+          actions: [
+            { label: "Edit", icon: Pencil, onSelect: () => onEdit(sc) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => setDeleteId(sc._id),
+            },
+          ],
+        })}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this subcategory?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this sub-category.
+              This will permanently delete this subcategory.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -72,7 +87,7 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

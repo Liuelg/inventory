@@ -46,7 +46,7 @@ export function generateReportExcel(report: ReportData) {
   const dateRange =
     report.type === "remaining"
       ? new Date(report.start).toLocaleDateString()
-      : `${new Date(report.start).toLocaleDateString()} – ${new Date(report.end).toLocaleDateString()}`
+      : `${new Date(report.start).toLocaleDateString()} – ${new Date(new Date(report.end).getTime() - 1).toLocaleDateString()}`
 
   // ============================================================
   // SHEET 1: Detailed Records (opens first so user sees it immediately)

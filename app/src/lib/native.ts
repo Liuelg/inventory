@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app"
-import { Capacitor } from "@capacitor/core"
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core"
 import { Directory, Filesystem } from "@capacitor/filesystem"
 import { Share } from "@capacitor/share"
 
@@ -40,6 +40,14 @@ export async function saveFile(blob: Blob, fileName: string) {
     // Closing the share sheet is reported as an error
     if (!/cancel/i.test(String(err))) throw err
   }
+}
+
+/** Keeps the phone's clock and battery icons readable on the app's own theme. */
+export function setSystemBars(theme: "dark" | "light") {
+  if (!isNative) return
+  SystemBars.setStyle({
+    style: theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+  }).catch(() => {})
 }
 
 /** The Android back button closes an open dialog before leaving the page. */

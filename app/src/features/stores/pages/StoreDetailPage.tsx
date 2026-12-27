@@ -17,6 +17,8 @@ import {
 import { ArrowLeftIcon, Trash2 } from "lucide-react"
 import { useDeleteStoreItem } from "@/features/stores/hooks"
 import type { StoreSale, StoreRemainingProduct } from "@/features/dashboard/types"
+import { StatGrid } from "@/components/StatGrid"
+import { formatAmount, formatTime } from "@/lib/format"
 import { ProductImageCell } from "@/components/ProductImageCell"
 import { formatInventoryItemLabel, getPriceCurrency } from "@/features/products/utils"
 
@@ -171,15 +173,15 @@ export function StoreDetailPage() {
         <Button
           variant="ghost"
           size="sm"
-          className="w-fit"
+          className="w-fit max-md:hidden"
           onClick={() => navigate("/")}
         >
           <ArrowLeftIcon className="mr-1 size-4" />
-          Back to Dashboard
+          Back to dashboard
         </Button>
 
         <div>
-          <h1 className="text-[28px] leading-tight font-medium">
+          <h1 className="text-[28px] leading-tight font-medium max-md:text-2xl">
             {data?.store.name || "Store Detail"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -195,48 +197,72 @@ export function StoreDetailPage() {
       ) : data ? (
         <>
           {/* Today's Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0">
-            <div className="rounded-lg border p-4">
-              <p className="text-sm text-muted-foreground">Total Sales Today</p>
-              <p className="font-mono text-2xl leading-tight font-medium tabular-nums">
-                {formatCurrency(data.todaySales.totalSales)}
-              </p>
-            </div>
-            <div className="rounded-lg border p-4">
-              <p className="text-sm text-muted-foreground">Transactions</p>
-              <p className="font-mono text-2xl leading-tight font-medium tabular-nums">
-                {data.todaySales.transactions}
-              </p>
-            </div>
-            <div className="rounded-lg border p-4">
-              <p className="text-sm text-muted-foreground">Items Sold Today</p>
-              <p className="font-mono text-2xl leading-tight font-medium tabular-nums">{data.todaySales.itemsSold}</p>
-            </div>
-          </div>
+          <StatGrid
+            items={[
+              {
+                label: "Sales today, USD",
+                value: formatAmount(data.todaySales.totalSales),
+              },
+              { label: "Orders", value: data.todaySales.transactions },
+              { label: "Items sold", value: data.todaySales.itemsSold },
+            ]}
+          />
 
           {/* Tables scroll together below the summary cards */}
           <div className="flex flex-col gap-6">
             {/* Today's Sales Table */}
             <div className="flex flex-col gap-2">
-              <h2 className="text-lg font-medium">Today&apos;s Sales</h2>
+              <h2 className="text-base font-medium">Today&apos;s sales</h2>
               <DataTable
                 data={data.sales}
                 columns={saleColumns}
                 keyExtractor={(s) => s._id}
-                emptyMessage="No sales recorded today."
+                emptyMessage="No sales today"
                 fixedHeader
+                mobileRow={(s) => ({
+                  name: s.invoiceNumber,
+                  title: s.items
+                    .map((i) => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name))
+                    .join(", "),
+                  detail: [s.invoiceNumber, s.salesName]
+                    .filter(Boolean)
+                    .join(" · "),
+                  value: formatAmount(s.totalAmount),
+                  note: s.date_time ? formatTime(s.date_time) : undefined,
+                })}
               />
             </div>
 
-            {/* Remaining Products — Unified Table */}
+            {/* In stock — Unified Table */}
             <div className="flex flex-col gap-2">
-              <h2 className="text-lg font-medium">Remaining Products</h2>
+              <h2 className="text-base font-medium">In stock</h2>
               <DataTable
                 data={rows}
                 columns={remainingColumns}
                 keyExtractor={(r) => r.key}
-                emptyMessage="No products in stock."
+                emptyMessage="No products in stock"
                 fixedHeader
+                mobileRow={(r) => ({
+                  name: r.name,
+                  media: (
+                    <ProductImageCell
+                      image={r.image || undefined}
+                      altName={r.name}
+                    />
+                  ),
+                  title: r.name,
+                  detail: categoryMap.get(r.category) || r.category,
+                  value: formatAmount(r.quantity),
+                  actions: [
+                    {
+                      label: "Remove from store",
+                      icon: Trash2,
+                      destructive: true,
+                      disabled: !r.storeItemId,
+                      onSelect: () => setDeleteRow(r),
+                    },
+                  ],
+                })}
               />
             </div>
           </div>
@@ -257,7 +283,7 @@ export function StoreDetailPage() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={handleDelete}
             >
               Remove

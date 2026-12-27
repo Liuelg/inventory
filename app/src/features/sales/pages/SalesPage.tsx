@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react"
+import { PageHeader } from "@/components/PageHeader"
 import { SalesTable } from "../components/SalesTable"
 import { SalesForm } from "../components/SalesForm"
 import { CurrencySelector } from "../components/CurrencySelector"
@@ -12,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Plus, ListFilter, X, Download } from "lucide-react"
+import { ListFilter, X, Download } from "lucide-react"
 import { useCurrencyRates } from "@/features/currency/hooks"
 import { useSales } from "../hooks"
 import { ReceiptDialog } from "@/features/einvoices/components/ReceiptDialog"
@@ -150,57 +151,50 @@ export function SalesPage() {
 
   return (
     <div className="page-fill w-full min-w-0 gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Sales</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Sales and invoices</p>
-        </div>
-        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto">
+      <PageHeader
+        title="Sales"
+        description="Sales and invoices"
+        action={{ label: "New sale", onClick: openAdd }}
+      >
+        <div className="flex w-full items-center gap-2 md:w-auto">
           <Button
             variant="outline"
             size="sm"
+            aria-expanded={showFilters}
             onClick={() => setShowFilters((v) => !v)}
-            className="relative w-full sm:w-auto"
+            className="shrink-0"
           >
-            <ListFilter className="mr-1 h-4 w-4" />
+            <ListFilter strokeWidth={1.5} />
             Filters
             {activeFilterCount > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-muted px-1 font-mono text-[11px] text-foreground">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-brand px-1 font-mono text-[11px] text-brand-foreground">
                 {activeFilterCount}
               </span>
             )}
           </Button>
-          <div className="order-last col-span-2 sm:order-none">
-            <CurrencySelector
-              value={displayCurrency}
-              onChange={setDisplayCurrency}
-            />
-          </div>
+          <CurrencySelector
+            value={displayCurrency}
+            onChange={setDisplayCurrency}
+          />
           <Button
             variant="outline"
             size="sm"
             onClick={handleExport}
             disabled={filteredSales.length === 0}
-            className="w-full sm:w-auto"
+            aria-label="Export to Excel"
+            className="max-md:w-10 max-md:px-0"
           >
-            <Download className="mr-1 h-4 w-4" />
-            Export
-          </Button>
-          <Button
-            onClick={openAdd}
-            className="order-first col-span-2 h-11 w-full sm:order-none sm:h-8 sm:w-auto"
-          >
-            <Plus data-icon="inline-start" />
-            Add Sale
+            <Download strokeWidth={1.5} />
+            <span className="max-md:hidden">Export</span>
           </Button>
         </div>
-      </div>
+      </PageHeader>
 
       {showFilters && (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-end">
-          <div className="grid gap-1.5 w-full sm:w-[200px]">
+        <div className="grid shrink-0 grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 md:flex md:flex-row md:items-end">
+          <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
             <Label className="text-xs text-muted-foreground">
-              Sales Person
+              Sales person
             </Label>
             <Select value={salesPerson} onValueChange={setSalesPerson}>
               <SelectTrigger>
@@ -217,8 +211,8 @@ export function SalesPage() {
             </Select>
           </div>
 
-          <div className="grid gap-1.5 w-full sm:w-[160px]">
-            <Label className="text-xs text-muted-foreground">Start Date</Label>
+          <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
+            <Label className="text-xs text-muted-foreground">From</Label>
             <Input
               type="date"
               value={startDate}
@@ -226,8 +220,8 @@ export function SalesPage() {
             />
           </div>
 
-          <div className="grid gap-1.5 w-full sm:w-[160px]">
-            <Label className="text-xs text-muted-foreground">End Date</Label>
+          <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
+            <Label className="text-xs text-muted-foreground">To</Label>
             <Input
               type="date"
               value={endDate}
@@ -235,7 +229,7 @@ export function SalesPage() {
             />
           </div>
 
-          <div className="grid gap-1.5 w-full sm:w-[200px]">
+          <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
             <Label className="text-xs text-muted-foreground">
               Product
             </Label>
@@ -255,7 +249,7 @@ export function SalesPage() {
           </div>
 
           {activeFilterCount > 0 && (
-            <div className="flex items-end">
+            <div className="col-span-2 flex items-end">
               <Button
                 variant="ghost"
                 size="sm"

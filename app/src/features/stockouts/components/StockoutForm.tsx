@@ -1,4 +1,6 @@
+import { Plus, Trash2 } from "lucide-react"
 import { useState, useEffect, useMemo } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button.tsx"
 import { Input } from "@/components/ui/input.tsx"
 import { Label } from "@/components/ui/label.tsx"
@@ -227,12 +229,12 @@ export function StockoutForm({
       <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[800px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Stockout" : "Add Stockout"}
+            {editing ? "Edit stockout" : "New stockout"}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the stockout details."
-              : "Send stock items to a store."}
+              ? "Change what is sent"
+              : "Send products to a store"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -280,10 +282,10 @@ export function StockoutForm({
             return (
               <div
                 key={index}
-                className="flex flex-col gap-3 rounded-lg border p-3 sm:grid sm:grid-cols-[48px_1fr_140px_90px_40px] sm:gap-3 sm:items-center sm:border-0 sm:p-0"
+                className="flex flex-col gap-3 rounded-xl border bg-card p-3 max-sm:grid max-sm:grid-cols-2 sm:grid sm:bg-transparent sm:grid-cols-[48px_1fr_140px_90px_40px] sm:gap-3 sm:items-center sm:border-0 sm:p-0"
               >
-                <div className="flex items-center gap-3 sm:justify-center">
-                  <div className="h-10 w-10 shrink-0 rounded-md border bg-muted overflow-hidden">
+                <div className="flex items-end gap-3 max-sm:col-span-2 sm:items-center sm:justify-center">
+                  <div className="size-10 shrink-0 overflow-hidden rounded-md bg-muted max-sm:size-11">
                     {item.item_id && getProductImage(products, item.item_id) ? (
                       <img
                         src={getProductImage(products, item.item_id)}
@@ -292,7 +294,7 @@ export function StockoutForm({
                       />
                     ) : null}
                   </div>
-                  <div className="flex-1 sm:hidden">
+                  <div className="grid min-w-0 flex-1 gap-1 sm:hidden">
                     <Label className="text-xs">Product</Label>
                     <Select
                       value={item.item_id}
@@ -323,9 +325,10 @@ export function StockoutForm({
                     size="icon-sm"
                     onClick={() => removeItem(index)}
                     disabled={form.items.length <= 1}
+                    aria-label={`Remove item ${index + 1}`}
                     className="sm:hidden"
                   >
-                    <span className="text-destructive">×</span>
+                    <Trash2 className="text-destructive" strokeWidth={1.5} />
                   </Button>
                 </div>
                 <div className="hidden sm:grid gap-1">
@@ -402,9 +405,10 @@ export function StockoutForm({
                   size="icon-sm"
                   onClick={() => removeItem(index)}
                   disabled={form.items.length <= 1}
+                  aria-label={`Remove item ${index + 1}`}
                   className="hidden sm:flex"
                 >
-                  <span className="text-destructive">×</span>
+                  <Trash2 className="text-destructive" strokeWidth={1.5} />
                 </Button>
               </div>
             )
@@ -416,10 +420,11 @@ export function StockoutForm({
             size="sm"
             onClick={addItem}
           >
-            + Add Item
+            <Plus />
+            Add item
           </Button>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -428,9 +433,9 @@ export function StockoutForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+              {isPending ? "Saving…" : editing ? "Save changes" : "Send stock"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -1,8 +1,15 @@
+import { isNative } from "@/lib/native"
+
 // Set VITE_DEMO_MODE=true at build time for the public demo deployment.
 export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === "true"
 
 // Shown until we know which company is signing in
-export const APP_NAME = IS_DEMO ? "Leather Co. Inventory" : "IMS"
+// The phone app is called IMS; the website keeps its own name
+export const APP_NAME = IS_DEMO
+  ? "Leather Co. Inventory"
+  : isNative
+    ? "IMS"
+    : "Sina Inventory"
 
 // The demo has one company, so it skips the company step
 export const DEMO_COMPANY = { code: "DEMO", name: "Leather Co." }

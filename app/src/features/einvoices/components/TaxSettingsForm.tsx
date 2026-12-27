@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -145,14 +146,14 @@ function Fields({
           {error.message}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>
           Save
         </Button>
-      </div>
+      </FormActions>
     </form>
   )
 }

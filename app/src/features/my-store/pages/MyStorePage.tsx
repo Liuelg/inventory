@@ -1,4 +1,11 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
+import { Link } from "react-router-dom"
+import { ChevronRight, Search, Truck } from "lucide-react"
+import { StatGrid } from "@/components/StatGrid"
+import { Input } from "@/components/ui/input"
+import { useStockouts } from "@/features/stockouts/hooks"
+import { formatAmount } from "@/lib/format"
+import { PageHeader } from "@/components/PageHeader"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useStore } from "@/features/stores/hooks"
@@ -33,6 +40,9 @@ export function MyStorePage() {
   const storeId = session?.store
   const { data: store, isLoading } = useStore(storeId || "")
   const { data: categories } = useCategories()
+  const { data: stockouts } = useStockouts()
+  const pending = stockouts?.filter((s) => s.status === "pending")
+  const [query, setQuery] = useState("")
 
   const categoryMap = useMemo(() => {
     const map = new Map<string, string>()
@@ -43,6 +53,18 @@ export function MyStorePage() {
   const items = ((store?.items || []) as unknown as PopulatedStoreItem[])
     .filter((item) => item.quantity > 0 && item.item_id?._id)
     .sort((a, b) => (a.item_id?.name || "").localeCompare(b.item_id?.name || ""))
+
+  const search = query.trim().toLowerCase()
+  const visibleItems = items.filter((item) =>
+    item.item_id.name.toLowerCase().includes(search)
+  )
+
+  function getCategoryName(item: PopulatedStoreItem) {
+    const cat = item.item_id?.category
+    if (!cat) return "—"
+    if (typeof cat === "string") return categoryMap.get(cat) || cat
+    return cat.name || "—"
+  }
 
   const columns: ColumnDef<PopulatedStoreItem>[] = [
     {
@@ -65,14 +87,7 @@ export function MyStorePage() {
     },
     {
       header: "Category",
-      cell: (item) => {
-        const cat = item.item_id?.category
-        if (!cat) return "—"
-        if (typeof cat === "string") {
-          return categoryMap.get(cat) || cat
-        }
-        return cat.name || "—"
-      },
+      cell: getCategoryName,
     },
     {
       header: "Quantity",
@@ -80,57 +95,91 @@ export function MyStorePage() {
       className: "w-[90px] text-right",
     },
     {
-      header: "Unit Price",
-      cell: (item) => item.price.toFixed(2),
+      header: "Unit price",
+      cell: (item) => formatAmount(item.price),
       className: "w-[100px] text-right whitespace-nowrap",
     },
     {
       header: "Value",
-      cell: (item) => (item.quantity * item.price).toFixed(2),
+      cell: (item) => formatAmount(item.quantity * item.price),
       className: "w-[100px] text-right whitespace-nowrap",
     },
   ]
 
   return (
     <div className="page-fill w-full gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">My store</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {store
-              ? `${store.name} — ${store.address}`
-              : storeId
-                ? "Loading store…"
-                : "No store is assigned to your account"}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="My store"
+        description={
+          store
+            ? store.address
+            : storeId
+              ? "Loading store…"
+              : "No store is assigned to your account"
+        }
+        keepDescription={!storeId}
+      />
 
       {store ? (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0">
-          <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Products</p>
-            <p className="font-mono text-2xl leading-tight font-medium tabular-nums">{items.length}</p>
-          </div>
-          <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Total Items</p>
-            <p className="font-mono text-2xl leading-tight font-medium tabular-nums">{getTotalItems(items)}</p>
-          </div>
-          <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Total Value</p>
-            <p className="font-mono text-2xl leading-tight font-medium tabular-nums">{getTotalValue(items).toFixed(2)}</p>
-          </div>
+        <StatGrid
+          items={[
+            { label: "Stock value", value: formatAmount(getTotalValue(items)) },
+            { label: "Products", value: formatAmount(items.length) },
+            { label: "Items", value: formatAmount(getTotalItems(items)) },
+          ]}
+        />
+      ) : null}
+
+      {pending?.length ? (
+        <Link
+          to="/good-ins"
+          className="flex min-h-14 shrink-0 items-center gap-3 rounded-xl bg-brand/12 px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-brand/20"
+        >
+          <Truck className="size-5 shrink-0 text-brand" strokeWidth={1.5} />
+          <span className="flex-1 font-medium">
+            {pending.length === 1
+              ? "1 delivery is waiting for you to accept"
+              : `${pending.length} deliveries are waiting for you to accept`}
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+        </Link>
+      ) : null}
+
+      {store ? (
+        <div className="relative shrink-0">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Search this store"
+            placeholder="Search this store"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-9 max-sm:pl-9"
+          />
         </div>
       ) : null}
 
       <div className="page-fill-body">
         <DataTable
-          data={items}
+          data={visibleItems}
           columns={columns}
           keyExtractor={(item) => item._id || item.item_id._id}
           loading={isLoading}
-          emptyMessage="No products in stock."
+          emptyMessage={query ? "No products match" : "No products in stock"}
           fixedHeader
+          mobileRow={(item) => ({
+            name: item.item_id.name,
+            media: (
+              <ProductImageCell
+                image={item.item_id.image || undefined}
+                altName={item.item_id.name}
+              />
+            ),
+            title: item.item_id.name,
+            detail: getCategoryName(item),
+            value: `${formatAmount(item.price)} ${getPriceCurrency(item.item_id, item.price) ?? ""}`.trim(),
+            note: `${formatAmount(item.quantity)} left`,
+          })}
         />
       </div>
     </div>

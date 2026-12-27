@@ -81,9 +81,12 @@ export function CurrencySelector({ value, onChange }: Props) {
 
   return (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
         <Select value={value} onValueChange={(v) => onChange(v as CurrencyCode)}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger
+            aria-label="Currency"
+            className="w-[160px] max-md:w-full max-md:min-w-0 max-sm:text-sm max-sm:data-[size=default]:h-10"
+          >
             <SelectValue placeholder="Select currency" />
           </SelectTrigger>
           <SelectContent>
@@ -97,12 +100,13 @@ export function CurrencySelector({ value, onChange }: Props) {
 
         {isAdmin && (
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="icon-sm"
+            aria-label="Exchange rates"
             onClick={openSettings}
             title="Edit exchange rates"
           >
-            <Settings className="h-4 w-4" />
+            <Settings strokeWidth={1.5} />
           </Button>
         )}
       </div>
@@ -111,17 +115,14 @@ export function CurrencySelector({ value, onChange }: Props) {
         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
           <DialogContent className="sm:max-w-[400px]">
             <DialogHeader>
-              <DialogTitle>Exchange Rates</DialogTitle>
+              <DialogTitle>Exchange rates</DialogTitle>
               <DialogDescription>
-                Set how much 1 USD equals in each currency. These rates are used
-                to convert sale totals. "Sync from Frankfurter" fetches EUR
-                automatically — Birr must be entered manually.
+                How much 1 USD is worth in each currency. Sale totals are
+                converted with these rates. Online rates don't include Birr, so
+                enter it yourself.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3 py-2">
-              <p className="text-xs text-muted-foreground">
-                Example: if 1 USD = 55 Birr, enter 55 for BIRR.
-              </p>
               {(Object.keys(formRates) as CurrencyCode[]).map((code) => (
                 <div key={code} className="grid gap-1.5">
                   <Label htmlFor={`rate-${code}`}>{CURRENCY_LABELS[code]}</Label>
@@ -141,7 +142,7 @@ export function CurrencySelector({ value, onChange }: Props) {
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 max-sm:flex-col max-sm:items-stretch">
               <Button
                 variant="outline"
                 size="sm"
@@ -158,9 +159,9 @@ export function CurrencySelector({ value, onChange }: Props) {
                 title="Fetch latest rates from Frankfurter API"
               >
                 <RefreshCw className={`mr-1 h-3.5 w-3.5 ${syncRates.isPending ? "animate-spin" : ""}`} />
-                {syncRates.isPending ? "Syncing…" : "Sync from Frankfurter"}
+                {syncRates.isPending ? "Syncing…" : "Get online rates"}
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
                 <Button
                   variant="outline"
                   onClick={() => setSettingsOpen(false)}
@@ -168,7 +169,7 @@ export function CurrencySelector({ value, onChange }: Props) {
                   Cancel
                 </Button>
                 <Button onClick={handleSave} disabled={updateRates.isPending}>
-                  {updateRates.isPending ? "Saving…" : "Save Rates"}
+                  {updateRates.isPending ? "Saving…" : "Save rates"}
                 </Button>
               </div>
             </div>

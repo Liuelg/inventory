@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { DataTable, type ColumnDef } from "@/components/Table"
 import { Card } from "@/components/ui/card"
@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { MonthlySalesChart } from "@/features/dashboard/components/MonthlySalesChart"
 import { useDailySales, useMonthlySales } from "@/features/dashboard/hooks"
 import type { DailySalesRow } from "@/features/dashboard/types"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { formatAmount, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const LOW_STOCK_LIMIT = 10
@@ -95,6 +97,7 @@ function Stat({
   loading,
   className,
   alert = false,
+  mobileNote,
 }: {
   label: string
   value: string
@@ -102,18 +105,29 @@ function Stat({
   loading: boolean
   className?: string
   alert?: boolean
+  /** Shorter note for phones; without one the note is left out there */
+  mobileNote?: string
 }) {
   return (
-    <div className={cn("flex flex-col bg-card p-5 lg:p-6", className)}>
-      <dt className="text-sm text-subtle-foreground">{label}</dt>
-      <dd className="mt-3 font-mono text-[28px] leading-none font-medium tabular-nums">
+    <div className={cn("flex min-w-0 flex-col bg-card px-4 py-3 md:p-5 lg:p-6", className)}>
+      <dt className="text-[13px] text-subtle-foreground md:text-sm">{label}</dt>
+      <dd className="mt-2 font-mono text-[22px] leading-none font-medium tabular-nums md:mt-3 md:text-[28px]">
         {loading ? <Skeleton className="h-7 w-16" /> : value}
       </dd>
-      <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground">
-        {alert && (
-          <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+      <p
+        className={cn(
+          "mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground max-md:pt-2",
+          !mobileNote && "max-md:sr-only"
         )}
-        {note}
+      >
+        {alert && (
+          <span
+            aria-hidden
+            className="size-1.5 shrink-0 rounded-full bg-destructive"
+          />
+        )}
+        <span className="max-md:hidden">{note}</span>
+        <span className="md:hidden">{mobileNote ?? note}</span>
       </p>
     </div>
   )
@@ -134,7 +148,7 @@ function OptionButton({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "h-7 rounded-md px-2.5 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-3",
+        "h-7 rounded-md px-2.5 text-xs max-md:h-9 max-md:text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-3",
         selected
           ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-white/10"
           : "text-muted-foreground hover:text-foreground"
@@ -164,11 +178,13 @@ function Segmented({
 }
 
 export function Home() {
+  const navigate = useNavigate()
   const { data: rows, isLoading } = useDailySales()
   const { data: monthlySales, isLoading: monthlySalesLoading } =
     useMonthlySales()
+  const isMobile = useIsMobile()
   const [comparison, setComparison] = useState<"stores" | "products">("stores")
-  const [period, setPeriod] = useState<3 | 6 | 12>(12)
+  const [period, setPeriod] = useState<3 | 6 | 12>(isMobile ? 6 : 12)
 
   const data = [...(rows ?? [])].sort((a, b) => b.totalSales - a.totalSales)
   const totalSales = data.reduce((sum, row) => sum + row.totalSales, 0)
@@ -185,15 +201,17 @@ export function Home() {
   })
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <header>
-        <p className="text-sm text-muted-foreground">Overview</p>
-        <h1 className="mt-1 text-[28px] leading-tight font-medium">{today}</h1>
+        <p className="text-sm text-muted-foreground max-md:hidden">Overview</p>
+        <h1 className="text-[28px] leading-tight font-medium max-md:text-[22px] md:mt-1">
+          {today}
+        </h1>
       </header>
 
       <Card className="gap-0 py-0 shadow-none ring-1 ring-border">
-        <dl className="grid grid-cols-2 gap-px bg-border lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
-          <div className="col-span-2 flex flex-col bg-card p-5 lg:col-span-1 lg:p-6">
+        <dl className="grid grid-cols-3 gap-px bg-border lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+          <div className="col-span-3 flex flex-col bg-card p-4 md:p-5 lg:col-span-1 lg:p-6">
             <dt className="text-sm text-subtle-foreground">Revenue today</dt>
             <dd className="mt-3 font-mono text-[44px] leading-none font-medium tabular-nums sm:text-5xl">
               {isLoading ? (
@@ -231,21 +249,21 @@ export function Home() {
             }
             loading={isLoading}
             alert={lowStock > 0}
-            className="col-span-2 lg:col-span-1"
+            mobileNote={lowStock > 0 ? "Restock" : undefined}
           />
         </dl>
       </Card>
 
       <Card className="min-w-0 gap-0 py-0 shadow-none ring-1 ring-border">
-        <div className="p-5 lg:p-6">
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="p-4 md:p-5 lg:p-6">
+          <div className="mb-4 md:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="text-base font-medium">Monthly revenue</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Last {period} months · USD equivalent
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-sm:justify-between">
               <Segmented label="Compare revenue by">
                 <OptionButton
                   selected={comparison === "stores"}
@@ -257,7 +275,7 @@ export function Home() {
                   selected={comparison === "products"}
                   onClick={() => setComparison("products")}
                 >
-                  Top 5 products
+                  Products
                 </OptionButton>
               </Segmented>
               <Segmented label="Choose monthly sales period">
@@ -282,8 +300,8 @@ export function Home() {
         </div>
       </Card>
 
-      <Card className="gap-0 py-0 shadow-none ring-1 ring-border">
-        <div className="border-b border-border px-5 py-4 lg:px-6">
+      <Card className="gap-0 py-0 shadow-none ring-1 ring-border max-md:[&_ul:not(li_ul)]:mx-0 max-md:[&_ul:not(li_ul)>li:last-child]:border-b-0">
+        <div className="border-border px-4 py-4 md:border-b md:px-5 lg:px-6">
           <h2 className="text-base font-medium">Stores today</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {isLoading
@@ -298,7 +316,22 @@ export function Home() {
           columns={columns}
           keyExtractor={(row) => row.store._id}
           loading={isLoading}
-          emptyMessage="No sales recorded today"
+          emptyMessage="No stores yet"
+          mobileRow={(row) => ({
+            name: row.store.name,
+            title: row.store.name,
+            detail: `${plural(row.transactions, "order")} · ${plural(row.itemsSold, "item")} sold`,
+            value: <Revenue row={row} />,
+            note:
+              row.productsInStock <= LOW_STOCK_LIMIT ? (
+                <span className="text-destructive">
+                  Low, {row.productsInStock} left
+                </span>
+              ) : (
+                `${formatAmount(row.productsInStock)} in stock`
+              ),
+            onPress: () => navigate(`/stores/${row.store._id}`),
+          })}
           containerClassName="rounded-none border-0 bg-transparent [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 lg:[&_td:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:first-child]:pl-6 lg:[&_th:last-child]:pr-6"
         />
       </Card>

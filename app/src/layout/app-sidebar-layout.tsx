@@ -1,13 +1,7 @@
 import { useState, type ReactNode } from "react"
-import { Link, Outlet, useNavigate } from "react-router-dom"
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button.tsx"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog.tsx"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,8 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx"
-import { Input } from "@/components/ui/input.tsx"
-import { Label } from "@/components/ui/label.tsx"
 import {
   Sidebar,
   SidebarContent,
@@ -34,13 +26,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar.tsx"
 import { BottomNav } from "@/layout/bottom-nav.tsx"
+import { ChangePasswordDialog } from "@/layout/change-password-dialog.tsx"
+import { useLogout } from "@/hooks/use-logout.ts"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
 import { useStore } from "@/features/stores/hooks"
-import { changePassword, clearAuthSession } from "@/lib/auth.ts"
 import { APP_NAME, IS_DEMO } from "@/lib/demo.ts"
-import { queryClient } from "@/lib/query-client.ts"
-import { KeyRound, LogOutIcon, UserIcon } from "lucide-react"
+import { ArrowLeft, KeyRound, LogOutIcon, UserIcon } from "lucide-react"
 
 export type AppSidebarLayoutProps = {
   children?: ReactNode
@@ -73,121 +65,10 @@ function SidebarLogo({ name, context }: { name: string; context?: string }) {
   )
 }
 
-function ChangePasswordDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const [currentPassword, setCurrentPassword] = useState("")
-  const [newPassword, setNewPassword] = useState("")
-  const [confirmPassword, setConfirmPassword] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
-  const [isPending, setIsPending] = useState(false)
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-
-    if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters")
-      return
-    }
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match")
-      return
-    }
-
-    setIsPending(true)
-    changePassword({ currentPassword, newPassword })
-      .then(() => {
-        setSuccess("Password changed")
-        setCurrentPassword("")
-        setNewPassword("")
-        setConfirmPassword("")
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setIsPending(false))
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Change password</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {success ? (
-            <p className="text-sm text-positive" role="status">
-              {success}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="current-password">Current password</Label>
-            <Input
-              id="current-password"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="new-password">New password</Label>
-            <Input
-              id="new-password"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="confirm-new-password">Confirm new password</Label>
-            <Input
-              id="confirm-new-password"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : "Change password"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 function UserMenu() {
   const { data: session } = useAuthSession()
-  const navigate = useNavigate()
+  const logout = useLogout()
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
-
-  const handleLogout = () => {
-    clearAuthSession()
-    queryClient.setQueryData(["auth", "session"], null)
-    navigate("/login", { replace: true })
-  }
 
   return (
     <>
@@ -196,7 +77,7 @@ function UserMenu() {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-2 px-2 text-subtle-foreground"
+            className="gap-2 px-2 text-subtle-foreground max-md:hidden"
             aria-label="Account menu"
           >
             <UserIcon className="size-4" strokeWidth={1.5} />
@@ -221,7 +102,7 @@ function UserMenu() {
             <KeyRound className="size-4" strokeWidth={1.5} />
             Change password
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleLogout}>
+          <DropdownMenuItem onClick={logout}>
             <LogOutIcon className="size-4" strokeWidth={1.5} />
             Log out
           </DropdownMenuItem>
@@ -235,12 +116,46 @@ function UserMenu() {
   )
 }
 
+/** Where you are, for phones. Pages below a section get a way back. */
+function MobileTitle({ context }: { context?: string }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const current = useSidebarNavItems().find((item) => item.isActive)
+  const isNested = current && current.to !== pathname && current.to !== "/"
+
+  return (
+    <div className="flex min-w-0 items-center gap-1 md:hidden">
+      {isNested ? (
+        <button
+          type="button"
+          aria-label={`Back to ${current.title}`}
+          onClick={() => navigate(current.to)}
+          className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
+        >
+          <ArrowLeft className="size-5" strokeWidth={1.5} />
+        </button>
+      ) : null}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-lg leading-6 font-medium">
+          {current?.title ?? APP_NAME}
+        </span>
+        {context ? (
+          <span className="truncate text-xs text-muted-foreground">
+            {context}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  )
+}
+
 const ROLE_CONTEXT: Record<string, string> = {
   admin: "Admin",
   stock: "Stockroom",
 }
 
 export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
+  const { pathname } = useLocation()
   const { data: session } = useAuthSession()
   const { data: userStore } = useStore(session?.store || "")
   const navItems = useSidebarNavItems()
@@ -304,12 +219,14 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         <SidebarRail />
       </Sidebar>
       <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-background md:rounded-xl md:ring-1 md:ring-border">
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-3 sm:px-4">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:h-12">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger className="hidden text-muted-foreground md:inline-flex" />
-            <span className="truncate text-sm font-medium md:hidden">
-              {context ?? companyName}
-            </span>
+            <MobileTitle
+              context={
+                session?.role === "sales" && context ? context : companyName
+              }
+            />
             {IS_DEMO ? (
               <span className="truncate text-xs text-muted-foreground">
                 Demo · sample data, resets daily
@@ -318,12 +235,14 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
           </div>
           <UserMenu />
         </header>
-        <div className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 has-[.page-fill]:flex has-[.page-fill]:min-h-0 has-[.page-fill]:flex-1 has-[.page-fill]:flex-col sm:px-6 lg:px-8">
+        <div
+          key={pathname}
+          className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[[data-fab]]:pb-24 md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
             {children ?? <Outlet />}
           </div>
         </div>
-        <BottomNav />
+        <BottomNav context={context} companyName={companyName} />
       </SidebarInset>
     </SidebarProvider>
   )

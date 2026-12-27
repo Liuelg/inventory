@@ -154,6 +154,8 @@
     }
   body {
     @apply bg-background text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
     font-feature-settings: "cv11", "ss01";
     }
   .app-content h1 {
@@ -185,28 +187,38 @@
 
 /* The rows scroll inside the table, so its sticky header stays in view */
 @utility table-scroll {
-  max-height: 65svh;
   overflow: auto;
 
-  .page-fill & {
-    max-height: none;
+  /* On phones the whole page scrolls instead: no scroll area inside another */
+  @media (width >= 48rem) {
+    max-height: 65svh;
+
+    .page-fill & {
+      max-height: none;
+    }
   }
 }
 
 /* A page that fits the screen, so only its table scrolls. The layout sizes it. */
 @utility page-fill {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
+
+  @media (width >= 48rem) {
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 /* The part of a page-fill page that takes the leftover height */
 @utility page-fill-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 18rem;
+
+  @media (width >= 48rem) {
+    flex: 1;
+    min-height: 18rem;
+  }
 }
 
 @utility no-scrollbar {

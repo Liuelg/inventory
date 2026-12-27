@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -111,9 +112,9 @@ export function AccountForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-auto">
         <DialogHeader>
-          <DialogTitle>Create Account</DialogTitle>
+          <DialogTitle>Add account</DialogTitle>
           <DialogDescription>
-            Fill in the details below to create a new user account.
+            They sign in with the email or phone you enter here
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -206,7 +207,7 @@ export function AccountForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="account-confirm">Confirm Password</Label>
+            <Label htmlFor="account-confirm">Confirm password</Label>
             <Input
               id="account-confirm"
               type="password"
@@ -218,7 +219,7 @@ export function AccountForm({
             />
           </div>
 
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button
               type="button"
               variant="outline"
@@ -227,9 +228,9 @@ export function AccountForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Creating…" : "Create Account"}
+              {isPending ? "Saving…" : "Add account"}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

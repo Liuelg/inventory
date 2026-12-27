@@ -14,6 +14,7 @@ import type {
 } from "recharts/types/component/DefaultTooltipContent"
 import type { TooltipProps } from "recharts"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsMobile } from "@/hooks/use-mobile"
 import type { MonthlySalesData } from "../types"
 
 const SERIES_COLORS = [
@@ -150,6 +151,7 @@ function MonthTick({
 }
 
 export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
+  const isMobile = useIsMobile()
   const allMonths = data?.months ?? []
   const months = allMonths.slice(-period)
   const periodTotal = (values: number[]) =>
@@ -193,7 +195,12 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+          margin={{
+            top: 10,
+            right: isMobile ? 0 : 10,
+            left: isMobile ? -8 : 0,
+            bottom: 0,
+          }}
           barCategoryGap="24%"
           barGap={2}
         >
@@ -243,8 +250,11 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
               dataKey={item.id}
               name={item.name}
               fill={SERIES_COLORS[index % SERIES_COLORS.length]}
-              radius={[3, 3, 0, 0]}
-              maxBarSize={24}
+              // Side by side they would be hairlines on a phone
+              stackId={isMobile ? "month" : undefined}
+              stroke={isMobile ? "var(--card)" : undefined}
+              radius={isMobile ? 3 : [3, 3, 0, 0]}
+              maxBarSize={isMobile ? 32 : 24}
             />
           ))}
         </BarChart>

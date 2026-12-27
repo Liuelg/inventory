@@ -52,10 +52,10 @@ const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     roles: ["admin"],
   },
   {
-    title: "Category",
+    title: "Categories",
     to: "/category",
     icon: ListIcon,
-    tooltip: "Category",
+    tooltip: "Categories",
     roles: ["admin", "stock"],
   },
   {
@@ -94,10 +94,10 @@ const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     roles: ["admin", "sales"],
   },
   {
-    title: "Stockout",
+    title: "Stockouts",
     to: "/stockouts",
     icon: ArrowUpFromLine,
-    tooltip: "Stockout",
+    tooltip: "Stockouts",
     roles: ["admin", "stock"],
   },
   {
