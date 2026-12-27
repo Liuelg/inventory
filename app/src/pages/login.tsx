@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { yupResolver } from "@hookform/resolvers/yup"
 import { useForm, type SubmitHandler } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button.tsx"
 import {
@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input.tsx"
 import { Label } from "@/components/ui/label.tsx"
 import { useQueryClient } from "@tanstack/react-query"
+import { isNative } from "@/lib/native.ts"
 import {
   findCompany,
   getStoredCompany,
@@ -114,6 +115,12 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? "Checking…" : "Continue"}
           </Button>
+          {/* The phone app has no address bar to open /owner with */}
+          {isNative ? (
+            <Button asChild variant="link" size="sm">
+              <Link to="/owner">Owner sign in</Link>
+            </Button>
+          ) : null}
         </CardFooter>
       </form>
     </Card>

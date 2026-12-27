@@ -12,7 +12,7 @@ function demoBranding(): Plugin {
       if (process.env.VITE_DEMO_MODE !== "true") return html
       return html
         .replace(/<title>.*<\/title>/, "<title>Leather Co. Inventory (Demo)</title>")
-        .replace('href="/sina.svg"', 'href="/demo.svg"')
+        .replace('href="/ims.svg"', 'href="/demo.svg"')
     },
   }
 }

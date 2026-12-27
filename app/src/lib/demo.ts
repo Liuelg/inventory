@@ -2,7 +2,7 @@
 export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === "true"
 
 // Shown until we know which company is signing in
-export const APP_NAME = IS_DEMO ? "Leather Co. Inventory" : "Sina Inventory"
+export const APP_NAME = IS_DEMO ? "Leather Co. Inventory" : "IMS"
 
 // The demo has one company, so it skips the company step
 export const DEMO_COMPANY = { code: "DEMO", name: "Leather Co." }

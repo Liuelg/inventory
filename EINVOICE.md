@@ -54,6 +54,8 @@ npm run mobile:open                  # open Android Studio, then press Run
 
 Run `mobile:sync` again after every frontend change. If `CORS_ORIGIN` is set on the server, add `https://localhost` to it: that is the origin the Android app sends.
 
+The app is called **IMS**. Its icon is `app/public/ims.svg`, redrawn for Android in `android/app/src/main/res/drawable-v24`. Raise `versionCode` in `android/app/build.gradle` for every release.
+
 For the Play Store, build a signed bundle in Android Studio (**Build → Generate Signed App Bundle**). Back up the signing key: updates are impossible without it. An iPhone version needs a Mac with Xcode (`npm i @capacitor/ios && npx cap add ios`).
 
 ## Tests
