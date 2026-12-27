@@ -12,6 +12,8 @@ import Sale from "../models/Sale.js";
 import InvoiceCounter from "../models/InvoiceCounter.js";
 import CurrencyRate from "../models/CurrencyRate.js";
 import { DEMO_PASSWORD } from "./config.js";
+import { currentCompany } from "../tenancy/context.js";
+import { companyConnection } from "../tenancy/model.js";
 
 /*
  * Fictional sample data for the public demo. Nothing here comes from the
@@ -87,12 +89,14 @@ function makeRandom(seed) {
 }
 
 async function clearDatabase() {
-  const collections = await mongoose.connection.db.listCollections().toArray();
+  // Only the current company's database. mongoose.connection is always the first company's.
+  const { db } = companyConnection(currentCompany());
+  const collections = await db.listCollections().toArray();
   for (const { name } of collections) {
     // The company itself stays, only its data is reset
     if (name.startsWith("system.") || name === "companies") continue;
     // deleteMany keeps the indexes in place
-    await mongoose.connection.db.collection(name).deleteMany({});
+    await db.collection(name).deleteMany({});
   }
 }
 
@@ -108,7 +112,11 @@ async function insertDocs(Model, docs) {
   if (prepared.length) await Model.collection.insertMany(prepared);
 }
 
-export async function seedDemoData() {
+/**
+ * Wipes the current company and fills it with sample data. With `newCompany` nothing
+ * is erased: the company must be empty apart from the admin it was created with.
+ */
+export async function seedDemoData({ newCompany = false, password: plainPassword = DEMO_PASSWORD } = {}) {
   const random = makeRandom(20260101);
   const randInt = (min, max) => min + Math.floor(random() * (max - min + 1));
   const pick = (arr) => arr[Math.floor(random() * arr.length)];
@@ -138,10 +146,14 @@ export async function seedDemoData() {
       m.init().catch((err) => console.warn(`[demo] Index warning on ${m.modelName}: ${err.codeName || err.message}`))
     )
   );
-  await clearDatabase();
+  if (!newCompany) {
+    await clearDatabase();
+  } else if ((await User.countDocuments()) > 1 || (await Store.exists({})) || (await Sale.exists({}))) {
+    throw new Error("This company already has data");
+  }
 
   /* ----------------------------- Users & stores ---------------------------- */
-  const password = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const password = await bcrypt.hash(plainPassword, 10);
   const accountDate = dayAt(90, 9);
 
   const admin = { _id: oid(), name: "Demo Admin", email: "admin@demo.com", role: "admin", is_active: true, password, ...stamp(accountDate) };
@@ -360,7 +372,7 @@ export async function seedDemoData() {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
 
-  await insertDocs(User, [admin, stockUser, ...salesUsers]);
+  await insertDocs(User, [...(newCompany ? [] : [admin]), stockUser, ...salesUsers]);
   await insertDocs(Category, categories);
   await insertDocs(SubCategory, subCategories);
   await insertDocs(Products, products);
