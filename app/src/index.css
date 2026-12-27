@@ -210,6 +210,14 @@
   }
 }
 
+/* Its counterpart for a page that shows everything on one phone screen */
+@utility phone-fill {
+  @media (width < 48rem) {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 /* The part of a page-fill page that takes the leftover height */
 @utility page-fill-body {
   display: flex;

@@ -238,7 +238,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         <div
           key={pathname}
           className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[[data-fab]]:pb-24 md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[[data-fab]]:pb-24 max-md:has-[.phone-fill]:flex max-md:has-[.phone-fill]:min-h-0 max-md:has-[.phone-fill]:flex-1 max-md:has-[.phone-fill]:flex-col md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
             {children ?? <Outlet />}
           </div>
         </div>

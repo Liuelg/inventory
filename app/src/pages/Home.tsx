@@ -64,7 +64,8 @@ const columns: ColumnDef<DailySalesRow>[] = [
   {
     header: "Revenue",
     cell: (row) => <Revenue row={row} />,
-    className: "text-right font-mono text-[13px] whitespace-nowrap tabular-nums",
+    className:
+      "text-right font-mono text-[13px] whitespace-nowrap tabular-nums",
   },
   {
     header: "Orders",
@@ -109,7 +110,12 @@ function Stat({
   mobileNote?: string
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col bg-card px-4 py-3 md:p-5 lg:p-6", className)}>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col bg-card px-4 py-3 md:p-5 lg:p-6",
+        className
+      )}
+    >
       <dt className="text-[13px] text-subtle-foreground md:text-sm">{label}</dt>
       <dd className="mt-2 font-mono text-[22px] leading-none font-medium tabular-nums md:mt-3 md:text-[28px]">
         {loading ? <Skeleton className="h-7 w-16" /> : value}
@@ -148,7 +154,7 @@ function OptionButton({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "h-7 rounded-md px-2.5 text-xs max-md:h-9 max-md:text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-3",
+        "h-7 rounded-md px-2.5 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-3",
         selected
           ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-white/10"
           : "text-muted-foreground hover:text-foreground"
@@ -177,14 +183,64 @@ function Segmented({
   )
 }
 
+function MonthlyRevenue() {
+  const { data, isLoading } = useMonthlySales()
+  const [comparison, setComparison] = useState<"stores" | "products">("stores")
+  const [period, setPeriod] = useState<3 | 6 | 12>(12)
+
+  return (
+    <Card className="min-w-0 gap-0 py-0 shadow-none ring-1 ring-border">
+      <div className="p-5 lg:p-6">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-base font-medium">Monthly revenue</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Last {period} months · USD equivalent
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented label="Compare revenue by">
+              <OptionButton
+                selected={comparison === "stores"}
+                onClick={() => setComparison("stores")}
+              >
+                Stores
+              </OptionButton>
+              <OptionButton
+                selected={comparison === "products"}
+                onClick={() => setComparison("products")}
+              >
+                Products
+              </OptionButton>
+            </Segmented>
+            <Segmented label="Choose monthly sales period">
+              {([12, 6, 3] as const).map((value) => (
+                <OptionButton
+                  key={value}
+                  selected={period === value}
+                  onClick={() => setPeriod(value)}
+                >
+                  {value}M
+                </OptionButton>
+              ))}
+            </Segmented>
+          </div>
+        </div>
+        <MonthlySalesChart
+          data={data}
+          mode={comparison}
+          period={period}
+          isLoading={isLoading}
+        />
+      </div>
+    </Card>
+  )
+}
+
 export function Home() {
   const navigate = useNavigate()
   const { data: rows, isLoading } = useDailySales()
-  const { data: monthlySales, isLoading: monthlySalesLoading } =
-    useMonthlySales()
   const isMobile = useIsMobile()
-  const [comparison, setComparison] = useState<"stores" | "products">("stores")
-  const [period, setPeriod] = useState<3 | 6 | 12>(isMobile ? 6 : 12)
 
   const data = [...(rows ?? [])].sort((a, b) => b.totalSales - a.totalSales)
   const totalSales = data.reduce((sum, row) => sum + row.totalSales, 0)
@@ -200,19 +256,28 @@ export function Home() {
     day: "numeric",
   })
 
+  const shortDate = new Date().toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  })
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-      <header>
-        <p className="text-sm text-muted-foreground max-md:hidden">Overview</p>
-        <h1 className="text-[28px] leading-tight font-medium max-md:text-[22px] md:mt-1">
-          {today}
-        </h1>
+    <div className="flex phone-fill min-w-0 flex-col gap-4 md:gap-6">
+      <header className="max-md:sr-only">
+        <p className="text-sm text-muted-foreground">Overview</p>
+        <h1 className="mt-1 text-[28px] leading-tight font-medium">{today}</h1>
       </header>
 
-      <Card className="gap-0 py-0 shadow-none ring-1 ring-border">
+      <Card className="shrink-0 gap-0 py-0 shadow-none ring-1 ring-border">
         <dl className="grid grid-cols-3 gap-px bg-border lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
           <div className="col-span-3 flex flex-col bg-card p-4 md:p-5 lg:col-span-1 lg:p-6">
-            <dt className="text-sm text-subtle-foreground">Revenue today</dt>
+            <dt className="flex justify-between gap-3 text-sm text-subtle-foreground">
+              Revenue today
+              <span aria-hidden className="text-muted-foreground md:hidden">
+                {shortDate}
+              </span>
+            </dt>
             <dd className="mt-3 font-mono text-[44px] leading-none font-medium tabular-nums sm:text-5xl">
               {isLoading ? (
                 <Skeleton className="h-11 w-40 sm:h-12" />
@@ -223,7 +288,9 @@ export function Home() {
             <div className="mt-auto flex items-center gap-3 pt-4">
               <span aria-hidden className="stitch w-10" />
               <p className="text-xs text-muted-foreground">
-                {isLoading ? "Loading stores" : `USD equivalent · across ${storeCount}`}
+                {isLoading
+                  ? "Loading stores"
+                  : `USD equivalent · across ${storeCount}`}
               </p>
             </div>
           </div>
@@ -254,56 +321,19 @@ export function Home() {
         </dl>
       </Card>
 
-      <Card className="min-w-0 gap-0 py-0 shadow-none ring-1 ring-border">
-        <div className="p-4 md:p-5 lg:p-6">
-          <div className="mb-4 md:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 className="text-base font-medium">Monthly revenue</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Last {period} months · USD equivalent
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 max-sm:justify-between">
-              <Segmented label="Compare revenue by">
-                <OptionButton
-                  selected={comparison === "stores"}
-                  onClick={() => setComparison("stores")}
-                >
-                  Stores
-                </OptionButton>
-                <OptionButton
-                  selected={comparison === "products"}
-                  onClick={() => setComparison("products")}
-                >
-                  Products
-                </OptionButton>
-              </Segmented>
-              <Segmented label="Choose monthly sales period">
-                {([12, 6, 3] as const).map((value) => (
-                  <OptionButton
-                    key={value}
-                    selected={period === value}
-                    onClick={() => setPeriod(value)}
-                  >
-                    {value}M
-                  </OptionButton>
-                ))}
-              </Segmented>
-            </div>
-          </div>
-          <MonthlySalesChart
-            data={monthlySales}
-            mode={comparison}
-            period={period}
-            isLoading={monthlySalesLoading}
-          />
-        </div>
-      </Card>
+      {/* The phone home is a glance at today, on one screen */}
+      {isMobile ? null : <MonthlyRevenue />}
 
-      <Card className="gap-0 py-0 shadow-none ring-1 ring-border max-md:[&_ul:not(li_ul)]:mx-0 max-md:[&_ul:not(li_ul)>li:last-child]:border-b-0">
-        <div className="border-border px-4 py-4 md:border-b md:px-5 lg:px-6">
+      <Card
+        className={cn(
+          "gap-0 py-0 shadow-none ring-1 ring-border",
+          // Keeps two rows visible when the screen is very short
+          data.length > 2 && "max-md:min-h-48"
+        )}
+      >
+        <div className="border-b border-border px-4 py-3 md:px-5 md:py-4 lg:px-6">
           <h2 className="text-base font-medium">Stores today</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground max-md:hidden">
             {isLoading
               ? "Loading"
               : lowStock > 0
@@ -311,29 +341,37 @@ export function Home() {
                 : `All ${storeCount} are well stocked`}
           </p>
         </div>
-        <DataTable
-          data={data}
-          columns={columns}
-          keyExtractor={(row) => row.store._id}
-          loading={isLoading}
-          emptyMessage="No stores yet"
-          mobileRow={(row) => ({
-            name: row.store.name,
-            title: row.store.name,
-            detail: `${plural(row.transactions, "order")} · ${plural(row.itemsSold, "item")} sold`,
-            value: <Revenue row={row} />,
-            note:
-              row.productsInStock <= LOW_STOCK_LIMIT ? (
-                <span className="text-destructive">
-                  Low, {row.productsInStock} left
-                </span>
-              ) : (
-                `${formatAmount(row.productsInStock)} in stock`
-              ),
-            onPress: () => navigate(`/stores/${row.store._id}`),
-          })}
-          containerClassName="rounded-none border-0 bg-transparent [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 lg:[&_td:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:first-child]:pl-6 lg:[&_th:last-child]:pr-6"
-        />
+        {/* With more stores than fit, only this list scrolls */}
+        <div
+          className={cn(
+            "max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:[&_ul>li:last-child]:border-b-0",
+            data.length === 0 && "max-md:py-4"
+          )}
+        >
+          <DataTable
+            data={data}
+            columns={columns}
+            keyExtractor={(row) => row.store._id}
+            loading={isLoading}
+            emptyMessage="No stores yet"
+            mobileRow={(row) => ({
+              name: row.store.name,
+              title: row.store.name,
+              detail: `${plural(row.transactions, "order")} · ${plural(row.itemsSold, "item")} sold`,
+              value: <Revenue row={row} />,
+              note:
+                row.productsInStock <= LOW_STOCK_LIMIT ? (
+                  <span className="text-destructive">
+                    Low, {row.productsInStock} left
+                  </span>
+                ) : (
+                  `${formatAmount(row.productsInStock)} in stock`
+                ),
+              onPress: () => navigate(`/stores/${row.store._id}`),
+            })}
+            containerClassName="rounded-none border-0 bg-transparent [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 lg:[&_td:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:first-child]:pl-6 lg:[&_th:last-child]:pr-6"
+          />
+        </div>
       </Card>
     </div>
   )
