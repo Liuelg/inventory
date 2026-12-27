@@ -46,17 +46,40 @@ export type AppSidebarLayoutProps = {
   children?: ReactNode
 }
 
-function SidebarLogo({ name, context }: { name: string; context?: string }) {
+// By company code. A company without an icon gets its first letter instead
+const COMPANY_ICONS: Record<string, string> = {
+  // Only the leaf: the lettering in the full logo is unreadable this small
+  SINA: "/sina.svg#svgView(viewBox(100,-8,247,247))",
+}
+
+function SidebarLogo({
+  name,
+  code,
+  context,
+}: {
+  name: string
+  code?: string
+  context?: string
+}) {
   const { state } = useSidebar()
   const initial = name.trim().charAt(0).toUpperCase()
+  const icon = code ? COMPANY_ICONS[code] : undefined
   return (
     <>
-      <span
-        aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-medium text-brand-foreground"
-      >
-        {initial}
-      </span>
+      {icon ? (
+        <img
+          src={icon}
+          alt=""
+          className="size-8 shrink-0 rounded-lg bg-white ring-1 ring-border"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-medium text-brand-foreground"
+        >
+          {initial}
+        </span>
+      )}
       {state === "collapsed" ? null : (
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-[15px] font-medium text-sidebar-accent-foreground">
@@ -269,7 +292,11 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
                 className="gap-3 hover:bg-transparent"
               >
                 <Link to="/">
-                  <SidebarLogo name={companyName} context={context} />
+                  <SidebarLogo
+                    name={companyName}
+                    code={session?.company?.code}
+                    context={context}
+                  />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
