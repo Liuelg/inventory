@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const StoreItemSchema = Schema({
   item_id: {
@@ -38,4 +39,4 @@ const storeSchema = Schema({
   defaultCurrency: { type: String, enum: ['eur', 'usd', 'birr', 'visa', 'gbp'], default: 'usd' },
 });
 
-export default model('Store', storeSchema);
+export default companyModel('Store', storeSchema);

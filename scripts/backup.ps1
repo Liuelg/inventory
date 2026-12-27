@@ -1,10 +1,9 @@
 # MongoDB Backup Script for Windows
-# Backs up the inventory database from Docker, compresses it, and uploads to Google Drive via rclone.
+# Backs up every company's database from Docker, compresses it, and uploads to Google Drive via rclone.
 # Keeps only the last N backups (retention policy).
 
 param(
     [string]$Container = "inventory-mongo",
-    [string]$DbName = "inventory_db",
     [string]$BackupDir = "$PSScriptRoot\..\backups",
     [string]$RcloneRemote = "gdrive:InventoryBackups",
     [int]$RetentionCount = 12
@@ -30,7 +29,7 @@ Write-Host " MongoDB Backup to Google Drive"
 Write-Host "========================================"
 Write-Host "Date:       $dateStr"
 Write-Host "Container:  $Container"
-Write-Host "DB:         $DbName"
+Write-Host "DB:         all (every company has its own)"
 Write-Host "Remote:     $RcloneRemote"
 Write-Host ""
 
@@ -43,7 +42,7 @@ docker exec $Container mkdir -p $stagingDir
 
 # 2. mongodump inside Docker container
 Write-Host "[2/7] Running mongodump inside container '$Container'..."
-docker exec $Container mongodump --db=$DbName --out=$stagingDir/$dumpName
+docker exec $Container mongodump --out=$stagingDir/$dumpName
 if ($LASTEXITCODE -ne 0) {
     Write-Error "mongodump failed with exit code $LASTEXITCODE"
 }

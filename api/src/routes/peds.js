@@ -6,6 +6,9 @@ import User from '../models/User.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { getLatestRates } from '../services/rates.js'
 import * as peds from '../services/peds.js'
+import Company from '../models/Company.js'
+import { findActiveCompany } from '../services/companies.js'
+import { runInCompany } from '../tenancy/context.js'
 
 const router = Router()
 
@@ -25,6 +28,20 @@ function verifyPedsCallbackAuth(req, res, next) {
     return res.status(401).json({ message: 'Invalid credentials' })
   }
   next()
+}
+
+// PEDS has no login, so the callback URL names the company (?company=CODE).
+// Machines set up before there were companies call it without one.
+async function callbackCompany(req, res, next) {
+  try {
+    const company = req.query.company
+      ? await findActiveCompany(req.query.company)
+      : await Company.findOne({ isMain: true, isActive: true }).lean()
+    if (!company) return res.status(404).json({ message: 'Company not found', Success: false })
+    runInCompany(company, () => next())
+  } catch (err) {
+    res.status(500).json({ message: err.message, Success: false })
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -82,7 +99,7 @@ async function restoreItemsToStore(storeId, items) {
 /*                         PEDS CALLBACK (CONFIRMPAYMENT)                     */
 /* -------------------------------------------------------------------------- */
 
-router.post('/callback', verifyPedsCallbackAuth, async (req, res) => {
+router.post('/callback', verifyPedsCallbackAuth, callbackCompany, async (req, res) => {
   try {
     const payload = req.body
     const machineId = payload.MachineID
@@ -206,7 +223,7 @@ router.post('/callback', verifyPedsCallbackAuth, async (req, res) => {
 /*                               VOID WEBHOOK                                 */
 /* -------------------------------------------------------------------------- */
 
-router.post('/callback/void', verifyPedsCallbackAuth, async (req, res) => {
+router.post('/callback/void', verifyPedsCallbackAuth, callbackCompany, async (req, res) => {
   try {
     const { InvoiceNumber } = req.body
     if (!InvoiceNumber) {

@@ -1,6 +1,6 @@
 #!/bin/bash
 # MongoDB Backup Script for Linux / Production Server
-# Backs up the inventory database from Docker, compresses it, and uploads to Google Drive via rclone.
+# Backs up every company's database from Docker, compresses it, and uploads to Google Drive via rclone.
 # Keeps only the last N backups (retention policy).
 #
 # Usage:
@@ -16,7 +16,6 @@ set -euo pipefail
 # Configuration
 # ------------------------------------------------------------------
 CONTAINER="${CONTAINER:-inventory-mongo}"
-DB_NAME="${DB_NAME:-inventory_db}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-$SCRIPT_DIR/../backups}"
 RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive:InventoryBackups}"
@@ -56,7 +55,7 @@ echo " MongoDB Backup to Google Drive"
 echo "========================================"
 echo "Date:       $DATE_STR"
 echo "Container:  $CONTAINER"
-echo "DB:         $DB_NAME"
+echo "DB:         all (every company has its own)"
 echo "Remote:     $RCLONE_REMOTE"
 echo "Backup dir: $BACKUP_DIR"
 echo ""
@@ -66,7 +65,7 @@ mkdir -p "$BACKUP_DIR"
 
 # 1. mongodump inside Docker container
 echo "[1/5] Running mongodump inside container '$CONTAINER'..."
-docker exec "$CONTAINER" mongodump --db="$DB_NAME" --out="$STAGING_DIR/$DUMP_NAME"
+docker exec "$CONTAINER" mongodump --out="$STAGING_DIR/$DUMP_NAME"
 
 # 2. Check if the dump appeared on the host (shared volume mount)
 DUMP_HOST_PATH="$BACKUP_DIR/$DUMP_NAME"

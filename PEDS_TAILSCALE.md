@@ -235,7 +235,7 @@ You can then use the hostname instead of the IP in the IMS `pedsBaseUrl`:
 ## Files Changed for PEDS Integration
 
 ### Backend (`api/`)
-- `src/routes/peds.js` — PEDS proxy routes and callback webhooks
+- `src/routes/peds.js` — PEDS proxy routes and callback webhooks. For any company but the first, add its code to the callback URLs: `/api/peds/callback?company=CODE`
 - `src/services/peds.js` — PEDS API client
 - `src/models/Stores.js` — Added PEDS fields
 - `src/models/Sale.js` — Added PEDS fields

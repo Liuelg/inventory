@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const CurrencyRateSchema = new Schema({
   base: {
@@ -23,4 +24,4 @@ const CurrencyRateSchema = new Schema({
 // Ensure only one rate document per date
 CurrencyRateSchema.index({ date: 1 }, { unique: true })
 
-export default model("CurrencyRate", CurrencyRateSchema)
+export default companyModel("CurrencyRate", CurrencyRateSchema)

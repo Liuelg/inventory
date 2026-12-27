@@ -1,7 +1,11 @@
 // Set VITE_DEMO_MODE=true at build time for the public demo deployment.
 export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === "true"
 
-export const APP_NAME = IS_DEMO ? "Leather Co." : "Sina Leather"
+// Shown until we know which company is signing in
+export const APP_NAME = IS_DEMO ? "Leather Co. Inventory" : "Sina Inventory"
+
+// The demo has one company, so it skips the company step
+export const DEMO_COMPANY = { code: "DEMO", name: "Leather Co." }
 
 if (IS_DEMO) document.title = "Leather Co. Inventory (Demo)"
 

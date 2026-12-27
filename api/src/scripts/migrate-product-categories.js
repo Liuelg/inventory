@@ -1,3 +1,4 @@
+import { MAIN_COMPANY, runInCompany } from "../tenancy/context.js";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 import Product from "../models/Products.js";
@@ -52,7 +53,7 @@ async function migrate() {
   process.exit(0);
 }
 
-migrate().catch((err) => {
+runInCompany(MAIN_COMPANY, migrate).catch((err) => {
   console.error("Migration failed:", err);
   process.exit(1);
 });

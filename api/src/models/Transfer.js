@@ -1,4 +1,5 @@
-import mongoose, { Schema } from "mongoose";
+import { Schema } from "mongoose";
+import { companyModel } from "../tenancy/model.js";
 import { GoodInItemSchema } from "./Goodin.js";
 
 export const TransactionItemSchema = Schema({
@@ -26,4 +27,4 @@ export const transferSchema = new Schema({
   
 }, { timestamps: true });
 
-export default mongoose.model('Transfer', transferSchema);
+export default companyModel('Transfer', transferSchema);

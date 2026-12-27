@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { DEMO_MODE, DEMO_RESET_CRON } from "./config.js";
+import { MAIN_COMPANY, runInCompany } from "../tenancy/context.js";
 import { isDatabaseEmpty, seedDemoData } from "./seed.js";
 
 const DISABLED = { message: "This action is disabled in the demo." };
@@ -19,6 +20,9 @@ export function demoGuard(req, res, next) {
     return res.status(403).json(DISABLED);
   }
 
+  // One shared company: nobody manages companies here
+  if (path.startsWith("/api/platform")) return res.status(403).json(DISABLED);
+
   // Fiscal printer (PEDS) integration is off in the demo
   if (path.startsWith("/api/peds")) return res.status(403).json(DISABLED);
   if (path.startsWith("/api/stores") && req.body && typeof req.body === "object") {
@@ -32,7 +36,7 @@ export function demoGuard(req, res, next) {
 
 async function resetDemo(reason) {
   try {
-    const summary = await seedDemoData();
+    const summary = await runInCompany(MAIN_COMPANY, seedDemoData);
     console.log(`[demo] Database ${reason}:`, summary);
   } catch (err) {
     console.error(`[demo] Reset failed:`, err);
@@ -43,7 +47,7 @@ async function resetDemo(reason) {
 export async function startDemoMode() {
   if (!DEMO_MODE) return;
 
-  if (await isDatabaseEmpty()) {
+  if (await runInCompany(MAIN_COMPANY, isDatabaseEmpty)) {
     await resetDemo("was empty, seeded with sample data");
   }
 

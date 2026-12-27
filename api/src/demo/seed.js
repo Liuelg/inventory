@@ -89,7 +89,8 @@ function makeRandom(seed) {
 async function clearDatabase() {
   const collections = await mongoose.connection.db.listCollections().toArray();
   for (const { name } of collections) {
-    if (name.startsWith("system.")) continue;
+    // The company itself stays, only its data is reset
+    if (name.startsWith("system.") || name === "companies") continue;
     // deleteMany keeps the indexes in place
     await mongoose.connection.db.collection(name).deleteMany({});
   }

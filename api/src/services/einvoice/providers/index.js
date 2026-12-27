@@ -10,8 +10,9 @@ import mor from "./mor.js"
  *   isTest      true if what it returns is not a real registration
  *   assertReady()                 throw if configuration is missing
  *   register(document)            -> { irn, rrn, qr }
- *   find(invoiceNumber)           -> { irn, rrn, qr } | null
- *                                    asked before every retry, so a reply lost
+ *   find(document)                -> { irn, rrn, qr } | null
+ *                                    match the seller too: companies can use
+ *                                    the same invoice numbers. Asked before every retry, so a reply lost
  *                                    on the way back can't register a sale twice
  *   cancel({ irn, invoiceNumber, reason }) -> { reference }
  *   cancellationStatus({ irn, reference }) -> "pending" | "approved" | "refused"

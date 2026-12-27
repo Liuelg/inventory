@@ -1,7 +1,6 @@
 import { Router } from "express";
-import fs from "fs";
-import path from "path";
 import Product from "../models/Products.js";
+import { deleteProductImage as deleteImage } from "../middleware/upload.js";
 import Stock from "../models/Stock.js";
 import Store from "../models/Stores.js";
 import Sale from "../models/Sale.js";
@@ -10,14 +9,6 @@ import Stockout from "../models/Stockout.js";
 import Transfer from "../models/Transfer.js";
 
 const router = Router();
-
-function deleteImage(imagePath) {
-  if (!imagePath) return;
-  const fullPath = path.isAbsolute(imagePath) ? imagePath : path.join(process.cwd(), imagePath);
-  fs.promises.unlink(fullPath).catch((err) => {
-    if (err.code !== "ENOENT") console.error("Failed to delete image:", err);
-  });
-}
 
 router.post("/", async (req, res) => {
   try {

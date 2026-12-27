@@ -1,4 +1,5 @@
-import {Schema, model} from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 export const GoodInItemSchema = new Schema({
   item_id: {
@@ -55,4 +56,4 @@ const goodSchema = Schema({
 goodSchema.index({ store: 1 })
 goodSchema.index({ date: -1 })
 
-export default model('GoodIn', goodSchema)
+export default companyModel('GoodIn', goodSchema)

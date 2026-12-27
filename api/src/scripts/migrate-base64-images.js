@@ -1,3 +1,4 @@
+import { MAIN_COMPANY, runInCompany } from "../tenancy/context.js";
 import mongoose from "mongoose"
 import fs from "fs"
 import path from "path"
@@ -74,7 +75,7 @@ async function migrate() {
   console.log("Disconnected from MongoDB")
 }
 
-migrate().catch((err) => {
+runInCompany(MAIN_COMPANY, migrate).catch((err) => {
   console.error("Migration failed:", err)
   process.exit(1)
 })

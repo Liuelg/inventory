@@ -238,7 +238,7 @@ npm run format            # prettier --write "**/*.{ts,tsx}"
 npm run typecheck         # tsc --noEmit
 ```
 
-**Note:** The backend has tests for e-invoicing only (`npm test` in `api/`). The frontend has none.
+**Note:** The backend has tests for e-invoicing and company separation only (`npm test` in `api/`, with `TEST_MONGO_URI`). The frontend has none.
 
 ---
 
@@ -282,7 +282,8 @@ All routes are mounted in `api/src/app.js`. Every route except `/api/auth` and `
 
 | Prefix | Route File | Supported Methods |
 |--------|-----------|-------------------|
-| `/api/auth` | `routes/auth.js` | `POST /register`, `POST /login`, `POST /change-password`, `GET /me` |
+| `/api/platform` | `routes/platform.js` | `POST /login`, `GET /companies`, `POST /companies`, `PATCH /companies/:id` (platform owner only) |
+| `/api/auth` | `routes/auth.js` | `POST /company`, `POST /register`, `POST /login`, `POST /change-password`, `GET /me` |
 | `/api/users` | `routes/users.js` | `POST`, `GET`, `PATCH /:id`, `DELETE /:id` |
 | `/api/products` | `routes/product.js` | `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` |
 | `/api/sales` | `routes/sales.js` | `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` |
@@ -509,7 +510,7 @@ features/<name>/
 
 1. **Missing Input Validation** — No middleware (e.g., Joi, Zod, express-validator) validates request bodies on the backend before they reach Mongoose. Validation relies solely on schema-level rules and ad-hoc checks in route handlers.
 2. **ESLint Configuration Uses Browser Globals for Backend** — `api/eslint.config.mjs` sets `globals: globals.browser` for a Node.js backend. It should use `globals.node` instead.
-3. **Few Tests** — Only e-invoicing is covered (`api/test/`).
+3. **Few Tests** — Only e-invoicing and company separation are covered (`api/test/`).
 4. **No CI/CD** — No GitHub Actions, pre-commit hooks, or deployment pipelines are configured.
 5. **No automated backups** — MongoDB backups are not configured (see `DEPLOY.md` for a manual cron-based backup strategy).
 6. **Password length mismatch** — The frontend signup form (`auth-schemas.ts`) requires passwords of at least 8 characters, but the backend register endpoint (`routes/auth.js`) only enforces a minimum of 6 characters.
@@ -526,6 +527,12 @@ features/<name>/
 - **CORS is configurable** on the backend (`app.use(cors(corsOptions))`) via the `CORS_ORIGIN` environment variable. In production, both frontend and backend are served from the same domain via Nginx, so CORS is typically not needed.
 - The `/api/auth/register` endpoint is protected by `authMiddleware` and restricts account creation to admins only.
 - The `seed-admin.js` script creates a default admin with a hardcoded password (`admin12345`). This password should be changed immediately after first login.
+
+---
+
+## Companies
+
+Several companies share one installation, each with **its own MongoDB database**. Staff enter a company code before signing in; the JWT names the company and `authMiddleware` sets it for the request. Models that belong to a company must be created with `companyModel()` from `api/src/tenancy/model.js`, never `mongoose.model()`; they throw outside a company context. Background jobs use `forEachCompany` or `runInCompany`, and middleware that parses streams needs `keepCompany`. `Company` and `PlatformOwner` live in the main database. The owner page is `/owner` (`app/src/features/platform/`, `api/src/routes/platform.js`). See `COMPANIES.md`.
 
 ---
 

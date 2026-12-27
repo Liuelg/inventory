@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const ProductGroupItemSchema = new Schema({
   product: {
@@ -21,4 +22,4 @@ const productGroupSchema = new Schema({
   items: [ProductGroupItemSchema]
 }, { timestamps: true })
 
-export default model('ProductGroup', productGroupSchema)
+export default companyModel('ProductGroup', productGroupSchema)

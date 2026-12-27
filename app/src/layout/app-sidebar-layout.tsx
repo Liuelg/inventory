@@ -46,9 +46,9 @@ export type AppSidebarLayoutProps = {
   children?: ReactNode
 }
 
-function SidebarLogo({ context }: { context?: string }) {
+function SidebarLogo({ name, context }: { name: string; context?: string }) {
   const { state } = useSidebar()
-  const initial = APP_NAME.trim().charAt(0).toUpperCase()
+  const initial = name.trim().charAt(0).toUpperCase()
   return (
     <>
       <span
@@ -60,7 +60,7 @@ function SidebarLogo({ context }: { context?: string }) {
       {state === "collapsed" ? null : (
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-[15px] font-medium text-sidebar-accent-foreground">
-            {APP_NAME}
+            {name}
           </span>
           {context ? (
             <span className="truncate text-xs text-sidebar-foreground">
@@ -244,6 +244,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
   const { data: session } = useAuthSession()
   const { data: userStore } = useStore(session?.store || "")
   const navItems = useSidebarNavItems()
+  const companyName = session?.company?.name ?? APP_NAME
 
   const context =
     session?.role === "sales"
@@ -264,11 +265,11 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
               <SidebarMenuButton
                 asChild
                 size="lg"
-                tooltip={APP_NAME}
+                tooltip={companyName}
                 className="gap-3 hover:bg-transparent"
               >
                 <Link to="/">
-                  <SidebarLogo context={context} />
+                  <SidebarLogo name={companyName} context={context} />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -307,7 +308,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger className="hidden text-muted-foreground md:inline-flex" />
             <span className="truncate text-sm font-medium md:hidden">
-              {context ?? APP_NAME}
+              {context ?? companyName}
             </span>
             {IS_DEMO ? (
               <span className="truncate text-xs text-muted-foreground">

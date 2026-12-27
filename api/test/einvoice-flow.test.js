@@ -6,6 +6,7 @@
 import test, { before } from "node:test"
 import assert from "node:assert/strict"
 import process from "node:process"
+import { MAIN_COMPANY, runInCompany } from "../src/tenancy/context.js"
 
 const uri = process.env.TEST_MONGO_URI
 const options = { skip: uri ? false : "TEST_MONGO_URI is not set" }
@@ -53,7 +54,7 @@ async function runQueueNow() {
   await einvoice.processQueue()
 }
 
-before(async () => {
+before(() => runInCompany(MAIN_COMPANY, async () => {
   if (!uri) return
   if (!/_test(\?|$)/.test(uri)) throw new Error('The TEST_MONGO_URI database must end in "_test"')
   const mongoose = (await import("mongoose")).default
@@ -91,7 +92,7 @@ before(async () => {
   app.use(express.json())
   app.use((req, _res, next) => {
     req.user = users[req.headers["x-user"]]
-    next()
+    runInCompany(MAIN_COMPANY, () => next())
   })
   app.use("/sales", (await import("../src/routes/sales.js")).default)
   app.use("/einvoices", (await import("../src/routes/einvoices.js")).default)
@@ -101,9 +102,9 @@ before(async () => {
       resolve()
     })
   })
-})
+}))
 
-test("e-invoicing", options, async (t) => {
+test("e-invoicing", options, (t) => runInCompany(MAIN_COMPANY, async () => {
   await t.test("a store that is not turned on gets no invoice", async () => {
     const { status, body } = await sell()
     assert.equal(status, 201)
@@ -230,4 +231,4 @@ test("e-invoicing", options, async (t) => {
     assert.equal((await call("admin", "DELETE", `/sales/${sale._id}`)).status, 200)
     process.env.EINVOICE_PROVIDER = "mock"
   })
-})
+}))

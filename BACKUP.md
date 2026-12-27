@@ -1,6 +1,6 @@
 # MongoDB Backup Guide
 
-This folder contains automated backup scripts that dump the `inventory_db` MongoDB database, compress it, and upload it to **Google Drive** via `rclone`.
+This folder contains automated backup scripts that dump every company's MongoDB database (see `COMPANIES.md`), compress it, and upload it to **Google Drive** via `rclone`.
 
 ---
 
@@ -118,7 +118,6 @@ All scripts use sensible defaults. You can override them via environment variabl
 ```powershell
 .\backup.ps1 `
   -Container "inventory-mongo" `
-  -DbName "inventory_db" `
   -BackupDir "C:\backups" `
   -RcloneRemote "gdrive:InventoryBackups" `
   -RetentionCount 12
@@ -128,7 +127,6 @@ All scripts use sensible defaults. You can override them via environment variabl
 
 ```bash
 export CONTAINER="inventory-mongo"
-export DB_NAME="inventory_db"
 export BACKUP_DIR="/opt/backups"
 export RCLONE_REMOTE="gdrive:InventoryBackups"
 export RETENTION_COUNT=12
@@ -171,7 +169,15 @@ To change the retention count, pass a different value (e.g., `24` for ~6 months 
    ```
 3. **Restore into MongoDB:**
    ```bash
-   docker exec -i inventory-mongo mongorestore --db=inventory_db --drop mongodump-YYYY-MM-DD/inventory_db
+   docker cp mongodump-YYYY-MM-DD inventory-mongo:/tmp/restore
+
+   # Everything, all companies
+   docker exec inventory-mongo mongorestore --drop --nsInclude='inventory_db*' /tmp/restore
+
+   # Or a single company's database, by its folder name
+   docker exec inventory-mongo mongorestore --drop --nsInclude='inventory_db_<id>.*' /tmp/restore
+
+   docker exec inventory-mongo rm -r /tmp/restore
    ```
 
 ---

@@ -3,6 +3,7 @@ import cron from 'node-cron';
 import Sale from '../models/Sale.js';
 import Store from '../models/Stores.js';
 import { DEMO_MODE } from '../demo/config.js';
+import { currentCompany, MAIN_COMPANY, runInCompany } from '../tenancy/context.js';
 
 // 1. Initialize Bot First
 const botToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -295,7 +296,7 @@ export async function sendDailyReport() {
 
 // 5. Scheduler Rule: 00:00 (Midnight) Ethiopian Time
 cron.schedule('0 0 * * *', () => {
-  sendDailyReport();
+  runInCompany(MAIN_COMPANY, sendDailyReport);
 }, {
   scheduled: true,
   timezone: "Africa/Addis_Ababa"
@@ -305,6 +306,8 @@ cron.schedule('0 0 * * *', () => {
  * Send individual Telegram sale notifications.
  */
 export async function sendSaleNotification(sale, store) {
+  // The configured chat belongs to the main company; others must not post there
+  if (!currentCompany()?.isMain) return;
   if (!bot || chatIds.length === 0) {
     console.log('[telegram] Skipping notification: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set');
     return;

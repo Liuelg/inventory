@@ -5,6 +5,8 @@ import process from 'node:process';
 import rateLimit from 'express-rate-limit';
 import User from '../models/User.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { findActiveCompany, publicCompany } from '../services/companies.js';
+import { runInCompany } from '../tenancy/context.js';
 
 const router = Router();
 
@@ -16,7 +18,29 @@ const authLimiter = rateLimit({
   message: { message: 'Too many attempts, please try again later.' },
 });
 
-function buildToken(user) {
+const companyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts, please try again later.' },
+});
+
+const UNKNOWN_COMPANY = 'No active company with this code. Check it with your administrator.';
+
+function presentUser(user, company) {
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    phone: user.phone,
+    name: user.name,
+    role: user.role,
+    store: user.store?.toString(),
+    company: publicCompany(company),
+  };
+}
+
+function buildToken(user, company) {
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
     throw new Error('JWT_SECRET is not configured');
@@ -24,6 +48,7 @@ function buildToken(user) {
 
   const payload = {
     sub: user._id.toString(),
+    company: company._id.toString(),
     email: user.email,
     name: user.name,
     role: user.role,
@@ -89,11 +114,9 @@ router.post('/register', authMiddleware, async (req, res, next) => {
     const user = new User(userData);
     await user.save();
     console.log('[REGISTER] saved user id:', user._id.toString());
-    const token = buildToken(user);
+    const token = buildToken(user, req.company);
 
-    const userResponse = { id: user._id.toString(), email: user.email, phone: user.phone, name: user.name, role: user.role };
-    if (user.store) userResponse.store = user.store.toString();
-    res.json({ token, user: userResponse });
+    res.json({ token, user: presentUser(user, req.company) });
   } catch (err) {
     console.error('[REGISTER] ERROR:', err.name, err.message, err.code, err.keyValue);
     // Return 400 for known client errors (validation, duplicates, cast)
@@ -108,7 +131,33 @@ router.post('/register', authMiddleware, async (req, res, next) => {
   }
 });
 
-router.post('/login', authLimiter, async (req, res, next) => {
+// Step one of signing in: which company
+router.post('/company', companyLimiter, async (req, res, next) => {
+  try {
+    const company = await findActiveCompany(req.body.code);
+    if (!company) return res.status(404).json({ message: UNKNOWN_COMPANY });
+    res.json({ company: publicCompany(company) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Step two: the person's own account, looked up only inside that company
+async function selectCompany(req, res, next) {
+  try {
+    if (!req.body.company) {
+      return res.status(400).json({ message: 'Company code is required' });
+    }
+    const company = await findActiveCompany(req.body.company);
+    if (!company) return res.status(404).json({ message: UNKNOWN_COMPANY });
+    req.company = company;
+    runInCompany(company, () => next());
+  } catch (err) {
+    next(err);
+  }
+}
+
+router.post('/login', authLimiter, selectCompany, async (req, res, next) => {
   try {
     const { identifier, password } = req.body;
     if (!identifier || !password) {
@@ -136,11 +185,9 @@ router.post('/login', authLimiter, async (req, res, next) => {
       return res.status(401).json({ message: 'Invalid email, phone or password' });
     }
 
-    const token = buildToken(user);
+    const token = buildToken(user, req.company);
 
-    const userResponse = { id: user._id.toString(), email: user.email, phone: user.phone, name: user.name, role: user.role };
-    if (user.store) userResponse.store = user.store.toString();
-    res.json({ token, user: userResponse });
+    res.json({ token, user: presentUser(user, req.company) });
   } catch (err) {
     next(err);
   }
@@ -175,39 +222,14 @@ router.post('/change-password', authMiddleware, async (req, res, next) => {
   }
 });
 
-router.get('/me', async (req, res, next) => {
+router.get('/me', authMiddleware, async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7)
-      : '';
-    if (!token) {
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
-
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) {
-      throw new Error('JWT_SECRET is not configured');
-    }
-
-    const decoded = jwt.verify(token, jwtSecret);
-    if (typeof decoded === 'string' || !decoded.sub) {
-      return res.status(401).json({ message: 'Invalid token' });
-    }
-
-    const userId = decoded.sub;
-    const user = await User.findById(userId).select('-password');
+    const user = await User.findById(req.user.sub).select('-password');
     if (!user) {
       return res.status(401).json({ message: 'User not found' });
     }
-    const userResponse = { id: user._id.toString(), email: user.email, phone: user.phone, name: user.name, role: user.role };
-    if (user.store) userResponse.store = user.store.toString();
-    res.json({ user: userResponse });
+    res.json({ user: presentUser(user, req.company) });
   } catch (err) {
-    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
-      return res.status(401).json({ message: 'Invalid or expired token' });
-    }
-
     next(err);
   }
 });

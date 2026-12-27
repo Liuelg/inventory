@@ -7,6 +7,12 @@ function isEmailOrPhone(value: string | undefined): boolean {
   return emailRegex.test(value) || phoneRegex.test(value)
 }
 
+export const companySchema = yup.object({
+  code: yup.string().trim().required("Company code is required"),
+})
+
+export type CompanyFormValues = yup.InferType<typeof companySchema>
+
 export const loginSchema = yup.object({
   identifier: yup
     .string()

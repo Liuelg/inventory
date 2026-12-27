@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import fs from 'fs';
-import path from 'path';
 import Sale from '../models/Sale.js';
 import Store from '../models/Stores.js';
 import InvoiceCounter from '../models/InvoiceCounter.js';
 import { getLatestRates } from '../services/rates.js';
-import { uploadSaleImages } from '../middleware/upload.js';
+import { deleteSaleImage as deleteImage, uploadSaleImages } from '../middleware/upload.js';
 import { sendSaleNotification } from '../services/telegram.js';
 import { voidInvoice } from '../services/peds.js';
 import EInvoice from '../models/EInvoice.js';
@@ -19,14 +17,6 @@ import {
 } from '../services/einvoice/index.js';
 
 const router = Router();
-
-function deleteImage(imagePath) {
-  if (!imagePath) return;
-  const fullPath = path.isAbsolute(imagePath) ? imagePath : path.join(process.cwd(), imagePath);
-  fs.promises.unlink(fullPath).catch((err) => {
-    if (err.code !== 'ENOENT') console.error('Failed to delete image:', err);
-  });
-}
 
 function computeConvertedTotal(items, rates) {
   const safeRates = {

@@ -22,7 +22,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             {APP_NAME.trim().charAt(0).toUpperCase()}
           </span>
           <span className="text-[17px] font-medium">
-            {APP_NAME} Inventory
+            {APP_NAME}
             {IS_DEMO ? (
               <span className="text-muted-foreground"> · Demo</span>
             ) : null}

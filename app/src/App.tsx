@@ -25,6 +25,7 @@ import { LoginPage } from "@/pages/login.tsx"
 import { NotFound } from "@/pages/NotFound.tsx"
 import { AccountsPage } from "@/features/accounts/pages/AccountsPage.tsx"
 import { ReportsPage } from "@/features/reports/pages/ReportsPage.tsx"
+import { OwnerPage } from "@/features/platform/pages/OwnerPage.tsx"
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useAuthSession()
@@ -104,6 +105,8 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* platform owner, separate from company accounts */}
+        <Route path="/owner" element={<OwnerPage />} />
         <Route element={<AuthLayout />}>
           <Route
             path="/login"

@@ -36,6 +36,8 @@ import productGroupRoutes from "./routes/productGroups.js";
 import currencyRoutes from "./routes/currency.js";
 import pedsRoutes from "./routes/peds.js";
 import einvoiceRoutes from "./routes/einvoices.js";
+import platformRoutes from "./routes/platform.js";
+import { ensureMainCompany } from "./services/companies.js";
 import { startEInvoiceWorker } from "./services/einvoice/index.js";
 import { getProvider } from "./services/einvoice/providers/index.js";
 
@@ -48,6 +50,9 @@ try {
 }
 
 const app = express();
+// Behind nginx every request comes from a private address. Trust those proxies so
+// login limits count per visitor, not for all companies together.
+app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
 
 const corsOrigin = process.env.CORS_ORIGIN;
 const corsOptions = corsOrigin
@@ -88,6 +93,9 @@ mongoose
       console.error("[INDEX-FIX] Failed to fix email index:", idxErr.message)
     }
 
+    const mainCompany = await ensureMainCompany()
+    console.log(`[companies] Main company: ${mainCompany.name} (code ${mainCompany.code})`)
+
     await startDemoMode()
     startEInvoiceWorker()
   })
@@ -99,6 +107,7 @@ mongoose.connection.on("error", (err) => {
 
 // Your Application Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/platform", platformRoutes);
 
 app.use("/api/users", authMiddleware, userRoutes);
 app.use("/api/sales", authMiddleware, salesRoutes);

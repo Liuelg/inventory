@@ -1,4 +1,5 @@
-import { Schema, model } from 'mongoose'
+import { Schema } from 'mongoose'
+import { companyModel } from '../tenancy/model.js'
 
 export const StockoutItemSchema = new Schema({
   item_id: {
@@ -64,4 +65,4 @@ stockoutSchema.index({ status: 1 })
 stockoutSchema.index({ store: 1, status: 1 })
 stockoutSchema.index({ createdAt: -1 })
 
-export default model('Stockout', stockoutSchema)
+export default companyModel('Stockout', stockoutSchema)

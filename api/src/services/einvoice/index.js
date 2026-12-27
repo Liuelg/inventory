@@ -5,6 +5,7 @@ import "../../models/Products.js"
 import TaxSettings from "../../models/TaxSettings.js"
 import { buildDocument, InvoiceDataError } from "./document.js"
 import { InvoiceRejectedError } from "./errors.js"
+import { forEachCompany } from "../companies.js"
 import { getProvider } from "./providers/index.js"
 
 const HOUR = 60 * 60 * 1000
@@ -128,7 +129,7 @@ export async function submitInvoice(id) {
     const result = await withTimeout(
       (async () => {
         // An earlier attempt may have gone through with its reply lost.
-        const earlier = invoice.attempts > 1 ? await provider.find(invoice.invoiceNumber) : null
+        const earlier = invoice.attempts > 1 ? await provider.find(invoice.document) : null
         return earlier ?? (await provider.register(invoice.document))
       })()
     )
@@ -223,7 +224,7 @@ async function checkCancellation(invoice, provider) {
   })
 }
 
-/** One pass over everything that is waiting. */
+/** One pass over everything that is waiting in the current company. */
 export async function processQueue() {
   const provider = getProvider()
   if (!provider) return
@@ -257,7 +258,8 @@ export function startEInvoiceWorker() {
     if (running) return
     running = true
     try {
-      await processQueue()
+      // Suspended companies too: their sales still have a legal deadline
+      await forEachCompany(processQueue)
     } catch (err) {
       console.error("[einvoice] Queue error:", err.message)
     } finally {

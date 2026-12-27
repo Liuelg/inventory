@@ -1,3 +1,8 @@
+export type Company = {
+  code: string
+  name: string
+}
+
 export type AuthUser = {
   id: string
   email?: string
@@ -5,6 +10,7 @@ export type AuthUser = {
   name: string
   role: string
   store?: string
+  company?: Company
 }
 
 type AuthResponse = {
@@ -13,6 +19,7 @@ type AuthResponse = {
 }
 
 export type LoginPayload = {
+  company: string
   identifier: string
   password: string
 }
@@ -34,6 +41,8 @@ export type ChangePasswordPayload = {
 const API_BASE = import.meta.env.VITE_API_URL ?? ""
 const TOKEN_STORAGE_KEY = "auth_token"
 const USER_STORAGE_KEY = "auth_user"
+// Kept after signing out, so a device is asked for its company only once
+const COMPANY_STORAGE_KEY = "auth_company"
 
 function parseJson<T>(value: string | null): T | null {
   if (!value) {
@@ -55,6 +64,18 @@ export function getStoredUser() {
   return parseJson<AuthUser>(localStorage.getItem(USER_STORAGE_KEY))
 }
 
+export function getStoredCompany() {
+  return parseJson<Company>(localStorage.getItem(COMPANY_STORAGE_KEY))
+}
+
+export function setStoredCompany(company: Company | null) {
+  if (company) {
+    localStorage.setItem(COMPANY_STORAGE_KEY, JSON.stringify(company))
+  } else {
+    localStorage.removeItem(COMPANY_STORAGE_KEY)
+  }
+}
+
 export function setAuthSession(token: string, user: AuthUser) {
   localStorage.setItem(TOKEN_STORAGE_KEY, token)
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
@@ -65,7 +86,10 @@ export function clearAuthSession() {
   localStorage.removeItem(USER_STORAGE_KEY)
 }
 
-async function authRequest(path: string, options?: RequestInit): Promise<AuthResponse> {
+async function authRequest<T = AuthResponse>(
+  path: string,
+  options?: RequestInit
+): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: {
@@ -82,7 +106,15 @@ async function authRequest(path: string, options?: RequestInit): Promise<AuthRes
     throw new Error(message)
   }
 
-  return payload as AuthResponse
+  return payload as T
+}
+
+/** Step one of signing in: checks the code and returns the company's name. */
+export async function findCompany(code: string) {
+  const data = await authRequest<{ company: Company }>("/api/auth/company", {
+    body: JSON.stringify({ code }),
+  })
+  return data.company
 }
 
 export async function register(payload: RegisterPayload) {
@@ -98,6 +130,8 @@ export async function login(payload: LoginPayload) {
     body: JSON.stringify(payload),
   })
   setAuthSession(data.token, data.user)
+  // The name or code may have changed since this device last asked
+  if (data.user.company) setStoredCompany(data.user.company)
   return data.user
 }
 

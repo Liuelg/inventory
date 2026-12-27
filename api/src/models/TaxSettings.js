@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 // One document (key: "default") holding the seller details that go on every
 // tax invoice. API credentials are NOT stored here: they live in env vars.
@@ -18,4 +19,4 @@ const taxSettingsSchema = new Schema(
   { timestamps: true }
 )
 
-export default model("TaxSettings", taxSettingsSchema)
+export default companyModel("TaxSettings", taxSettingsSchema)

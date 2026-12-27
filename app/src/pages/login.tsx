@@ -15,11 +15,118 @@ import {
 import { Input } from "@/components/ui/input.tsx"
 import { Label } from "@/components/ui/label.tsx"
 import { useQueryClient } from "@tanstack/react-query"
-import { login } from "@/lib/auth.ts"
-import { loginSchema, type LoginFormValues } from "@/lib/auth-schemas.ts"
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, IS_DEMO } from "@/lib/demo.ts"
+import {
+  findCompany,
+  getStoredCompany,
+  login,
+  setStoredCompany,
+  type Company,
+} from "@/lib/auth.ts"
+import {
+  companySchema,
+  loginSchema,
+  type CompanyFormValues,
+  type LoginFormValues,
+} from "@/lib/auth-schemas.ts"
+import {
+  DEMO_ACCOUNTS,
+  DEMO_COMPANY,
+  DEMO_PASSWORD,
+  IS_DEMO,
+} from "@/lib/demo.ts"
 
 export function LoginPage() {
+  const [company, setCompany] = useState<Company | null>(() =>
+    IS_DEMO ? DEMO_COMPANY : getStoredCompany()
+  )
+
+  const choose = (next: Company | null) => {
+    setStoredCompany(next)
+    setCompany(next)
+  }
+
+  return company ? (
+    <AccountStep company={company} onChangeCompany={() => choose(null)} />
+  ) : (
+    <CompanyStep onFound={choose} />
+  )
+}
+
+function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
+  const [serverError, setServerError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CompanyFormValues>({
+    resolver: yupResolver(companySchema),
+    defaultValues: { code: "" },
+  })
+
+  const onSubmit: SubmitHandler<CompanyFormValues> = async ({ code }) => {
+    try {
+      setServerError(null)
+      onFound(await findCompany(code))
+    } catch (error) {
+      setServerError(
+        error instanceof Error ? error.message : "Failed to find the company"
+      )
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="border-b pb-4">
+        <CardTitle className="text-lg font-medium">Your company</CardTitle>
+        <CardDescription>
+          Enter the code your administrator gave you
+        </CardDescription>
+      </CardHeader>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <CardContent className="flex flex-col gap-4 py-6">
+          {serverError ? (
+            <p className="text-destructive text-sm" role="alert">
+              {serverError}
+            </p>
+          ) : null}
+          <div className="grid gap-2">
+            <Label htmlFor="company-code">Company code</Label>
+            <Input
+              id="company-code"
+              type="text"
+              autoComplete="organization"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              className="font-mono uppercase"
+              aria-invalid={Boolean(errors.code)}
+              {...register("code")}
+            />
+            {errors.code ? (
+              <p className="text-destructive text-sm" role="alert">
+                {errors.code.message}
+              </p>
+            ) : null}
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Checking…" : "Continue"}
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}
+
+function AccountStep({
+  company,
+  onChangeCompany,
+}: {
+  company: Company
+  onChangeCompany: () => void
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -40,10 +147,13 @@ export function LoginPage() {
     try {
       setServerError(null)
       const user = await login({
+        company: company.code,
         identifier: data.identifier,
         password: data.password,
       })
 
+      // Nothing cached for a previous account may show up in this one
+      queryClient.clear()
       queryClient.setQueryData(["auth", "session"], user)
       navigate("/", { replace: true })
     } catch (error) {
@@ -56,13 +166,26 @@ export function LoginPage() {
   return (
     <Card>
       <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">Sign in</CardTitle>
-        <CardDescription>
-          Use your email or phone number
+        <CardTitle className="text-lg font-medium">
+          Sign in to {company.name}
+        </CardTitle>
+        <CardDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <span>Use your email or phone number</span>
+          {IS_DEMO ? null : (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              onClick={onChangeCompany}
+            >
+              Change company
+            </Button>
+          )}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardContent className="flex flex-col gap-4 pt-6">
+        <CardContent className="flex flex-col gap-4 py-6">
           {IS_DEMO ? (
             <div className="bg-muted/50 flex flex-col gap-2 rounded-md border p-3">
               <p className="text-sm font-medium">

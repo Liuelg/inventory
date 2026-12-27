@@ -1,4 +1,5 @@
-import { Schema, model } from 'mongoose';
+import { Schema } from 'mongoose';
+import { companyModel } from '../tenancy/model.js';
 
 const categorySchema = new Schema(
   {
@@ -7,4 +8,4 @@ const categorySchema = new Schema(
   { timestamps: true }
 );
 
-export default model('Category', categorySchema);
+export default companyModel('Category', categorySchema);

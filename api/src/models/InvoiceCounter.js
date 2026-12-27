@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const invoiceCounterSchema = new Schema({
   store: {
@@ -14,4 +15,4 @@ const invoiceCounterSchema = new Schema({
   },
 })
 
-export default model("InvoiceCounter", invoiceCounterSchema)
+export default companyModel("InvoiceCounter", invoiceCounterSchema)

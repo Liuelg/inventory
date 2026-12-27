@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 export const EINVOICE_STATUSES = [
   "pending", // waiting to be sent, or waiting for a retry
@@ -57,4 +58,4 @@ const eInvoiceSchema = new Schema(
 eInvoiceSchema.index({ status: 1, nextAttemptAt: 1 })
 eInvoiceSchema.index({ store: 1, issuedAt: -1 })
 
-export default model("EInvoice", eInvoiceSchema)
+export default companyModel("EInvoice", eInvoiceSchema)

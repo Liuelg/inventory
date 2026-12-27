@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const SaleItemSchema = Schema({
   item_id: {
@@ -74,4 +75,4 @@ saleSchema.index({ pedsInvoiceNo: 1 })
 saleSchema.index({ source: 1 })
 saleSchema.index({ needsEInvoice: 1 }, { sparse: true })
 
-export default model('Sale', saleSchema);
+export default companyModel('Sale', saleSchema);

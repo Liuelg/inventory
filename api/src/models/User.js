@@ -1,4 +1,5 @@
-import { Schema, model } from "mongoose"
+import { Schema } from "mongoose"
+import { companyModel } from "../tenancy/model.js"
 
 const userSchema = new Schema({
   name: { type: String, required: true },
@@ -16,4 +17,4 @@ const userSchema = new Schema({
 
 userSchema.index({ role: 1, store: 1 })
 
-export default model('User', userSchema);
+export default companyModel('User', userSchema);
