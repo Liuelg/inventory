@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader"
 import { StoreTable } from "../components/StoreTable"
 import { StoreForm } from "../components/StoreForm"
 import type { Store } from "../types"
+import { t } from "@/lib/i18n"
 
 export function StorePage() {
   const [formOpen, setFormOpen] = useState(false)
@@ -21,9 +22,9 @@ export function StorePage() {
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader
-        title="Stores"
-        description="Store locations and managers"
-        action={{ label: "Add store", onClick: openAdd }}
+        title={t("Stores")}
+        description={t("Store locations and managers")}
+        action={{ label: t("Add store"), onClick: openAdd }}
       />
       <StoreTable onEdit={openEdit} />
       {formOpen ? (

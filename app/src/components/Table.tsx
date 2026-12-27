@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table.tsx"
+import { t } from "@/lib/i18n"
 
 /* ------------------------------------------------------------------ */
 /*  Reusable DataTable                                                 */
@@ -40,7 +41,7 @@ export function DataTable<T>({
   data,
   columns,
   keyExtractor,
-  emptyMessage = "Nothing here yet",
+  emptyMessage = t("Nothing here yet"),
   loading = false,
   containerClassName,
   tableClassName,
@@ -69,7 +70,7 @@ export function DataTable<T>({
       <div className="flex h-64 items-center justify-center">
         <div
           role="status"
-          aria-label="Loading"
+          aria-label={t("Loading")}
           className="size-5 animate-spin rounded-full border-2 border-muted-foreground/40 border-t-transparent"
         />
       </div>
@@ -84,7 +85,12 @@ export function DataTable<T>({
         containerClassName
       )}
     >
-      <table className={cn("w-full caption-bottom border-separate border-spacing-0 text-sm", tableClassName)}>
+      <table
+        className={cn(
+          "w-full caption-bottom border-separate border-spacing-0 text-sm",
+          tableClassName
+        )}
+      >
         <TableHeader className="bg-card">
           <TableRow>
             {columns.map((col, i) => (

@@ -24,6 +24,7 @@ import { useCreateGoodIn, useUpdateGoodIn } from "../hooks"
 import { formatProductLabel, getProductPrices } from "@/features/products/utils"
 import type { Product } from "@/features/products/types"
 import type { GoodIn, GoodInPayload } from "../types"
+import { t } from "@/lib/i18n"
 
 interface GoodInFormProps {
   open: boolean
@@ -55,7 +56,10 @@ const initialState: GoodInFormState = {
 function getInitialState(editing?: GoodIn | null): GoodInFormState {
   if (!editing) return { ...initialState }
   return {
-    storeId: typeof editing.store === "string" ? editing.store : editing.store?._id ?? "",
+    storeId:
+      typeof editing.store === "string"
+        ? editing.store
+        : (editing.store?._id ?? ""),
     items: editing.items.length
       ? editing.items.map((i) => ({
           item_id: i.item_id,
@@ -171,20 +175,20 @@ export function GoodInForm({
     setError(null)
 
     if (!form.storeId) {
-      setError("Please select a store.")
+      setError(t("Please select a store."))
       return
     }
     const validItems = form.items.filter(
       (i) => i.item_id && Number(i.quantity) > 0 && i.price
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError(t("Please add at least one valid item."))
       return
     }
 
     const userId = session?.id
     if (!userId) {
-      setError("You must be logged in.")
+      setError(t("You must be logged in."))
       return
     }
 
@@ -210,32 +214,32 @@ export function GoodInForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-fit max-w-[95vw]">
+      <DialogContent className="max-h-[90vh] w-fit max-w-[95vw] overflow-auto">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Stock In" : "Add Stock In"}
+            {editing ? t("Edit Stock In") : t("Add Stock In")}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the stock entry details."
-              : "Record goods received at a store."}
+              ? t("Update the stock entry details.")
+              : t("Record goods received at a store.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
           <div className="grid gap-2">
-            <Label>Store</Label>
+            <Label>{t("Store")}</Label>
             <Select
               value={form.storeId}
               onValueChange={(v) => setField("storeId", v)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select store" />
+                <SelectValue placeholder={t("Select store")} />
               </SelectTrigger>
               <SelectContent>
                 {stores?.map((s) => (
@@ -256,11 +260,11 @@ export function GoodInForm({
               className="h-4 w-4 rounded border-border"
             />
             <Label htmlFor="goodin-accepted" className="cursor-pointer">
-              Accepted
+              {t("Accepted")}
             </Label>
           </div>
 
-          <Label>Items</Label>
+          <Label>{t("Items")}</Label>
 
           {form.items.map((item, index) => {
             const product = products?.find((p) => p._id === item.item_id)
@@ -269,20 +273,24 @@ export function GoodInForm({
             return (
               <div
                 key={index}
-                className="grid grid-cols-[auto_90px_90px_36px] gap-3 items-end"
+                className="grid grid-cols-[auto_90px_90px_36px] items-end gap-3"
               >
                 <div className="grid gap-1">
-                  <Label className="text-xs">Product</Label>
+                  <Label className="text-xs">{t("Product")}</Label>
                   <Select
                     value={item.item_id}
                     onValueChange={(v) => setItemField(index, "item_id", v)}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select product" />
+                      <SelectValue placeholder={t("Select product")} />
                     </SelectTrigger>
                     <SelectContent>
                       {sortedProducts.map((p) => (
-                        <SelectItem key={p._id} value={p._id} textValue={formatProductLabel(p)}>
+                        <SelectItem
+                          key={p._id}
+                          value={p._id}
+                          textValue={formatProductLabel(p)}
+                        >
                           {formatProductLabel(p)}
                         </SelectItem>
                       ))}
@@ -290,7 +298,7 @@ export function GoodInForm({
                   </Select>
                 </div>
                 <div className="grid gap-1">
-                  <Label className="text-xs">Qty</Label>
+                  <Label className="text-xs">{t("Qty")}</Label>
                   <Input
                     type="number"
                     min="1"
@@ -301,14 +309,14 @@ export function GoodInForm({
                   />
                 </div>
                 <div className="grid gap-1">
-                  <Label className="text-xs">Price</Label>
+                  <Label className="text-xs">{t("Price")}</Label>
                   {priceOptions.length > 1 ? (
                     <Select
                       value={item.price}
                       onValueChange={(v) => setItemField(index, "price", v)}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select price" />
+                        <SelectValue placeholder={t("Select price")} />
                       </SelectTrigger>
                       <SelectContent>
                         {priceOptions.map((p, idx) => (
@@ -343,13 +351,8 @@ export function GoodInForm({
             )
           })}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-          >
-            + Add Item
+          <Button type="button" variant="outline" size="sm" onClick={addItem}>
+            {t("+ Add Item")}
           </Button>
 
           <FormActions>
@@ -358,10 +361,10 @@ export function GoodInForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+              {editing ? t("Update") : t("Create")}
             </Button>
           </FormActions>
         </form>

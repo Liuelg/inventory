@@ -16,11 +16,12 @@ import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useAccounts, useDeleteAccount, useUpdateAccount } from "../hooks"
 import type { AccountUser } from "../types"
 import { Trash2, UserCheck, UserX } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 const ROLE_LABELS: Record<string, string> = {
-  admin: "Admin",
-  sales: "Sales",
-  stock: "Stockroom",
+  admin: t("Admin"),
+  sales: t("Sales"),
+  stock: t("Stockroom"),
 }
 
 export function AccountTable() {
@@ -40,31 +41,31 @@ export function AccountTable() {
 
   const columns: ColumnDef<AccountUser>[] = [
     {
-      header: "Name",
+      header: t("Name"),
       cell: (u) => <span className="font-medium">{u.name}</span>,
     },
-    { header: "Email", cell: (u) => u.email || "-" },
-    { header: "Role", cell: (u) => ROLE_LABELS[u.role] ?? u.role },
+    { header: t("Email"), cell: (u) => u.email || "-" },
+    { header: t("Role"), cell: (u) => ROLE_LABELS[u.role] ?? u.role },
     {
-      header: "Phone",
+      header: t("Phone"),
       cell: (u) => u.phone || "-",
     },
     {
-      header: "Store",
+      header: t("Store"),
       cell: (u) =>
         typeof u.store === "object" && u.store ? u.store.name : "-",
     },
     {
-      header: "Status",
+      header: t("Status"),
       className: "w-[100px]",
       cell: (u) => (
         <StatusLabel tone={u.is_active !== false ? "positive" : "neutral"}>
-          {u.is_active !== false ? "Active" : "Inactive"}
+          {u.is_active !== false ? t("Active") : t("Inactive")}
         </StatusLabel>
       ),
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[180px] text-right",
       cell: (u) => {
         const isSelf = u._id === session?.id
@@ -82,7 +83,7 @@ export function AccountTable() {
                   : undefined
               }
             >
-              {isActive ? "Deactivate" : "Activate"}
+              {isActive ? t("Deactivate") : t("Activate")}
             </Button>
             <Button
               variant="ghost"
@@ -91,7 +92,7 @@ export function AccountTable() {
               onClick={() => setDeleteId(u._id)}
               className="text-destructive hover:bg-destructive/10"
             >
-              Delete
+              {t("Delete")}
             </Button>
           </div>
         )
@@ -106,7 +107,7 @@ export function AccountTable() {
         columns={columns}
         keyExtractor={(u) => u._id}
         loading={isLoading}
-        emptyMessage="No accounts yet"
+        emptyMessage={t("No accounts yet")}
         mobileRow={(u) => {
           const isSelf = u._id === session?.id
           const isActive = u.is_active !== false
@@ -118,19 +119,19 @@ export function AccountTable() {
               .filter(Boolean)
               .join(" · "),
             note: isActive ? undefined : (
-              <StatusLabel tone="neutral">Inactive</StatusLabel>
+              <StatusLabel tone="neutral">{t("Inactive")}</StatusLabel>
             ),
             actions: isSelf
               ? undefined
               : [
                   {
-                    label: isActive ? "Deactivate" : "Activate",
+                    label: isActive ? t("Deactivate") : t("Activate"),
                     icon: isActive ? UserX : UserCheck,
                     disabled: update.isPending,
                     onSelect: () => toggleActive(u),
                   },
                   {
-                    label: "Delete",
+                    label: t("Delete"),
                     icon: Trash2,
                     destructive: true,
                     disabled: remove.isPending,
@@ -144,15 +145,16 @@ export function AccountTable() {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this account?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this account?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this user account. This cannot be
-              undone.
+              {t(
+                "This action permanently deletes this user account. This cannot be undone."
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -161,7 +163,7 @@ export function AccountTable() {
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

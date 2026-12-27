@@ -1,4 +1,5 @@
 import { clearAuthSession, getAuthToken } from "@/lib/auth"
+import { t } from "@/lib/i18n"
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ""
 
@@ -18,7 +19,9 @@ export async function fetcher<T>(
     ...options,
     headers,
   }).catch(() => {
-    throw new Error("No connection to the server. Check the internet and try again.")
+    throw new Error(
+      t("No connection to the server. Check the internet and try again.")
+    )
   })
   const json = await res.json().catch(() => null)
   if (res.status === 401) {
@@ -26,8 +29,8 @@ export async function fetcher<T>(
   }
   if (!res.ok) {
     const message =
-      json?.message || json?.error || `Request failed: ${res.status}`
-    throw new Error(message)
+      json?.message || json?.error || t("Request failed: {0}", res.status)
+    throw new Error(t(message))
   }
   return json
 }

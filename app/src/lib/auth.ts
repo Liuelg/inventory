@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n"
 export type Company = {
   code: string
   name: string
@@ -102,8 +103,10 @@ async function authRequest<T = AuthResponse>(
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
     const message =
-      payload?.message || payload?.error || `Request failed: ${response.status}`
-    throw new Error(message)
+      payload?.message ||
+      payload?.error ||
+      t("Request failed: {0}", response.status)
+    throw new Error(t(message))
   }
 
   return payload as T
@@ -149,8 +152,8 @@ export async function changePassword(payload: ChangePasswordPayload) {
   const data = await response.json().catch(() => null)
   if (!response.ok) {
     const message =
-      data?.message || data?.error || `Request failed: ${response.status}`
-    throw new Error(message)
+      data?.message || data?.error || t("Request failed: {0}", response.status)
+    throw new Error(t(message))
   }
 
   return data
@@ -175,7 +178,7 @@ export async function fetchCurrentUser() {
   }
   // A server hiccup says nothing about the session
   if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`)
+    throw new Error(t("Request failed: {0}", response.status))
   }
 
   const user = payload?.user as AuthUser | undefined

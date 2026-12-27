@@ -16,11 +16,18 @@ import {
 } from "@/components/ui/alert-dialog.tsx"
 import { ArrowLeftIcon, Trash2 } from "lucide-react"
 import { useDeleteStoreItem } from "@/features/stores/hooks"
-import type { StoreSale, StoreRemainingProduct } from "@/features/dashboard/types"
+import type {
+  StoreSale,
+  StoreRemainingProduct,
+} from "@/features/dashboard/types"
 import { StatGrid } from "@/components/StatGrid"
 import { formatAmount, formatTime } from "@/lib/format"
 import { ProductImageCell } from "@/components/ProductImageCell"
-import { formatInventoryItemLabel, getPriceCurrency } from "@/features/products/utils"
+import {
+  formatInventoryItemLabel,
+  getPriceCurrency,
+} from "@/features/products/utils"
+import { t } from "@/lib/i18n"
 
 function formatCurrency(amount: number) {
   return amount.toFixed(2)
@@ -37,9 +44,7 @@ type UnifiedRow = {
   price: number
 }
 
-function buildUnifiedRows(
-  products: StoreRemainingProduct[]
-): UnifiedRow[] {
+function buildUnifiedRows(products: StoreRemainingProduct[]): UnifiedRow[] {
   return products
     .filter((p) => p.product._id)
     .map((p) => ({
@@ -52,7 +57,8 @@ function buildUnifiedRows(
         p.price,
         getPriceCurrency(p.product, p.price)
       ),
-      category: typeof p.product.category === "string" ? p.product.category : "—",
+      category:
+        typeof p.product.category === "string" ? p.product.category : "—",
       quantity: p.quantity,
       price: p.price,
     }))
@@ -85,33 +91,33 @@ export function StoreDetailPage() {
 
   const saleColumns: ColumnDef<StoreSale>[] = [
     {
-      header: "Invoice",
+      header: t("Invoice"),
       cell: (s) => <span className="font-medium">{s.invoiceNumber}</span>,
       className: "w-[120px]",
     },
     {
-      header: "Customer",
+      header: t("Customer"),
       cell: (s) => s.customerName || "—",
     },
     {
-      header: "Sales Person",
+      header: t("Sales Person"),
       cell: (s) => s.salesName || "—",
     },
     {
-      header: "Items",
+      header: t("Items"),
       cell: (s) => s.items.map((i) => `${i.name} (${i.quantity})`).join(", "),
     },
     {
-      header: "Total",
+      header: t("Total"),
       cell: (s) => formatCurrency(s.totalAmount),
       className: "w-[100px] text-right whitespace-nowrap",
     },
     {
-      header: "Processed By",
+      header: t("Processed By"),
       cell: (s) => s.processedBy,
     },
     {
-      header: "Time",
+      header: t("Time"),
       cell: (s) =>
         s.date_time ? new Date(s.date_time).toLocaleTimeString() : "—",
       className: "w-[100px]",
@@ -120,33 +126,33 @@ export function StoreDetailPage() {
 
   const remainingColumns: ColumnDef<UnifiedRow>[] = [
     {
-      header: "Product",
+      header: t("Product"),
       cell: (r) => (
         <div className="flex items-center gap-3">
           <ProductImageCell
             image={r.image || undefined}
-            altName={r.name || "Product image"}
+            altName={r.name || t("Product image")}
           />
-          <div className="flex flex-col min-w-0">
-            <span className="font-medium truncate">{r.name}</span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{r.name}</span>
           </div>
         </div>
       ),
     },
     {
-      header: "Category",
+      header: t("Category"),
       cell: (r) => {
         if (!r.category) return "—"
         return categoryMap.get(r.category) || r.category
       },
     },
     {
-      header: "Quantity",
+      header: t("Quantity"),
       cell: (r) => r.quantity,
       className: "w-[90px] text-right",
     },
     {
-      header: "Price",
+      header: t("Price"),
       cell: (r) => formatCurrency(r.price),
       className: "w-[100px] text-right whitespace-nowrap",
     },
@@ -177,22 +183,22 @@ export function StoreDetailPage() {
           onClick={() => navigate("/")}
         >
           <ArrowLeftIcon className="mr-1 size-4" />
-          Back to dashboard
+          {t("Back to dashboard")}
         </Button>
 
         <div>
           <h1 className="text-[28px] leading-tight font-medium max-md:text-2xl">
-            {data?.store.name || "Store Detail"}
+            {data?.store.name || t("Store Detail")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data?.store.address || "Loading…"}
+            {data?.store.address || t("Loading…")}
           </p>
         </div>
       </div>
 
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
       ) : data ? (
         <>
@@ -200,11 +206,11 @@ export function StoreDetailPage() {
           <StatGrid
             items={[
               {
-                label: "Sales today, USD",
+                label: t("Sales today, USD"),
                 value: formatAmount(data.todaySales.totalSales),
               },
-              { label: "Orders", value: data.todaySales.transactions },
-              { label: "Items sold", value: data.todaySales.itemsSold },
+              { label: t("Orders"), value: data.todaySales.transactions },
+              { label: t("Items sold"), value: data.todaySales.itemsSold },
             ]}
           />
 
@@ -212,17 +218,19 @@ export function StoreDetailPage() {
           <div className="flex flex-col gap-6">
             {/* Today's Sales Table */}
             <div className="flex flex-col gap-2">
-              <h2 className="text-base font-medium">Today&apos;s sales</h2>
+              <h2 className="text-base font-medium">{t("Today's sales")}</h2>
               <DataTable
                 data={data.sales}
                 columns={saleColumns}
                 keyExtractor={(s) => s._id}
-                emptyMessage="No sales today"
+                emptyMessage={t("No sales today")}
                 fixedHeader
                 mobileRow={(s) => ({
                   name: s.invoiceNumber,
                   title: s.items
-                    .map((i) => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name))
+                    .map((i) =>
+                      i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name
+                    )
                     .join(", "),
                   detail: [s.invoiceNumber, s.salesName]
                     .filter(Boolean)
@@ -235,12 +243,12 @@ export function StoreDetailPage() {
 
             {/* In stock — Unified Table */}
             <div className="flex flex-col gap-2">
-              <h2 className="text-base font-medium">In stock</h2>
+              <h2 className="text-base font-medium">{t("In stock")}</h2>
               <DataTable
                 data={rows}
                 columns={remainingColumns}
                 keyExtractor={(r) => r.key}
-                emptyMessage="No products in stock"
+                emptyMessage={t("No products in stock")}
                 fixedHeader
                 mobileRow={(r) => ({
                   name: r.name,
@@ -255,7 +263,7 @@ export function StoreDetailPage() {
                   value: formatAmount(r.quantity),
                   actions: [
                     {
-                      label: "Remove from store",
+                      label: t("Remove from store"),
                       icon: Trash2,
                       destructive: true,
                       disabled: !r.storeItemId,
@@ -273,20 +281,20 @@ export function StoreDetailPage() {
       <AlertDialog open={!!deleteRow} onOpenChange={() => setDeleteRow(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove from store?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Remove from store?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {`This will remove "${deleteRow?.name}" from the store inventory.`}
+              {t(
+                'This will remove "{0}" from the store inventory.',
+                deleteRow?.name ?? ""
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteRow(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={handleDelete}
-            >
-              Remove
+            <AlertDialogAction variant="destructive" onClick={handleDelete}>
+              {t("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

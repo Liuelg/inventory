@@ -11,7 +11,11 @@ import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useStore } from "@/features/stores/hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { ProductImageCell } from "@/components/ProductImageCell"
-import { formatInventoryItemLabel, getPriceCurrency } from "@/features/products/utils"
+import {
+  formatInventoryItemLabel,
+  getPriceCurrency,
+} from "@/features/products/utils"
+import { t } from "@/lib/i18n"
 
 type PopulatedStoreItem = {
   item_id: {
@@ -52,7 +56,9 @@ export function MyStorePage() {
 
   const items = ((store?.items || []) as unknown as PopulatedStoreItem[])
     .filter((item) => item.quantity > 0 && item.item_id?._id)
-    .sort((a, b) => (a.item_id?.name || "").localeCompare(b.item_id?.name || ""))
+    .sort((a, b) =>
+      (a.item_id?.name || "").localeCompare(b.item_id?.name || "")
+    )
 
   const search = query.trim().toLowerCase()
   const visibleItems = items.filter((item) =>
@@ -68,39 +74,41 @@ export function MyStorePage() {
 
   const columns: ColumnDef<PopulatedStoreItem>[] = [
     {
-      header: "Product",
+      header: t("Product"),
       cell: (item) => (
         <div className="flex items-center gap-3">
           <ProductImageCell
             image={item.item_id?.image || undefined}
-            altName={item.item_id?.name || "Product image"}
+            altName={item.item_id?.name || t("Product image")}
           />
           <span className="font-medium">
             {formatInventoryItemLabel(
-              item.item_id?.name || "Unknown",
+              item.item_id?.name || t("Unknown"),
               item.price,
-              item.item_id ? getPriceCurrency(item.item_id, item.price) : undefined
+              item.item_id
+                ? getPriceCurrency(item.item_id, item.price)
+                : undefined
             )}
           </span>
         </div>
       ),
     },
     {
-      header: "Category",
+      header: t("Category"),
       cell: getCategoryName,
     },
     {
-      header: "Quantity",
+      header: t("Quantity"),
       cell: (item) => item.quantity,
       className: "w-[90px] text-right",
     },
     {
-      header: "Unit price",
+      header: t("Unit price"),
       cell: (item) => formatAmount(item.price),
       className: "w-[100px] text-right whitespace-nowrap",
     },
     {
-      header: "Value",
+      header: t("Value"),
       cell: (item) => formatAmount(item.quantity * item.price),
       className: "w-[100px] text-right whitespace-nowrap",
     },
@@ -109,13 +117,13 @@ export function MyStorePage() {
   return (
     <div className="page-fill w-full gap-4">
       <PageHeader
-        title="My store"
+        title={t("My store")}
         description={
           store
             ? store.address
             : storeId
-              ? "Loading store…"
-              : "No store is assigned to your account"
+              ? t("Loading store…")
+              : t("No store is assigned to your account")
         }
         keepDescription={!storeId}
       />
@@ -123,9 +131,12 @@ export function MyStorePage() {
       {store ? (
         <StatGrid
           items={[
-            { label: "Stock value", value: formatAmount(getTotalValue(items)) },
-            { label: "Products", value: formatAmount(items.length) },
-            { label: "Items", value: formatAmount(getTotalItems(items)) },
+            {
+              label: t("Stock value"),
+              value: formatAmount(getTotalValue(items)),
+            },
+            { label: t("Products"), value: formatAmount(items.length) },
+            { label: t("Items"), value: formatAmount(getTotalItems(items)) },
           ]}
         />
       ) : null}
@@ -138,8 +149,11 @@ export function MyStorePage() {
           <Truck className="size-5 shrink-0 text-brand" strokeWidth={1.5} />
           <span className="flex-1 font-medium">
             {pending.length === 1
-              ? "1 delivery is waiting for you to accept"
-              : `${pending.length} deliveries are waiting for you to accept`}
+              ? t("1 delivery is waiting for you to accept")
+              : t(
+                  "{0} deliveries are waiting for you to accept",
+                  pending.length
+                )}
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         </Link>
@@ -150,8 +164,8 @@ export function MyStorePage() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            aria-label="Search this store"
-            placeholder="Search this store"
+            aria-label={t("Search this store")}
+            placeholder={t("Search this store")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="pl-9 max-sm:pl-9"
@@ -165,7 +179,9 @@ export function MyStorePage() {
           columns={columns}
           keyExtractor={(item) => item._id || item.item_id._id}
           loading={isLoading}
-          emptyMessage={query ? "No products match" : "No products in stock"}
+          emptyMessage={
+            query ? t("No products match") : t("No products in stock")
+          }
           fixedHeader
           mobileRow={(item) => ({
             name: item.item_id.name,
@@ -177,8 +193,9 @@ export function MyStorePage() {
             ),
             title: item.item_id.name,
             detail: getCategoryName(item),
-            value: `${formatAmount(item.price)} ${getPriceCurrency(item.item_id, item.price) ?? ""}`.trim(),
-            note: `${formatAmount(item.quantity)} left`,
+            value:
+              `${formatAmount(item.price)} ${getPriceCurrency(item.item_id, item.price) ?? ""}`.trim(),
+            note: t("{0} left", formatAmount(item.quantity)),
           })}
         />
       </div>

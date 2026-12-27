@@ -3,6 +3,7 @@ import type {
   PlatformCompany,
   UpdateCompanyPayload,
 } from "./types"
+import { t } from "@/lib/i18n"
 
 const API_BASE = import.meta.env.VITE_API_URL ?? ""
 // Separate from the staff session: the owner is not a user of any company
@@ -28,17 +29,18 @@ async function request<T>(
     body: body ? JSON.stringify(body) : undefined,
   }).catch(() => {
     throw new Error(
-      "No connection to the server. Check the internet and try again."
+      t("No connection to the server. Check the internet and try again.")
     )
   })
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
-    const message = payload?.message || `Request failed: ${response.status}`
+    const message =
+      payload?.message || t("Request failed: {0}", response.status)
     if (response.status === 401 && token) {
       clearOwnerToken()
       throw new OwnerSignedOutError(message)
     }
-    throw new Error(message)
+    throw new Error(t(message))
   }
   return payload as T
 }

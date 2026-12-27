@@ -11,6 +11,7 @@ import { FormActions } from "@/components/ui/form-actions.tsx"
 import { Input } from "@/components/ui/input.tsx"
 import { Label } from "@/components/ui/label.tsx"
 import { changePassword } from "@/lib/auth.ts"
+import { t } from "@/lib/i18n"
 
 export function ChangePasswordDialog({
   open,
@@ -32,18 +33,18 @@ export function ChangePasswordDialog({
     setSuccess(null)
 
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters")
+      setError(t("New password must be at least 8 characters"))
       return
     }
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match")
+      setError(t("Passwords do not match"))
       return
     }
 
     setIsPending(true)
     changePassword({ currentPassword, newPassword })
       .then(() => {
-        setSuccess("Password changed")
+        setSuccess(t("Password changed"))
         setCurrentPassword("")
         setNewPassword("")
         setConfirmPassword("")
@@ -56,11 +57,11 @@ export function ChangePasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Change password</DialogTitle>
+          <DialogTitle>{t("Change password")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
@@ -70,7 +71,7 @@ export function ChangePasswordDialog({
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="current-password">Current password</Label>
+            <Label htmlFor="current-password">{t("Current password")}</Label>
             <Input
               id="current-password"
               type="password"
@@ -80,7 +81,7 @@ export function ChangePasswordDialog({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="new-password">New password</Label>
+            <Label htmlFor="new-password">{t("New password")}</Label>
             <Input
               id="new-password"
               type="password"
@@ -90,7 +91,9 @@ export function ChangePasswordDialog({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="confirm-new-password">Confirm new password</Label>
+            <Label htmlFor="confirm-new-password">
+              {t("Confirm new password")}
+            </Label>
             <Input
               id="confirm-new-password"
               type="password"
@@ -105,10 +108,10 @@ export function ChangePasswordDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : "Change password"}
+              {isPending ? t("Saving…") : t("Change password")}
             </Button>
           </FormActions>
         </form>

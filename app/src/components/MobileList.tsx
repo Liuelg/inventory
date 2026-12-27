@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { t } from "@/lib/i18n"
 
 export interface RowAction {
   label: string
@@ -76,7 +77,7 @@ function RowMenu({ row }: { row: MobileRow }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Actions for ${row.name}`}
+        aria-label={t("Actions for {0}", row.name)}
         className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
       >
         <MoreVertical className="size-[18px]" strokeWidth={1.5} />
@@ -109,7 +110,7 @@ export function MobileList<T>({
 }: MobileListProps<T>) {
   if (loading) {
     return (
-      <div role="status" aria-label="Loading" className="flex flex-col">
+      <div role="status" aria-label={t("Loading")} className="flex flex-col">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex h-[72px] items-center gap-3">
             <div className="flex flex-1 flex-col gap-2">
@@ -137,7 +138,8 @@ export function MobileList<T>({
         const content = row(item)
         const heading = group?.(item)
         const startsGroup =
-          heading && heading.key !== (index > 0 ? group?.(data[index - 1]).key : null)
+          heading &&
+          heading.key !== (index > 0 ? group?.(data[index - 1]).key : null)
         return (
           <Fragment key={keyExtractor(item)}>
             {startsGroup ? (

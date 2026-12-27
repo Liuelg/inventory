@@ -17,15 +17,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Settings, RefreshCw } from "lucide-react"
-import { useCurrencyRates, useUpdateCurrencyRates, useSyncCurrencyRates } from "@/features/currency/hooks"
+import {
+  useCurrencyRates,
+  useUpdateCurrencyRates,
+  useSyncCurrencyRates,
+} from "@/features/currency/hooks"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import type { CurrencyCode, CurrencyRates } from "@/features/currency/types"
+import { t } from "@/lib/i18n"
 
 const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   eur: "EUR (€)",
   usd: "USD ($)",
-  birr: "Birr (Br)",
-  visa: "Visa ($)",
+  birr: t("Birr (Br)"),
+  visa: t("Visa ($)"),
   gbp: "GBP (£)",
 }
 
@@ -82,12 +87,15 @@ export function CurrencySelector({ value, onChange }: Props) {
   return (
     <>
       <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
-        <Select value={value} onValueChange={(v) => onChange(v as CurrencyCode)}>
+        <Select
+          value={value}
+          onValueChange={(v) => onChange(v as CurrencyCode)}
+        >
           <SelectTrigger
-            aria-label="Currency"
+            aria-label={t("Currency")}
             className="w-[160px] max-md:w-full max-md:min-w-0 max-sm:text-sm max-sm:data-[size=default]:h-10"
           >
-            <SelectValue placeholder="Select currency" />
+            <SelectValue placeholder={t("Select currency")} />
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(CURRENCY_LABELS) as CurrencyCode[]).map((code) => (
@@ -102,9 +110,9 @@ export function CurrencySelector({ value, onChange }: Props) {
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Exchange rates"
+            aria-label={t("Exchange rates")}
             onClick={openSettings}
-            title="Edit exchange rates"
+            title={t("Edit exchange rates")}
           >
             <Settings strokeWidth={1.5} />
           </Button>
@@ -115,17 +123,19 @@ export function CurrencySelector({ value, onChange }: Props) {
         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
           <DialogContent className="sm:max-w-[400px]">
             <DialogHeader>
-              <DialogTitle>Exchange rates</DialogTitle>
+              <DialogTitle>{t("Exchange rates")}</DialogTitle>
               <DialogDescription>
-                How much 1 USD is worth in each currency. Sale totals are
-                converted with these rates. Online rates don't include Birr, so
-                enter it yourself.
+                {t(
+                  "How much 1 USD is worth in each currency. Sale totals are converted with these rates. Online rates don't include Birr, so enter it yourself."
+                )}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3 py-2">
               {(Object.keys(formRates) as CurrencyCode[]).map((code) => (
                 <div key={code} className="grid gap-1.5">
-                  <Label htmlFor={`rate-${code}`}>{CURRENCY_LABELS[code]}</Label>
+                  <Label htmlFor={`rate-${code}`}>
+                    {CURRENCY_LABELS[code]}
+                  </Label>
                   <Input
                     id={`rate-${code}`}
                     type="number"
@@ -156,20 +166,22 @@ export function CurrencySelector({ value, onChange }: Props) {
                   })
                 }}
                 disabled={syncRates.isPending}
-                title="Fetch latest rates from Frankfurter API"
+                title={t("Fetch latest rates from Frankfurter API")}
               >
-                <RefreshCw className={`mr-1 h-3.5 w-3.5 ${syncRates.isPending ? "animate-spin" : ""}`} />
-                {syncRates.isPending ? "Syncing…" : "Get online rates"}
+                <RefreshCw
+                  className={`mr-1 h-3.5 w-3.5 ${syncRates.isPending ? "animate-spin" : ""}`}
+                />
+                {syncRates.isPending ? t("Syncing…") : t("Get online rates")}
               </Button>
               <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
                 <Button
                   variant="outline"
                   onClick={() => setSettingsOpen(false)}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button onClick={handleSave} disabled={updateRates.isPending}>
-                  {updateRates.isPending ? "Saving…" : "Save rates"}
+                  {updateRates.isPending ? t("Saving…") : t("Save rates")}
                 </Button>
               </div>
             </div>

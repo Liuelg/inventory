@@ -3,13 +3,14 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/noto-sans-ethiopic";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
-    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+    --font-sans: 'Inter Variable', 'Noto Sans Ethiopic Variable', sans-serif;
+    --font-mono: 'Geist Mono Variable', 'Noto Sans Ethiopic Variable', ui-monospace, monospace;
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-positive: var(--positive);
@@ -183,6 +184,21 @@
   );
   height: 2px;
   border-radius: 1px;
+}
+
+/* A hang tag in the neutrals of the theme: one step above the page */
+@utility hang-tag {
+  background: linear-gradient(170deg, #ffffff, #f7f5f2);
+  box-shadow:
+    inset 0 0 0 1px rgba(28, 26, 23, 0.1),
+    0 1px 2px rgba(28, 26, 23, 0.06);
+
+  &:is(.dark *) {
+    background: linear-gradient(170deg, #292826, #201f1d);
+    box-shadow:
+      inset 0 1px 0 rgba(237, 235, 230, 0.06),
+      inset 0 0 0 1px rgba(237, 235, 230, 0.06);
+  }
 }
 
 /* The rows scroll inside the table, so its sticky header stays in view */

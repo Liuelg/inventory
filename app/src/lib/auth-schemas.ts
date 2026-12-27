@@ -1,4 +1,5 @@
 import * as yup from "yup"
+import { t } from "@/lib/i18n"
 
 function isEmailOrPhone(value: string | undefined): boolean {
   if (!value) return false
@@ -8,7 +9,7 @@ function isEmailOrPhone(value: string | undefined): boolean {
 }
 
 export const companySchema = yup.object({
-  code: yup.string().trim().required("Company code is required"),
+  code: yup.string().trim().required(t("Company code is required")),
 })
 
 export type CompanyFormValues = yup.InferType<typeof companySchema>
@@ -16,30 +17,34 @@ export type CompanyFormValues = yup.InferType<typeof companySchema>
 export const loginSchema = yup.object({
   identifier: yup
     .string()
-    .required("Email or phone is required")
-    .test("is-email-or-phone", "Enter a valid email or phone number", isEmailOrPhone),
-  password: yup.string().required("Password is required"),
+    .required(t("Email or phone is required"))
+    .test(
+      "is-email-or-phone",
+      t("Enter a valid email or phone number"),
+      isEmailOrPhone
+    ),
+  password: yup.string().required(t("Password is required")),
 })
 
 export type LoginFormValues = yup.InferType<typeof loginSchema>
 
 export const signupSchema = yup.object({
-  name: yup.string().required("Name is required"),
+  name: yup.string().required(t("Name is required")),
   email: yup
     .string()
     .default("")
-    .test("email-or-empty", "Enter a valid email address", (value) => {
+    .test("email-or-empty", t("Enter a valid email address"), (value) => {
       if (!value) return true
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
     }),
   password: yup
     .string()
-    .min(8, "Password must be at least 8 characters")
-    .required("Password is required"),
+    .min(8, t("Password must be at least 8 characters"))
+    .required(t("Password is required")),
   confirmPassword: yup
     .string()
     .required("Please confirm your password")
-    .oneOf([yup.ref("password")], "Passwords must match"),
+    .oneOf([yup.ref("password")], t("Passwords must match")),
   role: yup
     .string()
     .oneOf(["admin", "sales", "stock"], "Select a valid role")
@@ -49,7 +54,7 @@ export const signupSchema = yup.object({
     .default("")
     .when("role", {
       is: "sales",
-      then: (schema) => schema.required("Store is required for sales users"),
+      then: (schema) => schema.required(t("Store is required for sales users")),
       otherwise: (schema) => schema.optional(),
     }),
 })

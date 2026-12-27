@@ -14,6 +14,7 @@ import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useSubCategories, useDeleteSubCategory } from "../hooks"
 import type { SubCategory } from "../types"
 import { Pencil, Trash2 } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 interface SubCategoryTableProps {
   onEdit: (subCategory: SubCategory) => void
@@ -25,11 +26,10 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const columns: ColumnDef<SubCategory>[] = [
-   
-    { header: "Name", cell: (sc) => sc.name },
-    { header: "Category", cell: (sc) => sc.category?.name ?? "—" },
+    { header: t("Name"), cell: (sc) => sc.name },
+    { header: t("Category"), cell: (sc) => sc.category?.name ?? "—" },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[120px] text-right",
       cell: (sc) => (
         <div className="flex justify-end gap-2">
@@ -56,16 +56,16 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
         columns={columns}
         keyExtractor={(sc) => sc._id}
         loading={isLoading}
-        emptyMessage="No subcategories yet"
+        emptyMessage={t("No subcategories yet")}
         mobileRow={(sc) => ({
           name: sc.name,
           title: sc.name,
           detail: sc.category?.name,
           onPress: () => onEdit(sc),
           actions: [
-            { label: "Edit", icon: Pencil, onSelect: () => onEdit(sc) },
+            { label: t("Edit"), icon: Pencil, onSelect: () => onEdit(sc) },
             {
-              label: "Delete",
+              label: t("Delete"),
               icon: Trash2,
               destructive: true,
               onSelect: () => setDeleteId(sc._id),
@@ -77,14 +77,14 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this subcategory?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this subcategory?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this subcategory.
+              {t("This will permanently delete this subcategory.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -93,7 +93,7 @@ export function SubCategoryTable({ onEdit }: SubCategoryTableProps) {
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

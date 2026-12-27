@@ -17,13 +17,14 @@ import {
   useTaxSettings,
 } from "../hooks"
 import type { TaxSettings, TaxSettingsPayload } from "../types"
+import { t } from "@/lib/i18n"
 
 const TEXT_FIELDS = [
-  { key: "legalName", label: "Registered business name" },
-  { key: "tin", label: "TIN (10 digits)" },
-  { key: "vatNumber", label: "VAT registration number" },
-  { key: "address", label: "Address" },
-  { key: "phone", label: "Phone" },
+  { key: "legalName", label: t("Registered business name") },
+  { key: "tin", label: t("TIN (10 digits)") },
+  { key: "vatNumber", label: t("VAT registration number") },
+  { key: "address", label: t("Address") },
+  { key: "phone", label: t("Phone") },
 ] as const
 
 function Fields({
@@ -68,7 +69,7 @@ function Fields({
         </div>
       ))}
       <div className="grid gap-2">
-        <Label htmlFor="tax-rate">VAT rate (%)</Label>
+        <Label htmlFor="tax-rate">{t("VAT rate (%)")}</Label>
         <Input
           id="tax-rate"
           type="number"
@@ -90,12 +91,14 @@ function Fields({
             setForm({ ...form, pricesIncludeVat: e.target.checked })
           }
         />
-        Sale prices already include VAT
+        {t("Sale prices already include VAT")}
       </label>
 
       <fieldset className="grid gap-2 border-t pt-4">
-        <legend className="sr-only">Stores</legend>
-        <p className="text-sm font-medium">Register sales from these stores</p>
+        <legend className="sr-only">{t("Stores")}</legend>
+        <p className="text-sm font-medium">
+          {t("Register sales from these stores")}
+        </p>
         {stores?.map((store) => (
           <label key={store._id} className="flex items-center gap-2 text-sm">
             <input
@@ -114,18 +117,20 @@ function Fields({
             />
             {store.name}
             {store.pedsEnabled ? (
-              <span className="text-muted-foreground">uses PEDS</span>
+              <span className="text-muted-foreground">{t("uses PEDS")}</span>
             ) : null}
           </label>
         ))}
       </fieldset>
 
       <div className="grid gap-2 border-t pt-4 text-sm">
-        <p className="font-medium">Product tax</p>
+        <p className="font-medium">{t("Product tax")}</p>
         <p className="text-muted-foreground">
-          {settings.products.taxable} products charge VAT,{" "}
-          {settings.products.nonTaxable} do not. Change single products in
-          Products.
+          {t(
+            "{0} products charge VAT, {1} do not. Change single products in Products.",
+            settings.products.taxable,
+            settings.products.nonTaxable
+          )}
         </p>
         {settings.products.nonTaxable > 0 ? (
           <Button
@@ -136,7 +141,7 @@ function Fields({
             disabled={setTaxable.isPending}
             onClick={() => setTaxable.mutate(true)}
           >
-            Charge VAT on all products
+            {t("Charge VAT on all products")}
           </Button>
         ) : null}
       </div>
@@ -148,10 +153,10 @@ function Fields({
       ) : null}
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          Save
+          {t("Save")}
         </Button>
       </FormActions>
     </form>
@@ -170,16 +175,16 @@ export function TaxSettingsForm({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-auto">
         <DialogHeader>
-          <DialogTitle>Tax settings</DialogTitle>
+          <DialogTitle>{t("Tax settings")}</DialogTitle>
           <DialogDescription>
-            These details are printed on every tax invoice.
+            {t("These details are printed on every tax invoice.")}
           </DialogDescription>
         </DialogHeader>
         {settings ? (
           <Fields settings={settings} onDone={onClose} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            {error?.message ?? "Loading…"}
+            {error?.message ?? t("Loading…")}
           </p>
         )}
       </DialogContent>

@@ -14,6 +14,7 @@ import { renderReceipt } from "../receipt"
 import type { EInvoice } from "../types"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { t } from "@/lib/i18n"
 
 function Receipt({ invoice }: { invoice: EInvoice }) {
   const [receipt, setReceipt] = useState<{ blob: Blob; url: string } | null>(
@@ -61,7 +62,7 @@ function Receipt({ invoice }: { invoice: EInvoice }) {
           )
         }}
       >
-        {isNative ? "Share receipt" : "Download receipt"}
+        {isNative ? t("Share receipt") : t("Download receipt")}
       </Button>
     </>
   )
@@ -75,7 +76,7 @@ function CancelForm({ invoice }: { invoice: EInvoice }) {
   if (!open) {
     return (
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Cancel this invoice
+        {t("Cancel this invoice")}
       </Button>
     )
   }
@@ -87,7 +88,7 @@ function CancelForm({ invoice }: { invoice: EInvoice }) {
         cancel.mutate({ id: invoice._id, reason })
       }}
     >
-      <Label htmlFor="cancel-reason">Reason for cancelling</Label>
+      <Label htmlFor="cancel-reason">{t("Reason for cancelling")}</Label>
       <Input
         id="cancel-reason"
         value={reason}
@@ -100,7 +101,7 @@ function CancelForm({ invoice }: { invoice: EInvoice }) {
         </p>
       ) : null}
       <Button type="submit" variant="destructive" disabled={cancel.isPending}>
-        Request cancellation
+        {t("Request cancellation")}
       </Button>
     </form>
   )
@@ -110,17 +111,22 @@ function describe(invoice: EInvoice) {
   switch (invoice.status) {
     case "pending":
     case "submitting":
-      return `The sale is saved. The receipt appears here once the invoice is registered. Deadline: ${new Date(invoice.dueAt).toLocaleString()}.`
+      return t(
+        "The sale is saved. The receipt appears here once the invoice is registered. Deadline: {0}.",
+        new Date(invoice.dueAt).toLocaleString()
+      )
     case "rejected":
-      return "The invoice could not be registered. Fix the problem below, then try again."
+      return t(
+        "The invoice could not be registered. Fix the problem below, then try again."
+      )
     case "cancel_requested":
-      return "Cancellation requested. Waiting for approval."
+      return t("Cancellation requested. Waiting for approval.")
     case "cancelled":
-      return "This invoice was cancelled."
+      return t("This invoice was cancelled.")
     case "registered":
       return invoice.isTest
-        ? "Test registration. Do not give this receipt to a customer."
-        : "Registered. The receipt is ready."
+        ? t("Test registration. Do not give this receipt to a customer.")
+        : t("Registered. The receipt is ready.")
   }
 }
 
@@ -141,13 +147,15 @@ export function ReceiptDialog({
       <DialogContent className="max-h-[90svh] overflow-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {invoice ? `Tax invoice ${invoice.invoiceNumber}` : "Tax invoice"}
+            {invoice
+              ? t("Tax invoice {0}", invoice.invoiceNumber)
+              : t("Tax invoice")}
           </DialogTitle>
           <DialogDescription>
             {invoice
               ? describe(invoice)
               : isLoading
-                ? "Loading…"
+                ? t("Loading…")
                 : (error?.message ?? "")}
           </DialogDescription>
         </DialogHeader>
@@ -171,7 +179,7 @@ export function ReceiptDialog({
                 disabled={retry.isPending}
                 onClick={() => retry.mutate(invoice._id)}
               >
-                {retry.isPending ? "Sending…" : "Try again now"}
+                {retry.isPending ? t("Sending…") : t("Try again now")}
               </Button>
             ) : null}
           </div>

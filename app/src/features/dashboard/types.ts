@@ -1,5 +1,8 @@
 import type { CurrencyCode } from "@/features/currency/types"
 
+/** A store with this many items or fewer needs restocking */
+export const LOW_STOCK_LIMIT = 10
+
 export type DashboardStore = {
   _id: string
   name: string

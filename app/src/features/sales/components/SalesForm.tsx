@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select"
 import type { Sale, SalePayload } from "../types"
 import type { Product } from "@/features/products/types"
+import { t } from "@/lib/i18n"
 
 interface SalesFormProps {
   open: boolean
@@ -58,10 +59,10 @@ type SaleFormState = {
 }
 
 const PAID_CURRENCIES = [
-  { field: "birr", label: "Birr" },
+  { field: "birr", label: t("Birr") },
   { field: "usd", label: "USD" },
   { field: "eur", label: "EUR" },
-  { field: "visa", label: "USD Visa" },
+  { field: "visa", label: t("USD Visa") },
   { field: "gbp", label: "GBP" },
 ] as const
 
@@ -80,15 +81,18 @@ function QuantityStepper({
   return (
     <div className="grid gap-2">
       <span className="text-[13px] font-medium">
-        Quantity
+        {t("Quantity")}
         {max != null ? (
-          <span className="font-normal text-muted-foreground"> of {max}</span>
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            {t("of {0}", max)}
+          </span>
         ) : null}
       </span>
       <div className="flex w-fit items-center overflow-hidden rounded-lg border border-input dark:bg-input/30">
         <button
           type="button"
-          aria-label="One fewer"
+          aria-label={t("One fewer")}
           disabled={count <= 1}
           onClick={() => onChange(String(count - 1))}
           className={stepClass}
@@ -100,14 +104,14 @@ function QuantityStepper({
           min="1"
           max={max}
           inputMode="numeric"
-          aria-label="Quantity"
+          aria-label={t("Quantity")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="h-11 w-12 bg-transparent text-center font-mono text-base tabular-nums outline-none focus-visible:bg-muted"
         />
         <button
           type="button"
-          aria-label="One more"
+          aria-label={t("One more")}
           disabled={max != null && count >= max}
           onClick={() => onChange(String(count + 1))}
           className={stepClass}
@@ -144,7 +148,9 @@ function getItemId(item_id: string | Product): string {
   return typeof item_id === "object" && item_id !== null ? item_id._id : item_id
 }
 
-function migrateOldPrice(item: Sale["items"][number]): Omit<SaleItemForm, "item_id" | "quantity" | "image" | "imageFile"> {
+function migrateOldPrice(
+  item: Sale["items"][number]
+): Omit<SaleItemForm, "item_id" | "quantity" | "image" | "imageFile"> {
   const storePrice = item.price ? String(item.price) : ""
   // New format: item already has eur/usd/birr/visa/gbp
   if (
@@ -167,12 +173,33 @@ function migrateOldPrice(item: Sale["items"][number]): Omit<SaleItemForm, "item_
   const price = (item as unknown as { price?: number }).price ?? 0
   const currency = (item as unknown as { currency?: string }).currency || "USD"
   if (currency === "ETB") {
-    return { storePrice, eur: "", usd: "", birr: String(price), visa: "", gbp: "" }
+    return {
+      storePrice,
+      eur: "",
+      usd: "",
+      birr: String(price),
+      visa: "",
+      gbp: "",
+    }
   }
   if (currency === "EUR") {
-    return { storePrice, eur: String(price), usd: "", birr: "", visa: "", gbp: "" }
+    return {
+      storePrice,
+      eur: String(price),
+      usd: "",
+      birr: "",
+      visa: "",
+      gbp: "",
+    }
   }
-  return { storePrice, eur: "", usd: String(price), birr: "", visa: "", gbp: "" }
+  return {
+    storePrice,
+    eur: "",
+    usd: String(price),
+    birr: "",
+    visa: "",
+    gbp: "",
+  }
 }
 
 function formatDateInputValue(isoDate: string): string {
@@ -243,14 +270,16 @@ function toPayload(
     const [year, month, day] = form.date.split("-").map(Number)
     const original = editing.date_time ? new Date(editing.date_time) : null
     const now = new Date()
-    payload.date_time = new Date(Date.UTC(
-      year,
-      month - 1,
-      day,
-      original ? original.getUTCHours() : now.getUTCHours(),
-      original ? original.getUTCMinutes() : now.getUTCMinutes(),
-      original ? original.getUTCSeconds() : now.getUTCSeconds()
-    )).toISOString()
+    payload.date_time = new Date(
+      Date.UTC(
+        year,
+        month - 1,
+        day,
+        original ? original.getUTCHours() : now.getUTCHours(),
+        original ? original.getUTCMinutes() : now.getUTCMinutes(),
+        original ? original.getUTCSeconds() : now.getUTCSeconds()
+      )
+    ).toISOString()
   }
 
   return payload
@@ -300,8 +329,8 @@ function VariantSearchSelect({
   const selectedLabel = selectedVariant
     ? `${selectedVariant.name} (${selectedVariant.price}${selectedVariant.currency ? " " + selectedVariant.currency : ""})`
     : value
-      ? "Select product"
-      : "Select product"
+      ? t("Select product")
+      : t("Select product")
   const selectedImage = selectedVariant?.image
 
   return (
@@ -321,10 +350,10 @@ function VariantSearchSelect({
               <img
                 src={getProductImageUrl(selectedImage)}
                 alt=""
-                className="h-5 w-5 rounded object-cover shrink-0"
+                className="h-5 w-5 shrink-0 rounded object-cover"
               />
             ) : (
-              <div className="h-5 w-5 rounded bg-muted shrink-0" />
+              <div className="h-5 w-5 shrink-0 rounded bg-muted" />
             )}
             <span className="truncate">{selectedLabel}</span>
           </div>
@@ -336,20 +365,20 @@ function VariantSearchSelect({
       {open && (
         <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
           <div className="flex items-center gap-2 border-b px-2 py-1.5">
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search products"
+              placeholder={t("Search products")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0 px-0"
+              className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
               autoFocus
             />
           </div>
           <div className="max-h-60 overflow-auto py-1">
             {filtered.length === 0 ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">
-                No products found.
+                {t("No products found.")}
               </p>
             ) : (
               filtered.map((v) => {
@@ -371,20 +400,19 @@ function VariantSearchSelect({
                       <img
                         src={getProductImageUrl(v.image)}
                         alt=""
-                        className="h-6 w-6 rounded object-cover shrink-0"
+                        className="h-6 w-6 shrink-0 rounded object-cover"
                       />
                     ) : (
-                      <div className="h-6 w-6 rounded bg-muted shrink-0" />
+                      <div className="h-6 w-6 shrink-0 rounded bg-muted" />
                     )}
                     <span className="flex-1 truncate text-left">
-                      {v.name} ({v.price}{v.currency ? " " + v.currency : ""})
+                      {v.name} ({v.price}
+                      {v.currency ? " " + v.currency : ""})
                     </span>
-                    <span className="text-muted-foreground text-xs shrink-0">
-                      ({v.quantity} in stock)
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {t("({0} in stock)", v.quantity)}
                     </span>
-                    {isSelected ? (
-                      <Check className="h-4 w-4 shrink-0" />
-                    ) : null}
+                    {isSelected ? <Check className="h-4 w-4 shrink-0" /> : null}
                   </button>
                 )
               })
@@ -423,7 +451,7 @@ export function SalesForm({
   const editingStoreId = editing
     ? typeof editing.store === "string"
       ? editing.store
-      : editing.store?._id ?? ""
+      : (editing.store?._id ?? "")
     : ""
 
   const activeStoreId = editing
@@ -470,7 +498,7 @@ export function SalesForm({
       const productId =
         typeof item.item_id === "string"
           ? item.item_id
-          : item.item_id?._id ?? ""
+          : (item.item_id?._id ?? "")
       if (!productId || item.quantity <= 0) continue
       const product = products.find((p) => p._id === productId)
       if (!product) continue
@@ -524,7 +552,8 @@ export function SalesForm({
     return map
   }, [storeVariants])
 
-  const activeStoreName = activeStore?.name ?? activeStoreId ?? "Not assigned"
+  const activeStoreName =
+    activeStore?.name ?? activeStoreId ?? t("Not assigned")
 
   function setField<Key extends keyof SaleFormState>(
     key: Key,
@@ -619,8 +648,8 @@ export function SalesForm({
     if (!editing && !activeStoreId) {
       setError(
         isAdmin
-          ? "Please select a store."
-          : "Your account is not assigned to a store. Contact an admin."
+          ? t("Please select a store.")
+          : t("Your account is not assigned to a store. Contact an admin.")
       )
       return
     }
@@ -628,7 +657,7 @@ export function SalesForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError(t("Please add at least one valid item."))
       return
     }
 
@@ -644,7 +673,10 @@ export function SalesForm({
         const productName =
           products?.find((p) => p._id === item.item_id)?.name || item.item_id
         setError(
-          `${productName}: at least one of the five price fields (EUR, USD, BIRR, VISA, GBP) must be filled.`
+          t(
+            "{0}: at least one of the five price fields (EUR, USD, BIRR, VISA, GBP) must be filled.",
+            productName
+          )
         )
         return
       }
@@ -660,7 +692,12 @@ export function SalesForm({
         if (requested > available) {
           const productName = variant?.name || item.item_id
           setError(
-            `${productName}: requested ${requested} but only ${available} available in store.`
+            t(
+              "{0}: requested {1} but only {2} available in store.",
+              productName,
+              requested,
+              available
+            )
           )
           return
         }
@@ -669,16 +706,20 @@ export function SalesForm({
 
     const customerTin = form.customerTin.trim()
     if (registersTax && customerTin && !/^\d{10}$/.test(customerTin)) {
-      setError("The customer's TIN must be 10 digits.")
+      setError(t("The customer's TIN must be 10 digits."))
       return
     }
 
     if (!session?.id) {
-      setError("You must be logged in.")
+      setError(t("You must be logged in."))
       return
     }
 
-    const payload = toPayload(form, editing, isAdmin ? selectedStoreId : undefined)
+    const payload = toPayload(
+      form,
+      editing,
+      isAdmin ? selectedStoreId : undefined
+    )
     if (registersTax) {
       payload.customerName = form.customerName.trim()
       payload.customerTin = customerTin
@@ -712,30 +753,33 @@ export function SalesForm({
 
   const isPending = create.isPending || update.isPending
   const paid = PAID_CURRENCIES.flatMap(({ field, label }) => {
-    const total = form.items.reduce((sum, i) => sum + (Number(i[field]) || 0), 0)
+    const total = form.items.reduce(
+      (sum, i) => sum + (Number(i[field]) || 0),
+      0
+    )
     return total > 0 ? `${formatAmount(total)} ${label}` : []
   })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[900px]">
+      <DialogContent className="max-h-[90vh] w-full overflow-auto sm:max-w-[900px]">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit sale" : "New sale"}</DialogTitle>
+          <DialogTitle>{editing ? t("Edit sale") : t("New sale")}</DialogTitle>
           <DialogDescription>
             {editing
-              ? "Change what was recorded"
-              : "The invoice number is added when you save"}
+              ? t("Change what was recorded")
+              : t("The invoice number is added when you save")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
           <div className="grid gap-2">
-            <Label>Store</Label>
+            <Label>{t("Store")}</Label>
             {editing ? (
               <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
                 {activeStoreName}
@@ -746,7 +790,7 @@ export function SalesForm({
                 onValueChange={setSelectedStoreId}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a store" />
+                  <SelectValue placeholder={t("Select a store")} />
                 </SelectTrigger>
                 <SelectContent>
                   {allStores?.map((s) => (
@@ -765,7 +809,7 @@ export function SalesForm({
 
           {editing && (
             <div className="grid gap-2">
-              <Label htmlFor="sale-date">Sale date</Label>
+              <Label htmlFor="sale-date">{t("Sale date")}</Label>
               <Input
                 id="sale-date"
                 type="date"
@@ -776,10 +820,10 @@ export function SalesForm({
           )}
 
           <div className="grid gap-2">
-            <Label htmlFor="sale-remarks">Remarks</Label>
+            <Label htmlFor="sale-remarks">{t("Remarks")}</Label>
             <Input
               id="sale-remarks"
-              placeholder="Optional"
+              placeholder={t("Optional")}
               value={form.remarks}
               onChange={(e) => setField("remarks", e.target.value)}
             />
@@ -788,7 +832,9 @@ export function SalesForm({
           {registersTax ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="customer-name">Customer name (optional)</Label>
+                <Label htmlFor="customer-name">
+                  {t("Customer name (optional)")}
+                </Label>
                 <Input
                   id="customer-name"
                   value={form.customerName}
@@ -796,7 +842,9 @@ export function SalesForm({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="customer-tin">Customer TIN (optional)</Label>
+                <Label htmlFor="customer-tin">
+                  {t("Customer TIN (optional)")}
+                </Label>
                 <Input
                   id="customer-tin"
                   inputMode="numeric"
@@ -807,7 +855,7 @@ export function SalesForm({
             </div>
           ) : null}
 
-          <Label>Items</Label>
+          <Label>{t("Items")}</Label>
 
           {form.items.map((item, index) => {
             const preview =
@@ -815,7 +863,7 @@ export function SalesForm({
               (item.image ? getProductImageUrl(item.image) : undefined)
 
             const photoTrigger = preview ? (
-              <div className="relative h-9 w-9 shrink-0 rounded-md border overflow-hidden">
+              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border">
                 <img
                   src={preview}
                   alt=""
@@ -824,13 +872,13 @@ export function SalesForm({
                 <button
                   type="button"
                   onClick={() => clearImage(index)}
-                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
+                  className="text-destructive-foreground absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive"
                 >
                   <X className="h-2.5 w-2.5" />
                 </button>
               </div>
             ) : (
-              <label className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-muted-foreground/40 hover:border-muted-foreground hover:bg-accent transition-colors">
+              <label className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-muted-foreground/40 transition-colors hover:border-muted-foreground hover:bg-accent">
                 <ImagePlus className="h-4 w-4 text-muted-foreground/60" />
                 <input
                   type="file"
@@ -840,7 +888,7 @@ export function SalesForm({
                   onChange={(e) => {
                     const file = e.target.files?.[0] || null
                     if (file && file.size > 2 * 1024 * 1024) {
-                      setError("Each image must be smaller than 2MB")
+                      setError(t("Each image must be smaller than 2MB"))
                       return
                     }
                     handleImageChange(index, file)
@@ -852,17 +900,22 @@ export function SalesForm({
             const qtyInput = (
               <div className="grid gap-0.5">
                 <Label className="text-[10px] leading-none">
-                  Qty
+                  {t("Qty")}
                   {item.item_id && item.storePrice && (
-                    <span className="text-muted-foreground ml-0.5">
-                      /{variantByKey.get(`${item.item_id}|${item.storePrice}`)?.quantity ?? 0}
+                    <span className="ml-0.5 text-muted-foreground">
+                      /
+                      {variantByKey.get(`${item.item_id}|${item.storePrice}`)
+                        ?.quantity ?? 0}
                     </span>
                   )}
                 </Label>
                 <Input
                   type="number"
                   min="1"
-                  max={variantByKey.get(`${item.item_id}|${item.storePrice}`)?.quantity ?? undefined}
+                  max={
+                    variantByKey.get(`${item.item_id}|${item.storePrice}`)
+                      ?.quantity ?? undefined
+                  }
                   value={item.quantity}
                   onChange={(e) =>
                     setItemField(index, "quantity", e.target.value)
@@ -880,12 +933,10 @@ export function SalesForm({
                   min="0"
                   step="0.01"
                   inputMode="decimal"
-                  aria-label="Paid in EUR"
+                  aria-label={t("Paid in EUR")}
                   placeholder="0"
                   value={item.eur}
-                  onChange={(e) =>
-                    setItemField(index, "eur", e.target.value)
-                  }
+                  onChange={(e) => setItemField(index, "eur", e.target.value)}
                   className="h-8 px-1.5 text-xs"
                 />
               </div>
@@ -899,12 +950,10 @@ export function SalesForm({
                   min="0"
                   step="0.01"
                   inputMode="decimal"
-                  aria-label="Paid in USD"
+                  aria-label={t("Paid in USD")}
                   placeholder="0"
                   value={item.usd}
-                  onChange={(e) =>
-                    setItemField(index, "usd", e.target.value)
-                  }
+                  onChange={(e) => setItemField(index, "usd", e.target.value)}
                   className="h-8 px-1.5 text-xs"
                 />
               </div>
@@ -912,18 +961,16 @@ export function SalesForm({
 
             const birrInput = (
               <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">Birr</Label>
+                <Label className="text-[10px] leading-none">{t("Birr")}</Label>
                 <Input
                   type="number"
                   min="0"
                   step="0.01"
                   inputMode="decimal"
-                  aria-label="Paid in Birr"
+                  aria-label={t("Paid in Birr")}
                   placeholder="0"
                   value={item.birr}
-                  onChange={(e) =>
-                    setItemField(index, "birr", e.target.value)
-                  }
+                  onChange={(e) => setItemField(index, "birr", e.target.value)}
                   className="h-8 px-1.5 text-xs"
                 />
               </div>
@@ -931,18 +978,18 @@ export function SalesForm({
 
             const visaInput = (
               <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">USD Visa</Label>
+                <Label className="text-[10px] leading-none">
+                  {t("USD Visa")}
+                </Label>
                 <Input
                   type="number"
                   min="0"
                   step="0.01"
                   inputMode="decimal"
-                  aria-label="Paid in USD by Visa"
+                  aria-label={t("Paid in USD by Visa")}
                   placeholder="0"
                   value={item.visa}
-                  onChange={(e) =>
-                    setItemField(index, "visa", e.target.value)
-                  }
+                  onChange={(e) => setItemField(index, "visa", e.target.value)}
                   className="h-8 px-1.5 text-xs"
                 />
               </div>
@@ -956,12 +1003,10 @@ export function SalesForm({
                   min="0"
                   step="0.01"
                   inputMode="decimal"
-                  aria-label="Paid in GBP"
+                  aria-label={t("Paid in GBP")}
                   placeholder="0"
                   value={item.gbp}
-                  onChange={(e) =>
-                    setItemField(index, "gbp", e.target.value)
-                  }
+                  onChange={(e) => setItemField(index, "gbp", e.target.value)}
                   className="h-8 px-1.5 text-xs"
                 />
               </div>
@@ -973,7 +1018,7 @@ export function SalesForm({
                 <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-3 sm:hidden">
                   <div className="flex items-end gap-2">
                     <div className="grid min-w-0 flex-1 gap-2">
-                      <Label className="text-[13px]">Product</Label>
+                      <Label className="text-[13px]">{t("Product")}</Label>
                       <VariantSearchSelect
                         variants={storeVariants}
                         value={`${item.item_id}|${item.storePrice}`}
@@ -985,7 +1030,7 @@ export function SalesForm({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Remove item ${index + 1}`}
+                        aria-label={t("Remove item {0}", index + 1)}
                         onClick={() => removeItem(index)}
                         className="text-destructive"
                       >
@@ -1003,7 +1048,9 @@ export function SalesForm({
                       onChange={(v) => setItemField(index, "quantity", v)}
                     />
                     <div className="grid justify-items-end gap-2">
-                      <span className="text-[13px] font-medium">Photo</span>
+                      <span className="text-[13px] font-medium">
+                        {t("Photo")}
+                      </span>
                       <div className="flex size-11 items-center justify-center *:size-11">
                         {photoTrigger}
                       </div>
@@ -1011,7 +1058,7 @@ export function SalesForm({
                   </div>
                   <fieldset className="grid grid-cols-3 gap-x-2 gap-y-3 [&_label]:text-xs [&_label]:font-normal [&_label]:text-muted-foreground">
                     <legend className="mb-2 text-[13px] font-medium">
-                      Paid
+                      {t("Paid")}
                     </legend>
                     {birrInput}
                     {usdInput}
@@ -1022,12 +1069,14 @@ export function SalesForm({
                 </div>
 
                 {/* Desktop layout */}
-                <div className="hidden sm:grid sm:grid-cols-[40px_1fr_52px_56px_56px_56px_56px_56px_28px] sm:gap-2 sm:items-center">
+                <div className="hidden sm:grid sm:grid-cols-[40px_1fr_52px_56px_56px_56px_56px_56px_28px] sm:items-center sm:gap-2">
                   <div className="flex items-center justify-center">
                     {photoTrigger}
                   </div>
-                  <div className="grid gap-0.5 min-w-0">
-                    <Label className="text-[10px] leading-none">Product</Label>
+                  <div className="grid min-w-0 gap-0.5">
+                    <Label className="text-[10px] leading-none">
+                      {t("Product")}
+                    </Label>
                     <VariantSearchSelect
                       variants={storeVariants}
                       value={`${item.item_id}|${item.storePrice}`}
@@ -1063,14 +1112,14 @@ export function SalesForm({
             disabled={storeVariants.length === 0}
           >
             <Plus />
-            Add item
+            {t("Add item")}
           </Button>
 
           {storeVariants.length === 0 && !editing && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               {activeStoreId
-                ? "This store has no products in stock"
-                : "Choose a store to see its products"}
+                ? t("This store has no products in stock")
+                : t("Choose a store to see its products")}
             </p>
           )}
 
@@ -1078,7 +1127,7 @@ export function SalesForm({
             summary={
               paid.length > 0 ? (
                 <p className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">Paid</span>
+                  <span className="text-muted-foreground">{t("Paid")}</span>
                   <span className="text-right font-mono font-medium tabular-nums">
                     {paid.join(" + ")}
                   </span>
@@ -1091,10 +1140,14 @@ export function SalesForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : editing ? "Save changes" : "Save sale"}
+              {isPending
+                ? t("Saving…")
+                : editing
+                  ? t("Save changes")
+                  : t("Save sale")}
             </Button>
           </FormActions>
         </form>

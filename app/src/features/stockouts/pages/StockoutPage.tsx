@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader"
 import { StockoutTable } from "../components/StockoutTable"
 import { StockoutForm } from "../components/StockoutForm"
 import type { Stockout } from "../types"
+import { t } from "@/lib/i18n"
 
 export function StockoutPage() {
   const [formOpen, setFormOpen] = useState(false)
@@ -21,9 +22,11 @@ export function StockoutPage() {
   return (
     <div className="page-fill w-full gap-4">
       <PageHeader
-        title="Stockouts"
-        description="Stock sent to stores and whether each store accepted it"
-        action={{ label: "New stockout", onClick: openAdd }}
+        title={t("Stockouts")}
+        description={t(
+          "Stock sent to stores and whether each store accepted it"
+        )}
+        action={{ label: t("New stockout"), onClick: openAdd }}
       />
       <StockoutTable onEdit={openEdit} />
       {formOpen ? (

@@ -1,6 +1,14 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { KeyRound, LogOutIcon, MenuIcon, Moon, Sun } from "lucide-react"
+import {
+  Check,
+  KeyRound,
+  Languages,
+  LogOutIcon,
+  MenuIcon,
+  Moon,
+  Sun,
+} from "lucide-react"
 
 import { useTheme } from "@/components/theme-provider.tsx"
 import {
@@ -14,6 +22,7 @@ import { useLogout } from "@/hooks/use-logout.ts"
 import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
 import { ChangePasswordDialog } from "@/layout/change-password-dialog.tsx"
 import { cn } from "@/lib/utils"
+import { language, LANGUAGES, setLanguage, t } from "@/lib/i18n"
 
 // Most used first; everything else is behind "More"
 const PRIORITY = [
@@ -56,7 +65,7 @@ export function BottomNav({
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("Main")}
       className="flex shrink-0 border-t border-border bg-sidebar pb-(--safe-bottom) md:hidden"
     >
       {primary.map(({ to, title, icon: Icon, isActive }) => (
@@ -93,7 +102,7 @@ export function BottomNav({
           className={cn("size-5", inMenu && "text-sidebar-primary")}
           strokeWidth={1.5}
         />
-        More
+        {t("More")}
       </button>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -102,7 +111,7 @@ export function BottomNav({
           className="max-h-[88svh] gap-0 overflow-y-auto rounded-t-2xl px-2 pt-2 pb-[calc(var(--safe-bottom)+0.5rem)] md:hidden"
         >
           <div className="px-3 pt-3 pb-4">
-            <SheetTitle>{session?.name ?? "Account"}</SheetTitle>
+            <SheetTitle>{session?.name ?? t("Account")}</SheetTitle>
             <SheetDescription className="mt-0.5">
               {[companyName, context].filter(Boolean).join(" · ")}
             </SheetDescription>
@@ -134,9 +143,16 @@ export function BottomNav({
                 className={menuItemClass}
                 onClick={() => setTheme(isDark ? "light" : "dark")}
               >
-                {isDark ? <Sun strokeWidth={1.5} /> : <Moon strokeWidth={1.5} />}
-                {isDark ? "Light theme" : "Dark theme"}
+                {isDark ? (
+                  <Sun strokeWidth={1.5} />
+                ) : (
+                  <Moon strokeWidth={1.5} />
+                )}
+                {isDark ? t("Light theme") : t("Dark theme")}
               </button>
+            </li>
+            <li className="px-3 pt-3 pb-2">
+              <LanguageChoice />
             </li>
             <li>
               <button
@@ -148,24 +164,64 @@ export function BottomNav({
                 }}
               >
                 <KeyRound strokeWidth={1.5} />
-                Change password
+                {t("Change password")}
               </button>
             </li>
             <li>
               <button type="button" className={menuItemClass} onClick={logout}>
                 <LogOutIcon strokeWidth={1.5} />
-                Log out
+                {t("Log out")}
               </button>
             </li>
           </ul>
         </SheetContent>
       </Sheet>
-      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <ChangePasswordDialog
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+      />
     </nav>
   )
 }
 
 /** The saddle stitch that marks "now" elsewhere marks where you are here */
 function ActiveMark() {
-  return <span aria-hidden className="stitch absolute top-0 w-[26px]" />
+  return <span aria-hidden className="absolute top-0 stitch w-[26px]" />
+}
+
+/** Switching reloads the app, so every text changes at once */
+function LanguageChoice() {
+  return (
+    <div role="group" aria-label={t("Language")}>
+      <p className="flex items-center gap-3 text-[15px] [&_svg]:size-5 [&_svg]:text-muted-foreground">
+        <Languages strokeWidth={1.5} />
+        {t("Language")}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {LANGUAGES.map(({ code, name }) => {
+          const selected = code === language
+          return (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              aria-pressed={selected}
+              onClick={() => setLanguage(code)}
+              className={cn(
+                "flex h-12 items-center justify-between gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                selected
+                  ? "border-brand bg-brand/10"
+                  : "border-transparent bg-muted text-muted-foreground active:bg-muted/60"
+              )}
+            >
+              {name}
+              {selected ? (
+                <Check className="size-[18px] text-brand" strokeWidth={2} />
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }

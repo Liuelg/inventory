@@ -1,3 +1,4 @@
+import { dateLocale, t } from "@/lib/i18n"
 import {
   Bar,
   BarChart,
@@ -45,9 +46,9 @@ function formatCompact(value: number) {
 }
 
 function monthTitle(key: unknown) {
-  if (typeof key !== "string") return "Monthly sales"
+  if (typeof key !== "string") return t("Monthly sales")
   const [year, month] = key.split("-").map(Number)
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {
     month: "long",
     year: "numeric",
   })
@@ -93,7 +94,7 @@ function ChartTooltip({ active, payload }: TooltipProps<ValueType, NameType>) {
       </ul>
       {rows.length > 1 && (
         <p className="mt-2 flex justify-between gap-4 border-t border-border pt-2">
-          <span>Total</span>
+          <span>{t("Total")}</span>
           <span className="font-mono tabular-nums">
             {formatCurrency(total)}
           </span>
@@ -155,8 +156,9 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
   const periodTotal = (values: number[]) =>
     values.slice(-period).reduce((sum, value) => sum + value, 0)
   // Highest-earning series first, so the accent always marks the leader
-  const ranked = [...((mode === "stores" ? data?.stores : data?.products) ?? [])]
-    .sort((a, b) => periodTotal(b.values) - periodTotal(a.values))
+  const ranked = [
+    ...((mode === "stores" ? data?.stores : data?.products) ?? []),
+  ].sort((a, b) => periodTotal(b.values) - periodTotal(a.values))
   const series = mode === "stores" ? ranked : ranked.slice(0, 5)
   const currentKey = months.at(-1)?.key
   const chartData = months.map((month) => {
@@ -174,7 +176,7 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
   if (isLoading) {
     return (
       <Skeleton
-        aria-label="Loading monthly sales"
+        aria-label={t("Loading monthly sales")}
         className="h-[280px] w-full rounded-lg sm:h-[320px]"
       />
     )
@@ -183,7 +185,7 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
   if (!series?.length) {
     return (
       <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
-        No monthly sales yet
+        {t("No monthly sales yet")}
       </div>
     )
   }

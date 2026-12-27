@@ -24,6 +24,7 @@ import { useDeleteStockout, useStockouts } from "../hooks"
 import type { Stockout, StockoutItemPopulated } from "../types"
 import { formatVariantLabel } from "@/features/products/utils"
 import { Pencil, Trash2, Eye } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 function getStoreName(store: Stockout["store"]) {
   if (!store) return "-"
@@ -44,7 +45,7 @@ const STATUS_TONE = {
 function StatusBadge({ status }: { status: Stockout["status"] }) {
   return (
     <StatusLabel tone={STATUS_TONE[status]}>
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+      {t(status.charAt(0).toUpperCase() + status.slice(1))}
     </StatusLabel>
   )
 }
@@ -85,11 +86,11 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
       className: "w-[80px]",
     },
     {
-      header: "Store",
+      header: t("Store"),
       cell: (s) => getStoreName(s.store),
     },
     {
-      header: "Items",
+      header: t("Items"),
       cell: (s) => (
         <Button
           variant="ghost"
@@ -97,31 +98,31 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
           className="h-auto px-2 py-0.5 text-xs font-medium"
           onClick={() => setViewing(s)}
         >
-          {getTotalItems(s)} items
+          {t("{0} items", getTotalItems(s))}
         </Button>
       ),
       className: "w-[80px] text-right",
     },
     {
-      header: "Status",
+      header: t("Status"),
       cell: (s) => <StatusBadge status={s.status} />,
       className: "w-[100px]",
     },
     {
-      header: "Date",
+      header: t("Date"),
       cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString() : "-",
+        s.date ? new Date(s.date).toLocaleDateString("en-US") : "-",
       className: "w-[120px]",
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[120px] text-right",
       cell: (s) => (
         <div className="flex justify-end gap-2">
           <Button
             variant="ghost"
             size="sm"
-            title="View Items"
+            title={t("View Items")}
             onClick={() => setViewing(s)}
           >
             <Eye />
@@ -149,18 +150,18 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
         columns={columns}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No stockouts yet"
+        emptyMessage={t("No stockouts yet")}
         fixedHeader
         mobileRow={(s) => ({
-          name: `stockout to ${getStoreName(s.store)}`,
+          name: t("stockout to {0}", getStoreName(s.store)),
           title: getStoreName(s.store),
           detail: `${formatDay(s.date)} · ${plural(getTotalItems(s), "item")}`,
           note: <StatusBadge status={s.status} />,
           onPress: () => setViewing(s),
           actions: [
-            { label: "Edit", icon: Pencil, onSelect: () => onEdit(s) },
+            { label: t("Edit"), icon: Pencil, onSelect: () => onEdit(s) },
             {
-              label: "Delete",
+              label: t("Delete"),
               icon: Trash2,
               destructive: true,
               onSelect: () => setDeleteId(s._id),
@@ -172,14 +173,14 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this stockout?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this stockout?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this stockout record.
+              {t("This action permanently deletes this stockout record.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -188,7 +189,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -197,9 +198,9 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
         <DialogContent className="max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Stockout</DialogTitle>
+            <DialogTitle>{t("Stockout")}</DialogTitle>
             <DialogDescription>
-              Products sent to this store
+              {t("Products sent to this store")}
             </DialogDescription>
           </DialogHeader>
 
@@ -207,34 +208,32 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-muted-foreground">Store</p>
+                  <p className="text-muted-foreground">{t("Store")}</p>
                   <p className="font-medium">{getStoreName(viewing.store)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Status</p>
+                  <p className="text-muted-foreground">{t("Status")}</p>
                   <StatusBadge status={viewing.status} />
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Date</p>
-                  <p className="font-medium">
-                    {formatDay(viewing.date)}
-                  </p>
+                  <p className="text-muted-foreground">{t("Date")}</p>
+                  <p className="font-medium">{formatDay(viewing.date)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Items</p>
+                  <p className="text-muted-foreground">{t("Items")}</p>
                   <p className="font-medium">{getTotalItems(viewing)}</p>
                 </div>
               </div>
 
               {viewing.note ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Note</p>
+                  <p className="text-muted-foreground">{t("Note")}</p>
                   <p className="font-medium">{viewing.note}</p>
                 </div>
               ) : null}
 
               <div className="flex flex-col">
-                <p className="pb-2 text-sm font-medium">Products</p>
+                <p className="pb-2 text-sm font-medium">{t("Products")}</p>
                 {viewing.items.map((item, idx) => (
                   <ItemRow key={idx} item={item} />
                 ))}

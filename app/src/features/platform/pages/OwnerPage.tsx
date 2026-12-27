@@ -7,6 +7,7 @@ import { clearOwnerToken, getOwnerToken, OwnerSignedOutError } from "../api"
 import { CompanyList } from "../components/CompanyList"
 import { OwnerLogin } from "../components/OwnerLogin"
 import { useCompanies } from "../hooks"
+import { t } from "@/lib/i18n"
 
 export function OwnerPage() {
   const [signedIn, setSignedIn] = useState(() => Boolean(getOwnerToken()))
@@ -38,8 +39,8 @@ function OwnerHome({ onSignOut }: { onSignOut: () => void }) {
     return (
       <AuthLayout>
         <div className="flex flex-col items-center gap-4 text-sm">
-          <p>Your session has ended</p>
-          <Button onClick={onSignOut}>Sign in again</Button>
+          <p>{t("Your session has ended")}</p>
+          <Button onClick={onSignOut}>{t("Sign in again")}</Button>
         </div>
       </AuthLayout>
     )
@@ -50,7 +51,7 @@ function OwnerHome({ onSignOut }: { onSignOut: () => void }) {
       <header className="flex h-12 items-center justify-between border-b border-border px-4 sm:px-6">
         <span className="text-sm font-medium">{APP_NAME}</span>
         <Button variant="ghost" size="sm" onClick={onSignOut}>
-          Log out
+          {t("Log out")}
         </Button>
       </header>
       <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">

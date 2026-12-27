@@ -11,11 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Pencil, Trash2 } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { useDeleteProduct } from "../hooks"
@@ -23,6 +19,7 @@ import { ProductImageCell } from "@/components/ProductImageCell"
 import { formatAmount } from "@/lib/format"
 import { getProductImageUrl, getProductPrices } from "../utils"
 import type { Product } from "../types"
+import { t } from "@/lib/i18n"
 
 /** "85 USD", or "85 USD +1" when there are more prices */
 function getPriceLabel(product: Product) {
@@ -43,7 +40,11 @@ interface ProductTableProps {
   onEdit: (product: Product) => void
 }
 
-export function ProductTable({ products, isLoading, onEdit }: ProductTableProps) {
+export function ProductTable({
+  products,
+  isLoading,
+  onEdit,
+}: ProductTableProps) {
   const { data: session } = useAuthSession()
   const isAdmin = session?.role === "admin"
   const remove = useDeleteProduct()
@@ -52,7 +53,7 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
 
   const columns: ColumnDef<Product>[] = [
     {
-      header: "Image",
+      header: t("Image"),
       className: "w-[72px]",
       cell: (product) => {
         const src = getProductImageUrl(product.image)
@@ -65,7 +66,7 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
             <img
               src={src}
               alt={product.name}
-              className="h-10 w-10 rounded-md object-cover border"
+              className="h-10 w-10 rounded-md border object-cover"
             />
           </button>
         ) : (
@@ -74,27 +75,27 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
       },
     },
     {
-      header: "Name",
+      header: t("Name"),
       cell: (product) => (
         <span className="font-medium">{product.name || "-"}</span>
       ),
     },
     {
-      header: "Category",
+      header: t("Category"),
       cell: (product) =>
         typeof product.category === "string"
           ? product.category || "-"
           : product.category?.name || "-",
     },
     {
-      header: "Sub Category",
+      header: t("Sub Category"),
       cell: (product) =>
         typeof product.subCategory === "string"
           ? product.subCategory || "-"
           : product.subCategory?.name || "-",
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[120px] text-right",
       cell: (product) => (
         <div className="flex justify-end gap-2">
@@ -123,7 +124,7 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
         columns={columns}
         keyExtractor={(product) => product._id}
         loading={isLoading}
-        emptyMessage="No products match"
+        emptyMessage={t("No products match")}
         mobileRow={(product) => ({
           name: product.name,
           media: (
@@ -139,12 +140,12 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
           actions: isAdmin
             ? [
                 {
-                  label: "Edit",
+                  label: t("Edit"),
                   icon: Pencil,
                   onSelect: () => onEdit(product),
                 },
                 {
-                  label: "Delete",
+                  label: t("Delete"),
                   icon: Trash2,
                   destructive: true,
                   onSelect: () => setDeleteId(product._id),
@@ -157,14 +158,14 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this product?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this product?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this product.
+              {t("This action permanently deletes this product.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -173,22 +174,25 @@ export function ProductTable({ products, isLoading, onEdit }: ProductTableProps)
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={!!previewProduct} onOpenChange={() => setPreviewProduct(null)}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
+      <Dialog
+        open={!!previewProduct}
+        onOpenChange={() => setPreviewProduct(null)}
+      >
+        <DialogContent className="max-w-3xl overflow-hidden p-0">
           <DialogTitle className="sr-only">
-            {previewProduct?.name ?? "Product image"}
+            {previewProduct?.name ?? t("Product image")}
           </DialogTitle>
           {previewProduct?.image ? (
             <img
               src={getProductImageUrl(previewProduct.image)}
               alt={previewProduct.name}
-              className="w-full h-auto max-h-[80vh] object-contain"
+              className="h-auto max-h-[80vh] w-full object-contain"
             />
           ) : null}
         </DialogContent>

@@ -21,6 +21,7 @@ import { useCreateStore, useUpdateStore, useTestPedsConnection } from "../hooks"
 import type { Store, StorePayload } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
 import { Loader2, CheckCircle2, XCircle } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 interface StoreFormProps {
   open: boolean
@@ -31,9 +32,9 @@ interface StoreFormProps {
 
 const CURRENCY_OPTIONS: { value: CurrencyCode; label: string }[] = [
   { value: "usd", label: "USD ($)" },
-  { value: "birr", label: "Birr (Br)" },
+  { value: "birr", label: t("Birr (Br)") },
   { value: "eur", label: "EUR (€)" },
-  { value: "visa", label: "Visa ($)" },
+  { value: "visa", label: t("Visa ($)") },
   { value: "gbp", label: "GBP (£)" },
 ]
 
@@ -69,9 +70,9 @@ function getManagerName(store: Store): string {
   if (sp?.name) return sp.name
 
   const manager = store.manager_id
-  if (!manager) return "Not assigned"
+  if (!manager) return t("Not assigned")
   if (typeof manager === "string") return manager
-  return manager.name ?? "Unknown"
+  return manager.name ?? t("Unknown")
 }
 
 function getInitialState(editing?: Store | null): StoreFormState {
@@ -114,7 +115,9 @@ export function StoreForm({
   editing,
   onSuccess,
 }: StoreFormProps) {
-  const [form, setForm] = useState<StoreFormState>(() => getInitialState(editing))
+  const [form, setForm] = useState<StoreFormState>(() =>
+    getInitialState(editing)
+  )
   const create = useCreateStore()
   const update = useUpdateStore()
   const testPeds = useTestPedsConnection()
@@ -162,14 +165,16 @@ export function StoreForm({
         setTestResult({
           type: "success",
           message: data.connected
-            ? `Connected — ${data.message}`
-            : `PEDS responded but connection failed — ${data.message}`,
+            ? t("Connected — {0}", data.message)
+            : t("PEDS responded but connection failed — {0}", data.message),
         })
       },
       onError: (err) => {
         setTestResult({
           type: "error",
-          message: err.message || "Failed to reach PEDS. Check the Base URL and credentials.",
+          message:
+            err.message ||
+            t("Failed to reach PEDS. Check the Base URL and credentials."),
         })
       },
     })
@@ -181,34 +186,36 @@ export function StoreForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit store" : "Add store"}</DialogTitle>
+          <DialogTitle>
+            {editing ? t("Edit store") : t("Add store")}
+          </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the store details."
-              : "Fill in the details for the new store."}
+              ? t("Update the store details.")
+              : t("Fill in the details for the new store.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="store-name">Name</Label>
+            <Label htmlFor="store-name">{t("Name")}</Label>
             <Input
               id="store-name"
-              placeholder="Store name"
+              placeholder={t("Store name")}
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="store-code">Branch code</Label>
+            <Label htmlFor="store-code">{t("Branch code")}</Label>
             <Input
               id="store-code"
-              placeholder="e.g. MB"
+              placeholder={t("e.g. MB")}
               maxLength={4}
               value={form.code}
               onChange={(e) => setField("code", e.target.value)}
@@ -216,17 +223,17 @@ export function StoreForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="store-address">Address</Label>
+            <Label htmlFor="store-address">{t("Address")}</Label>
             <Input
               id="store-address"
-              placeholder="Store address"
+              placeholder={t("Store address")}
               value={form.address}
               onChange={(e) => setField("address", e.target.value)}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="store-currency">Default currency</Label>
+            <Label htmlFor="store-currency">{t("Default currency")}</Label>
             <Select
               value={form.defaultCurrency}
               onValueChange={(v) =>
@@ -234,7 +241,7 @@ export function StoreForm({
               }
             >
               <SelectTrigger id="store-currency">
-                <SelectValue placeholder="Select currency" />
+                <SelectValue placeholder={t("Select currency")} />
               </SelectTrigger>
               <SelectContent>
                 {CURRENCY_OPTIONS.map((opt) => (
@@ -248,7 +255,7 @@ export function StoreForm({
 
           {editing ? (
             <div className="grid gap-2">
-              <Label htmlFor="store-manager-name">Manager</Label>
+              <Label htmlFor="store-manager-name">{t("Manager")}</Label>
               <Input
                 id="store-manager-name"
                 value={getManagerName(editing)}
@@ -258,7 +265,7 @@ export function StoreForm({
             </div>
           ) : null}
 
-          <div className="border-t pt-4 mt-2">
+          <div className="mt-2 border-t pt-4">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input
                 type="checkbox"
@@ -266,14 +273,14 @@ export function StoreForm({
                 onChange={(e) => setField("pedsEnabled", e.target.checked)}
                 className="h-4 w-4"
               />
-              Connect to a PEDS till
+              {t("Connect to a PEDS till")}
             </label>
           </div>
 
           {form.pedsEnabled && (
             <div className="flex flex-col gap-3 rounded-md border p-3">
               <div className="grid gap-2">
-                <Label htmlFor="peds-base-url">PEDS Base URL</Label>
+                <Label htmlFor="peds-base-url">{t("PEDS Base URL")}</Label>
                 <Input
                   id="peds-base-url"
                   placeholder="http://192.168.1.50:2010"
@@ -292,7 +299,7 @@ export function StoreForm({
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="peds-machine-id">Machine ID</Label>
+                  <Label htmlFor="peds-machine-id">{t("Machine ID")}</Label>
                   <Input
                     id="peds-machine-id"
                     placeholder="AAD0001230"
@@ -303,7 +310,7 @@ export function StoreForm({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-2">
-                  <Label htmlFor="peds-username">Username</Label>
+                  <Label htmlFor="peds-username">{t("Username")}</Label>
                   <Input
                     id="peds-username"
                     placeholder="PEDSAPI"
@@ -312,7 +319,7 @@ export function StoreForm({
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="peds-password">Password</Label>
+                  <Label htmlFor="peds-password">{t("Password")}</Label>
                   <Input
                     id="peds-password"
                     type="password"
@@ -336,7 +343,7 @@ export function StoreForm({
                     {testPeds.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Test connection
+                    {t("Test connection")}
                   </Button>
                   {testResult && (
                     <div
@@ -365,10 +372,14 @@ export function StoreForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : editing ? "Save changes" : "Add store"}
+              {isPending
+                ? t("Saving…")
+                : editing
+                  ? t("Save changes")
+                  : t("Add store")}
             </Button>
           </FormActions>
         </form>

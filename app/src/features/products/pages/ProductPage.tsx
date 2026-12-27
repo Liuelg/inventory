@@ -12,10 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Search } from "lucide-react"
-import { useProducts} from "../hooks"
+import { useProducts } from "../hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { useSubCategories } from "@/features/sub-categories/hooks"
 import type { Product } from "../types"
+import { t } from "@/lib/i18n"
 
 function getCategoryId(product: Product): string {
   if (!product.category) return ""
@@ -41,8 +42,6 @@ export function ProductPage() {
   const { data: products, isLoading } = useProducts()
   const { data: categories } = useCategories()
   const { data: subCategories } = useSubCategories()
- 
- 
 
   const visibleSubCategories = useMemo(() => {
     if (!subCategories) return []
@@ -83,29 +82,33 @@ export function ProductPage() {
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader
-        title="Products"
+        title={t("Products")}
         count={filteredProducts.length}
-        description="Products and their prices"
-        action={{ label: "Add product", onClick: openAdd }}
+        description={t("Products and their prices")}
+        action={{ label: t("Add product"), onClick: openAdd }}
       />
 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-end sm:gap-3">
         <div className="col-span-2 grid flex-1 gap-1.5">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">Search by name</Label>
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">
+            {t("Search by name")}
+          </Label>
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search products"
+              placeholder={t("Search products")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               type="search"
-              aria-label="Search products"
+              aria-label={t("Search products")}
               className="pl-9 max-sm:pl-9"
             />
           </div>
         </div>
         <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">Filter by category</Label>
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">
+            {t("Filter by category")}
+          </Label>
           <Select
             value={selectedCategory}
             onValueChange={(val) => {
@@ -113,11 +116,11 @@ export function ProductPage() {
               setSelectedSubCategory("all")
             }}
           >
-            <SelectTrigger aria-label="Category">
-              <SelectValue placeholder="All categories" />
+            <SelectTrigger aria-label={t("Category")}>
+              <SelectValue placeholder={t("All categories")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">{t("All categories")}</SelectItem>
               {categories?.map((c) => (
                 <SelectItem key={c._id} value={c._id}>
                   {c.name}
@@ -127,16 +130,18 @@ export function ProductPage() {
           </Select>
         </div>
         <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">Filter by subcategory</Label>
+          <Label className="text-xs text-muted-foreground max-sm:sr-only">
+            {t("Filter by subcategory")}
+          </Label>
           <Select
             value={selectedSubCategory}
             onValueChange={setSelectedSubCategory}
           >
-            <SelectTrigger aria-label="Subcategory">
-              <SelectValue placeholder="All subcategories" />
+            <SelectTrigger aria-label={t("Subcategory")}>
+              <SelectValue placeholder={t("All subcategories")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All subcategories</SelectItem>
+              <SelectItem value="all">{t("All subcategories")}</SelectItem>
               {visibleSubCategories.map((sc) => (
                 <SelectItem key={sc._id} value={sc._id}>
                   {sc.name}

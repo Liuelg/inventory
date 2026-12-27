@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/table"
 import type { ReportByStoreItem } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
-
-
+import { t } from "@/lib/i18n"
 
 type Props = {
   data: ReportByStoreItem[]
@@ -17,11 +16,10 @@ type Props = {
 }
 
 export function ReportByStoreTable({ data }: Props) {
-
   if (data.length === 0) {
     return (
-      <div className="text-muted-foreground py-8 text-center text-sm">
-        No store data found for the selected period.
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        {t("No store data found for the selected period.")}
       </div>
     )
   }
@@ -31,9 +29,13 @@ export function ReportByStoreTable({ data }: Props) {
       <Table>
         <TableHeader className="sticky top-0 z-10 bg-background">
           <TableRow>
-            <TableHead className="bg-background">Store</TableHead>
-            <TableHead className="bg-background text-right">Records</TableHead>
-            <TableHead className="bg-background text-right">Quantity</TableHead>
+            <TableHead className="bg-background">{t("Store")}</TableHead>
+            <TableHead className="bg-background text-right">
+              {t("Records")}
+            </TableHead>
+            <TableHead className="bg-background text-right">
+              {t("Quantity")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

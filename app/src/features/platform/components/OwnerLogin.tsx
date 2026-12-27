@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { platformApi } from "../api"
+import { t } from "@/lib/i18n"
 
 export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState("")
@@ -26,7 +27,7 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
       await platformApi.login(email, password)
       onSignedIn()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to sign in")
+      setError(err instanceof Error ? err.message : t("Failed to sign in"))
       setIsPending(false)
     }
   }
@@ -34,20 +35,22 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <Card>
       <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">Owner sign in</CardTitle>
+        <CardTitle className="text-lg font-medium">
+          {t("Owner sign in")}
+        </CardTitle>
         <CardDescription>
-          For managing companies, not for staff accounts
+          {t("For managing companies, not for staff accounts")}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="flex flex-col gap-4 py-6">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="owner-email">Email</Label>
+            <Label htmlFor="owner-email">{t("Email")}</Label>
             <Input
               id="owner-email"
               type="email"
@@ -58,7 +61,7 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="owner-password">Password</Label>
+            <Label htmlFor="owner-password">{t("Password")}</Label>
             <Input
               id="owner-password"
               type="password"
@@ -71,7 +74,7 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
         </CardContent>
         <CardFooter className="border-t bg-transparent pt-6">
           <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Signing in…" : "Sign in"}
+            {isPending ? t("Signing in…") : t("Sign in")}
           </Button>
         </CardFooter>
       </form>

@@ -30,6 +30,7 @@ import { getCurrencySymbol } from "./CurrencySelector"
 import { formatVariantLabel } from "@/features/products/utils"
 import type { Sale, SaleItem, SaleLineItemRow } from "../types"
 import type { CurrencyCode, CurrencyRates } from "@/features/currency/types"
+import { t } from "@/lib/i18n"
 
 function getStoreName(store: Sale["store"]) {
   if (!store) return "-"
@@ -48,21 +49,21 @@ function getProductName(item: SaleItem): string {
     }
     return formatVariantLabel(item.item_id, 0)
   }
-  return "Unknown"
+  return t("Unknown")
 }
 
 /** The name alone: a phone row already shows the price */
 function getShortName(item?: SaleItem): string {
   if (typeof item?.item_id === "object" && item.item_id !== null)
     return item.item_id.name
-  return "Unknown"
+  return t("Unknown")
 }
 
 const CURRENCY_NAMES: Record<string, string> = {
   EUR: "EUR",
   USD: "USD",
-  BIRR: "Birr",
-  VISA: "USD Visa",
+  BIRR: t("Birr"),
+  VISA: t("USD Visa"),
   GBP: "GBP",
 }
 
@@ -119,7 +120,13 @@ function convertCurrency(
 function hasRealRates(rates?: CurrencyRates): boolean {
   if (!rates) return false
   // Rates are "real" if at least one is not the default of 1
-  return rates.eur !== 1 || rates.usd !== 1 || rates.birr !== 1 || rates.visa !== 1 || rates.gbp !== 1
+  return (
+    rates.eur !== 1 ||
+    rates.usd !== 1 ||
+    rates.birr !== 1 ||
+    rates.visa !== 1 ||
+    rates.gbp !== 1
+  )
 }
 
 function getConvertedTotal(
@@ -146,8 +153,18 @@ function getConvertedTotal(
   for (const item of sale.items) {
     total += convertCurrency(item.eur || 0, "eur", targetCurrency, latestRates)
     total += convertCurrency(item.usd || 0, "usd", targetCurrency, latestRates)
-    total += convertCurrency(item.birr || 0, "birr", targetCurrency, latestRates)
-    total += convertCurrency(item.visa || 0, "visa", targetCurrency, latestRates)
+    total += convertCurrency(
+      item.birr || 0,
+      "birr",
+      targetCurrency,
+      latestRates
+    )
+    total += convertCurrency(
+      item.visa || 0,
+      "visa",
+      targetCurrency,
+      latestRates
+    )
     total += convertCurrency(item.gbp || 0, "gbp", targetCurrency, latestRates)
   }
   return total
@@ -177,7 +194,15 @@ interface SalesTableProps {
   rates: CurrencyRates
 }
 
-export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, displayCurrency, rates }: SalesTableProps) {
+export function SalesTable({
+  sales,
+  lineItems,
+  isLoading,
+  onEdit,
+  onReceipt,
+  displayCurrency,
+  rates,
+}: SalesTableProps) {
   const remove = useDeleteSale()
   const { data: user } = useAuthSession()
   const isAdmin = user?.role === "admin"
@@ -244,7 +269,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
     total: number,
     paid: { label: string; total: number }[]
   ): MobileRow => ({
-    name: `sale ${sale.invoiceNumber}`,
+    name: t("sale {0}", sale.invoiceNumber),
     media: (
       <ProductImageCell
         image={items.map(getProductImage).find(Boolean)}
@@ -272,17 +297,17 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       ...(sale.einvoice
         ? [
             {
-              label: "Tax receipt",
+              label: t("Tax receipt"),
               icon: ReceiptText,
               onSelect: () => onReceipt(sale._id),
             },
           ]
         : []),
       ...(isAdmin
-        ? [{ label: "Edit", icon: Pencil, onSelect: () => onEdit(sale) }]
+        ? [{ label: t("Edit"), icon: Pencil, onSelect: () => onEdit(sale) }]
         : []),
       {
-        label: "Delete",
+        label: t("Delete"),
         icon: Trash2,
         destructive: true,
         onSelect: () => setDeleteId(sale._id),
@@ -296,7 +321,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
 
   const saleColumns: ColumnDef<Sale>[] = [
     {
-      header: "Invoice",
+      header: t("Invoice"),
       cell: (sale) => (
         <div className="flex flex-col items-start gap-1">
           <span className="font-medium">{sale.invoiceNumber || "-"}</span>
@@ -310,19 +335,21 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "w-[72px] sm:w-[120px]",
     },
     {
-      header: "Products",
+      header: t("Products"),
       cell: (sale) => {
         const names = sale.items.map(getProductName)
-        const images = sale.items.map(getProductImage).filter(Boolean) as string[]
+        const images = sale.items
+          .map(getProductImage)
+          .filter(Boolean) as string[]
         return (
-          <div className="flex items-start gap-2 w-full">
+          <div className="flex w-full items-start gap-2">
             {images.length > 0 && (
               <ProductImageCell
                 image={images[0]}
-                altName={names[0] || "Product image"}
+                altName={names[0] || t("Product image")}
               />
             )}
-            <div className="flex flex-col w-full min-w-0">
+            <div className="flex w-full min-w-0 flex-col">
               <span className="text-sm leading-tight break-words whitespace-normal">
                 {names.join(", ") || "—"}
               </span>
@@ -330,40 +357,42 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           </div>
         )
       },
-      className: "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
+      className:
+        "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
     },
     {
-      header: "Remarks",
+      header: t("Remarks"),
       cell: (sale) => sale.remarks || "-",
       className: "hidden sm:table-cell",
     },
     {
-      header: "Sales person",
+      header: t("Sales person"),
       cell: (sale) => sale.salesName || "-",
       className: "hidden sm:table-cell",
     },
     {
-      header: "Store",
+      header: t("Store"),
       cell: (sale) => getStoreName(sale.store),
       className: "hidden md:table-cell",
     },
     {
-      header: "Items",
+      header: t("Items"),
       cell: (sale) => getTotalItems(sale),
       className: "hidden w-[60px] text-right sm:table-cell",
     },
     {
-      header: "Total",
+      header: t("Total"),
       cell: (sale) => {
         const currencies = getSaleCurrencies(sale)
         const converted = getConvertedTotal(sale, displayCurrency, rates)
         return (
           <div className="text-right">
             <div className="font-medium">
-              {getCurrencySymbol(displayCurrency)}{converted.toFixed(2)}
+              {getCurrencySymbol(displayCurrency)}
+              {converted.toFixed(2)}
             </div>
             {currencies.length > 0 && (
-              <div className="flex justify-end gap-1 mt-0.5">
+              <div className="mt-0.5 flex justify-end gap-1">
                 {currencies.map((c) => (
                   <span
                     key={c.label}
@@ -380,15 +409,15 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "w-[100px] sm:w-[140px] text-right whitespace-nowrap",
     },
     {
-      header: "Date",
+      header: t("Date"),
       cell: (sale) =>
         sale.date_time
-          ? new Date(sale.date_time).toLocaleDateString()
+          ? new Date(sale.date_time).toLocaleDateString("en-US")
           : "-",
       className: "w-[120px] hidden sm:table-cell",
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-auto sm:w-[140px] text-right",
       cell: (sale) => (
         <div className="flex justify-end gap-1">
@@ -396,7 +425,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
             variant="ghost"
             size="sm"
             onClick={() => setDetailSale(sale)}
-            title="View details"
+            title={t("View details")}
           >
             <Eye />
           </Button>
@@ -420,7 +449,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
 
   const lineItemColumns: ColumnDef<SaleLineItemRow>[] = [
     {
-      header: "Invoice",
+      header: t("Invoice"),
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
           <span className="font-medium">{row.sale.invoiceNumber || "-"}</span>
@@ -434,16 +463,14 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "w-[72px] sm:w-[120px]",
     },
     {
-      header: "Product",
+      header: t("Product"),
       cell: (row) => {
         const name = getProductName(row.item)
         const image = getProductImage(row.item)
         return (
-          <div className="flex items-start gap-2 w-full">
-            {image && (
-              <ProductImageCell image={image} altName={name} />
-            )}
-            <div className="flex flex-col w-full min-w-0">
+          <div className="flex w-full items-start gap-2">
+            {image && <ProductImageCell image={image} altName={name} />}
+            <div className="flex w-full min-w-0 flex-col">
               <span className="text-sm leading-tight break-words whitespace-normal">
                 {name}
               </span>
@@ -451,40 +478,46 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           </div>
         )
       },
-      className: "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
+      className:
+        "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
     },
     {
-      header: "Remarks",
+      header: t("Remarks"),
       cell: (row) => row.sale.remarks || "-",
       className: "hidden sm:table-cell",
     },
     {
-      header: "Sales person",
+      header: t("Sales person"),
       cell: (row) => row.sale.salesName || "-",
       className: "hidden sm:table-cell",
     },
     {
-      header: "Store",
+      header: t("Store"),
       cell: (row) => getStoreName(row.sale.store),
       className: "hidden md:table-cell",
     },
     {
-      header: "Qty",
+      header: t("Qty"),
       cell: (row) => row.item.quantity,
       className: "hidden w-[60px] text-right sm:table-cell",
     },
     {
-      header: "Total",
+      header: t("Total"),
       cell: (row) => {
         const currencies = getItemCurrencies(row.item)
-        const converted = getItemConvertedTotal(row.item, displayCurrency, rates)
+        const converted = getItemConvertedTotal(
+          row.item,
+          displayCurrency,
+          rates
+        )
         return (
           <div className="text-right">
             <div className="font-medium">
-              {getCurrencySymbol(displayCurrency)}{converted.toFixed(2)}
+              {getCurrencySymbol(displayCurrency)}
+              {converted.toFixed(2)}
             </div>
             {currencies.length > 0 && (
-              <div className="flex justify-end gap-1 mt-0.5">
+              <div className="mt-0.5 flex justify-end gap-1">
                 {currencies.map((c) => (
                   <span
                     key={c.label}
@@ -501,15 +534,15 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       className: "w-[100px] sm:w-[140px] text-right whitespace-nowrap",
     },
     {
-      header: "Date",
+      header: t("Date"),
       cell: (row) =>
         row.sale.date_time
-          ? new Date(row.sale.date_time).toLocaleDateString()
+          ? new Date(row.sale.date_time).toLocaleDateString("en-US")
           : "-",
       className: "w-[120px] hidden sm:table-cell",
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-auto sm:w-[140px] text-right",
       cell: (row) => (
         <div className="flex justify-end gap-1">
@@ -517,7 +550,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
             variant="ghost"
             size="sm"
             onClick={() => setDetailSale(row.sale)}
-            title="View details"
+            title={t("View details")}
           >
             <Eye />
           </Button>
@@ -552,7 +585,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           columns={lineItemColumns}
           keyExtractor={(row) => row._id}
           loading={isLoading ?? false}
-          emptyMessage="No sales match these filters"
+          emptyMessage={t("No sales match these filters")}
           fixedHeader
           mobileRow={({ sale, item }) =>
             mobileRow(
@@ -570,7 +603,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           columns={saleColumns}
           keyExtractor={(sale) => sale._id}
           loading={isLoading ?? false}
-          emptyMessage="No sales to show"
+          emptyMessage={t("No sales to show")}
           fixedHeader
           mobileRow={(sale) =>
             mobileRow(
@@ -590,9 +623,9 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
           variant="outline"
           onClick={() => setPage(currentPage + 1)}
         >
-          Show more
+          {t("Show more")}
           <span className="font-mono text-xs font-normal text-muted-foreground tabular-nums">
-            {rowCount - lastRow} left
+            {t("{0} left", rowCount - lastRow)}
           </span>
         </Button>
       ) : null}
@@ -600,10 +633,12 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       {rowCount > 0 && !isMobile && (
         <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>
-            Showing {firstRow}–{lastRow} of {rowCount} {isLineItemView ? "items" : "sales"}
+            {t("Showing {0}–{1} of {2}", firstRow, lastRow, rowCount)}
           </span>
           <div className="flex items-center gap-2">
-            <span className="mr-1">Page {currentPage} of {pageCount}</span>
+            <span className="mr-1">
+              {t("Page {0} of {1}", currentPage, pageCount)}
+            </span>
             <Button
               type="button"
               variant="outline"
@@ -611,7 +646,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
               disabled={currentPage <= 1 || isLoading}
               onClick={() => setPage((value) => Math.max(1, value - 1))}
             >
-              Previous
+              {t("Previous")}
             </Button>
             <Button
               type="button"
@@ -620,7 +655,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
               disabled={currentPage >= pageCount || isLoading}
               onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
             >
-              Next
+              {t("Next")}
             </Button>
           </div>
         </div>
@@ -628,11 +663,13 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
 
       {/* Sale Detail Dialog */}
       <Dialog open={!!detailSale} onOpenChange={() => setDetailSale(null)}>
-        <DialogContent className="max-h-[90vh] overflow-auto max-w-[700px]">
+        <DialogContent className="max-h-[90vh] max-w-[700px] overflow-auto">
           {detailSale && (
             <>
               <DialogHeader>
-                <DialogTitle>Sale {detailSale.invoiceNumber}</DialogTitle>
+                <DialogTitle>
+                  {t("Sale {0}", detailSale.invoiceNumber)}
+                </DialogTitle>
                 <DialogDescription>
                   {detailSale.date_time
                     ? `${formatDay(detailSale.date_time)}, ${formatTime(detailSale.date_time)}`
@@ -642,18 +679,18 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
 
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <dt className="text-muted-foreground">Store</dt>
+                  <dt className="text-muted-foreground">{t("Store")}</dt>
                   <dd className="font-medium">
                     {getStoreName(detailSale.store)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Sales person</dt>
+                  <dt className="text-muted-foreground">{t("Sales person")}</dt>
                   <dd className="font-medium">{detailSale.salesName || "—"}</dd>
                 </div>
                 {detailSale.remarks && (
                   <div className="col-span-2">
-                    <dt className="text-muted-foreground">Remarks</dt>
+                    <dt className="text-muted-foreground">{t("Remarks")}</dt>
                     <dd className="font-medium">{detailSale.remarks}</dd>
                   </div>
                 )}
@@ -694,9 +731,11 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
                   ))}
                 </ul>
                 <p className="flex items-baseline justify-between border-t border-border pt-3">
-                  <span className="text-sm">Total</span>
+                  <span className="text-sm">{t("Total")}</span>
                   <span className="font-mono text-xl font-medium tabular-nums">
-                    {money(getConvertedTotal(detailSale, displayCurrency, rates))}
+                    {money(
+                      getConvertedTotal(detailSale, displayCurrency, rates)
+                    )}
                   </span>
                 </p>
               </div>
@@ -708,14 +747,14 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this sale?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this sale?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this sale record.
+              {t("This action permanently deletes this sale record.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -724,7 +763,7 @@ export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, dis
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

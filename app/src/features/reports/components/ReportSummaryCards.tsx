@@ -3,6 +3,7 @@ import type { CurrencyCode } from "@/features/currency/types"
 import { getCurrencySymbol } from "@/features/sales/components/CurrencySelector"
 import { formatAmount } from "@/lib/format"
 import type { ReportSummary } from "../types"
+import { t } from "@/lib/i18n"
 
 type Props = {
   summary: ReportSummary
@@ -14,11 +15,11 @@ export function ReportSummaryCards({ summary, currency }: Props) {
     <StatGrid
       items={[
         {
-          label: "Total value",
+          label: t("Total value"),
           value: `${getCurrencySymbol(currency)}${formatAmount(summary.totalValue)}`,
         },
-        { label: "Records", value: formatAmount(summary.totalRecords) },
-        { label: "Items", value: formatAmount(summary.totalItems) },
+        { label: t("Records"), value: formatAmount(summary.totalRecords) },
+        { label: t("Items"), value: formatAmount(summary.totalItems) },
       ]}
     />
   )

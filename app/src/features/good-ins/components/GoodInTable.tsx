@@ -17,9 +17,13 @@ import {
   useRejectStockout,
   useStockouts,
 } from "@/features/stockouts/hooks"
-import type { Stockout, StockoutItemPopulated } from "@/features/stockouts/types"
+import type {
+  Stockout,
+  StockoutItemPopulated,
+} from "@/features/stockouts/types"
 import { Eye, Check, X } from "lucide-react"
 import { ProductImageCell } from "@/components/ProductImageCell"
+import { t } from "@/lib/i18n"
 
 function getStoreName(store: Stockout["store"]) {
   if (!store) return "-"
@@ -53,7 +57,7 @@ const STATUS_TONE = {
 function StatusBadge({ status }: { status: Stockout["status"] }) {
   return (
     <StatusLabel tone={STATUS_TONE[status]}>
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+      {t(status.charAt(0).toUpperCase() + status.slice(1))}
     </StatusLabel>
   )
 }
@@ -68,7 +72,7 @@ function ItemRow({ item }: { item: StockoutItemPopulated }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border py-2 text-sm">
       <div className="flex items-center gap-3">
-        <ProductImageCell image={image} altName={name || "Product image"} />
+        <ProductImageCell image={image} altName={name || t("Product image")} />
         <span className="font-medium">{name}</span>
       </div>
       <span className="shrink-0 font-mono text-[13px] text-muted-foreground tabular-nums">
@@ -93,11 +97,11 @@ export function GoodInTable() {
       className: "w-[80px]",
     },
     {
-      header: "Store",
+      header: t("Store"),
       cell: (s) => getStoreName(s.store),
     },
     {
-      header: "Items",
+      header: t("Items"),
       cell: (s) => (
         <Button
           variant="ghost"
@@ -108,41 +112,44 @@ export function GoodInTable() {
             setViewing(s)
           }}
         >
-          {getTotalItems(s)} items
+          {t("{0} items", getTotalItems(s))}
         </Button>
       ),
       className: "w-[80px] text-right",
     },
     {
-      header: "Total",
+      header: t("Total"),
       cell: (s) => getTotalAmount(s).toFixed(2),
       className: "w-[100px] text-right whitespace-nowrap",
     },
     {
-      header: "Status",
+      header: t("Status"),
       cell: (s) => <StatusBadge status={s.status} />,
       className: "w-[100px]",
     },
     {
-      header: "Date",
+      header: t("Date"),
       cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString() : "-",
+        s.date ? new Date(s.date).toLocaleDateString("en-US") : "-",
       className: "w-[120px]",
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[140px] text-right",
       cell: (s) => {
         const isPending = s.status === "pending"
         return (
-          <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex justify-end gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
             {isPending && !isAdmin ? (
               <>
                 <Button
                   variant="ghost"
                   size="sm"
                   className="text-primary"
-                  title="Accept"
+                  title={t("Accept")}
                   onClick={() => {
                     if (session?.id) {
                       accept.mutate({ id: s._id, accepted_by: session.id })
@@ -155,7 +162,7 @@ export function GoodInTable() {
                   variant="ghost"
                   size="sm"
                   className="text-destructive"
-                  title="Reject"
+                  title={t("Reject")}
                   onClick={() => reject.mutate(s._id)}
                 >
                   <X />
@@ -165,7 +172,7 @@ export function GoodInTable() {
             <Button
               variant="ghost"
               size="sm"
-              title="View Details"
+              title={t("View Details")}
               onClick={() => setViewing(s)}
             >
               <Eye />
@@ -177,10 +184,7 @@ export function GoodInTable() {
   ]
 
   const viewingTotal = viewing
-    ? viewing.items.reduce(
-        (sum, item) => sum + item.quantity * item.price,
-        0
-      )
+    ? viewing.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
     : 0
 
   return (
@@ -190,11 +194,11 @@ export function GoodInTable() {
         columns={columns}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No stock has been sent yet"
+        emptyMessage={t("No stock has been sent yet")}
         fixedHeader
         onRowClick={(s) => setViewing(s)}
         mobileRow={(s) => ({
-          name: `delivery to ${getStoreName(s.store)}`,
+          name: t("delivery to {0}", getStoreName(s.store)),
           title: isAdmin
             ? getStoreName(s.store)
             : plural(getTotalItems(s), "item"),
@@ -210,9 +214,9 @@ export function GoodInTable() {
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
         <DialogContent className="max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Stock in</DialogTitle>
+            <DialogTitle>{t("Stock in")}</DialogTitle>
             <DialogDescription>
-              Sent from the warehouse
+              {t("Sent from the warehouse")}
             </DialogDescription>
           </DialogHeader>
 
@@ -220,34 +224,34 @@ export function GoodInTable() {
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-muted-foreground">Store</p>
+                  <p className="text-muted-foreground">{t("Store")}</p>
                   <p className="font-medium">{getStoreName(viewing.store)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Status</p>
+                  <p className="text-muted-foreground">{t("Status")}</p>
                   <StatusBadge status={viewing.status} />
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Date</p>
-                  <p className="font-medium">
-                    {formatDay(viewing.date)}
-                  </p>
+                  <p className="text-muted-foreground">{t("Date")}</p>
+                  <p className="font-medium">{formatDay(viewing.date)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Total</p>
+                  <p className="text-muted-foreground">{t("Total")}</p>
                   <p className="font-medium">{formatAmount(viewingTotal)}</p>
                 </div>
               </div>
 
               {viewing.status === "accepted" && viewing.accepted_by ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Accepted by</p>
-                  <p className="font-medium">{getUserName(viewing.accepted_by)}</p>
+                  <p className="text-muted-foreground">{t("Accepted by")}</p>
+                  <p className="font-medium">
+                    {getUserName(viewing.accepted_by)}
+                  </p>
                 </div>
               ) : null}
               {viewing.status === "accepted" && viewing.accepted_at ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Accepted at</p>
+                  <p className="text-muted-foreground">{t("Accepted at")}</p>
                   <p className="font-medium">
                     {new Date(viewing.accepted_at).toLocaleString()}
                   </p>
@@ -255,13 +259,13 @@ export function GoodInTable() {
               ) : null}
               {viewing.note ? (
                 <div className="text-sm">
-                  <p className="text-muted-foreground">Note</p>
+                  <p className="text-muted-foreground">{t("Note")}</p>
                   <p className="font-medium">{viewing.note}</p>
                 </div>
               ) : null}
 
               <div className="flex flex-col">
-                <p className="pb-2 text-sm font-medium">Products</p>
+                <p className="pb-2 text-sm font-medium">{t("Products")}</p>
                 {viewing.items.map((item, idx) => (
                   <ItemRow key={idx} item={item} />
                 ))}
@@ -278,7 +282,7 @@ export function GoodInTable() {
                     }}
                   >
                     <X className="mr-1 size-4" />
-                    Reject
+                    {t("Reject")}
                   </Button>
                   <Button
                     onClick={() => {
@@ -292,7 +296,7 @@ export function GoodInTable() {
                     }}
                   >
                     <Check className="mr-1 size-4" />
-                    Accept
+                    {t("Accept")}
                   </Button>
                 </FormActions>
               ) : null}

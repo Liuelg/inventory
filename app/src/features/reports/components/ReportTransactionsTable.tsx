@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table"
 import type { ReportTransaction } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
+import { t } from "@/lib/i18n"
 
 function formatProductLabel(name: string, price?: number): string {
   if (price != null && !Number.isNaN(price)) {
@@ -22,11 +23,10 @@ type Props = {
 }
 
 export function ReportTransactionsTable({ data }: Props) {
-
   if (data.length === 0) {
     return (
-      <div className="text-muted-foreground py-8 text-center text-sm">
-        No transactions found for the selected period.
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        {t("No transactions found for the selected period.")}
       </div>
     )
   }
@@ -34,12 +34,13 @@ export function ReportTransactionsTable({ data }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {data.map((transaction) => (
-        <div key={transaction._id} className="overflow-hidden rounded-xl border">
+        <div
+          key={transaction._id}
+          className="overflow-hidden rounded-xl border"
+        >
           <div className="flex items-center justify-between gap-x-3 gap-y-0.5 bg-muted/50 px-4 py-2 text-sm max-md:flex-col max-md:items-start">
             <div className="flex items-center gap-3">
-              <span className="font-medium">
-                {transaction.invoiceNumber}
-              </span>
+              <span className="font-medium">{transaction.invoiceNumber}</span>
               <span className="text-muted-foreground">
                 {transaction.salesName || "—"}
               </span>
@@ -53,7 +54,7 @@ export function ReportTransactionsTable({ data }: Props) {
               <span>{transaction.storeName}</span>
               <span>
                 {transaction.date
-                  ? new Date(transaction.date).toLocaleDateString()
+                  ? new Date(transaction.date).toLocaleDateString("en-US")
                   : "—"}
               </span>
             </div>
@@ -61,9 +62,9 @@ export function ReportTransactionsTable({ data }: Props) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Payment</TableHead>
+                <TableHead>{t("Product")}</TableHead>
+                <TableHead className="text-right">{t("Qty")}</TableHead>
+                <TableHead className="text-right">{t("Payment")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -77,8 +78,11 @@ export function ReportTransactionsTable({ data }: Props) {
 
                 return (
                   <TableRow key={idx}>
-                    <TableCell className="font-medium text-sm whitespace-normal">
-                      {formatProductLabel(item.product.name, item.product.price)}
+                    <TableCell className="text-sm font-medium whitespace-normal">
+                      {formatProductLabel(
+                        item.product.name,
+                        item.product.price
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {item.quantity}

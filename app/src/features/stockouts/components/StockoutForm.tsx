@@ -25,6 +25,7 @@ import { useStores } from "@/features/stores/hooks"
 import { useCreateStockout, useUpdateStockout } from "../hooks"
 import type { Product } from "@/features/products/types"
 import type { Stockout, StockoutPayload } from "../types"
+import { t } from "@/lib/i18n"
 
 interface StockoutFormProps {
   open: boolean
@@ -56,13 +57,16 @@ const initialState: StockoutFormState = {
 function getInitialState(editing?: Stockout | null): StockoutFormState {
   if (!editing) return { ...initialState }
   return {
-    storeId: typeof editing.store === "string" ? editing.store : editing.store?._id ?? "",
+    storeId:
+      typeof editing.store === "string"
+        ? editing.store
+        : (editing.store?._id ?? ""),
     items: editing.items.length
       ? editing.items.map((i) => ({
-        item_id: typeof i.item_id === "string" ? i.item_id : i.item_id._id,
-        quantity: String(i.quantity),
-        price: String(i.price),
-      }))
+          item_id: typeof i.item_id === "string" ? i.item_id : i.item_id._id,
+          quantity: String(i.quantity),
+          price: String(i.price),
+        }))
       : [{ ...emptyItem }],
     note: editing.note ?? "",
   }
@@ -76,10 +80,7 @@ function getProductImage(
   return product?.image
 }
 
-function toPayload(
-  form: StockoutFormState,
-  userId: string,
-): StockoutPayload {
+function toPayload(form: StockoutFormState, userId: string): StockoutPayload {
   const items = form.items
     .filter((i) => i.item_id && Number(i.quantity) > 0)
     .map((i) => ({
@@ -181,7 +182,7 @@ export function StockoutForm({
     setError(null)
 
     if (!form.storeId) {
-      setError("Please select a store.")
+      setError(t("Please select a store."))
       return
     }
 
@@ -189,18 +190,18 @@ export function StockoutForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError(t("Please add at least one valid item."))
       return
     }
 
     const userId = session?.id
     if (!userId) {
-      setError("You must be logged in.")
+      setError(t("You must be logged in."))
       return
     }
 
     if (editing && editing.status !== "pending") {
-      setError("Only pending stockouts can be edited.")
+      setError(t("Only pending stockouts can be edited."))
       return
     }
 
@@ -226,32 +227,30 @@ export function StockoutForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[800px]">
+      <DialogContent className="max-h-[90vh] w-full overflow-auto sm:max-w-[800px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit stockout" : "New stockout"}
+            {editing ? t("Edit stockout") : t("New stockout")}
           </DialogTitle>
           <DialogDescription>
-            {editing
-              ? "Change what is sent"
-              : "Send products to a store"}
+            {editing ? t("Change what is sent") : t("Send products to a store")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
           <div className="grid gap-2">
-            <Label>Store</Label>
+            <Label>{t("Store")}</Label>
             <Select
               value={form.storeId}
               onValueChange={(v) => setField("storeId", v)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select store" />
+                <SelectValue placeholder={t("Select store")} />
               </SelectTrigger>
               <SelectContent>
                 {stores?.map((s) => (
@@ -264,16 +263,16 @@ export function StockoutForm({
           </div>
 
           <div className="grid gap-2">
-            <Label>Note</Label>
+            <Label>{t("Note")}</Label>
             <Input
               type="text"
-              placeholder="Optional note"
+              placeholder={t("Optional note")}
               value={form.note}
               onChange={(e) => setField("note", e.target.value)}
             />
           </div>
 
-          <Label>Items</Label>
+          <Label>{t("Items")}</Label>
 
           {form.items.map((item, index) => {
             const product = products?.find((p) => p._id === item.item_id)
@@ -282,7 +281,7 @@ export function StockoutForm({
             return (
               <div
                 key={index}
-                className="flex flex-col gap-3 rounded-xl border bg-card p-3 max-sm:grid max-sm:grid-cols-2 sm:grid sm:bg-transparent sm:grid-cols-[48px_1fr_140px_90px_40px] sm:gap-3 sm:items-center sm:border-0 sm:p-0"
+                className="flex flex-col gap-3 rounded-xl border bg-card p-3 max-sm:grid max-sm:grid-cols-2 sm:grid sm:grid-cols-[48px_1fr_140px_90px_40px] sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0"
               >
                 <div className="flex items-end gap-3 max-sm:col-span-2 sm:items-center sm:justify-center">
                   <div className="size-10 shrink-0 overflow-hidden rounded-md bg-muted max-sm:size-11">
@@ -295,20 +294,28 @@ export function StockoutForm({
                     ) : null}
                   </div>
                   <div className="grid min-w-0 flex-1 gap-1 sm:hidden">
-                    <Label className="text-xs">Product</Label>
+                    <Label className="text-xs">{t("Product")}</Label>
                     <Select
                       value={item.item_id}
                       onValueChange={(v) => setItemField(index, "item_id", v)}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select product" />
+                        <SelectValue placeholder={t("Select product")} />
                       </SelectTrigger>
                       <SelectContent>
                         {sortedProducts.map((p) => (
-                          <SelectItem key={p._id} value={p._id} textValue={p.name}>
+                          <SelectItem
+                            key={p._id}
+                            value={p._id}
+                            textValue={p.name}
+                          >
                             <div className="flex items-center gap-2">
                               {p.image ? (
-                                <img src={getProductImageUrl(p.image)} alt="" className="h-6 w-6 rounded object-cover" />
+                                <img
+                                  src={getProductImageUrl(p.image)}
+                                  alt=""
+                                  className="h-6 w-6 rounded object-cover"
+                                />
                               ) : (
                                 <div className="h-6 w-6 rounded bg-muted" />
                               )}
@@ -325,27 +332,35 @@ export function StockoutForm({
                     size="icon-sm"
                     onClick={() => removeItem(index)}
                     disabled={form.items.length <= 1}
-                    aria-label={`Remove item ${index + 1}`}
+                    aria-label={t("Remove item {0}", index + 1)}
                     className="sm:hidden"
                   >
                     <Trash2 className="text-destructive" strokeWidth={1.5} />
                   </Button>
                 </div>
-                <div className="hidden sm:grid gap-1">
-                  <Label className="text-xs">Product</Label>
+                <div className="hidden gap-1 sm:grid">
+                  <Label className="text-xs">{t("Product")}</Label>
                   <Select
                     value={item.item_id}
                     onValueChange={(v) => setItemField(index, "item_id", v)}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select product" />
+                      <SelectValue placeholder={t("Select product")} />
                     </SelectTrigger>
                     <SelectContent>
                       {sortedProducts.map((p) => (
-                        <SelectItem key={p._id} value={p._id} textValue={p.name}>
+                        <SelectItem
+                          key={p._id}
+                          value={p._id}
+                          textValue={p.name}
+                        >
                           <div className="flex items-center gap-2">
                             {p.image ? (
-                              <img src={getProductImageUrl(p.image)} alt="" className="h-6 w-6 rounded object-cover" />
+                              <img
+                                src={getProductImageUrl(p.image)}
+                                alt=""
+                                className="h-6 w-6 rounded object-cover"
+                              />
                             ) : (
                               <div className="h-6 w-6 rounded bg-muted" />
                             )}
@@ -358,14 +373,14 @@ export function StockoutForm({
                 </div>
 
                 <div className="grid gap-1">
-                  <Label className="text-xs">Price</Label>
+                  <Label className="text-xs">{t("Price")}</Label>
                   {priceOptions.length > 1 ? (
                     <Select
                       value={item.price}
                       onValueChange={(v) => setItemField(index, "price", v)}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select price" />
+                        <SelectValue placeholder={t("Select price")} />
                       </SelectTrigger>
                       <SelectContent>
                         {priceOptions.map((p, idx) => (
@@ -382,13 +397,15 @@ export function StockoutForm({
                       step="0.01"
                       placeholder="0.00"
                       value={item.price}
-                      onChange={(e) => setItemField(index, "price", e.target.value)}
+                      onChange={(e) =>
+                        setItemField(index, "price", e.target.value)
+                      }
                     />
                   )}
                 </div>
 
                 <div className="grid gap-1">
-                  <Label className="text-xs">Qty</Label>
+                  <Label className="text-xs">{t("Qty")}</Label>
                   <Input
                     type="number"
                     min="1"
@@ -405,7 +422,7 @@ export function StockoutForm({
                   size="icon-sm"
                   onClick={() => removeItem(index)}
                   disabled={form.items.length <= 1}
-                  aria-label={`Remove item ${index + 1}`}
+                  aria-label={t("Remove item {0}", index + 1)}
                   className="hidden sm:flex"
                 >
                   <Trash2 className="text-destructive" strokeWidth={1.5} />
@@ -414,14 +431,9 @@ export function StockoutForm({
             )
           })}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={addItem}>
             <Plus />
-            Add item
+            {t("Add item")}
           </Button>
 
           <FormActions>
@@ -430,10 +442,14 @@ export function StockoutForm({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : editing ? "Save changes" : "Send stock"}
+              {isPending
+                ? t("Saving…")
+                : editing
+                  ? t("Save changes")
+                  : t("Send stock")}
             </Button>
           </FormActions>
         </form>

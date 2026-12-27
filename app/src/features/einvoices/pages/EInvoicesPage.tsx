@@ -9,6 +9,7 @@ import { ReceiptDialog } from "../components/ReceiptDialog"
 import { TaxSettingsForm } from "../components/TaxSettingsForm"
 import { useEInvoices, useEInvoicingStatus } from "../hooks"
 import type { EInvoice } from "../types"
+import { t } from "@/lib/i18n"
 
 const OPEN_STATUSES = ["pending", "submitting", "rejected"]
 const HOUR = 60 * 60 * 1000
@@ -26,35 +27,35 @@ function Deadline({ invoice }: { invoice: EInvoice }) {
   const left = hoursLeft(invoice)
   return (
     <span className={cn(left < 24 && "text-destructive")}>
-      {left <= 0 ? "Overdue" : `${left} h left`}
+      {left <= 0 ? t("Overdue") : t("{0} h left", left)}
     </span>
   )
 }
 
 const columns: ColumnDef<EInvoice>[] = [
   {
-    header: "Invoice",
+    header: t("Invoice"),
     cell: (i) => <span className="font-medium">{i.invoiceNumber}</span>,
   },
-  { header: "Status", cell: (i) => <EInvoiceBadge status={i.status} /> },
+  { header: t("Status"), cell: (i) => <EInvoiceBadge status={i.status} /> },
   {
-    header: "Total (ETB)",
+    header: t("Total (ETB)"),
     cell: (i) => i.document?.totals.gross.toFixed(2) ?? "-",
     className: "text-right",
   },
   {
-    header: "VAT",
+    header: t("VAT"),
     cell: (i) => i.document?.totals.vat.toFixed(2) ?? "-",
     className: "hidden text-right sm:table-cell",
   },
-  { header: "Deadline", cell: (i) => <Deadline invoice={i} /> },
+  { header: t("Deadline"), cell: (i) => <Deadline invoice={i} /> },
   {
-    header: "Store",
+    header: t("Store"),
     cell: (i) => i.store?.name ?? "-",
     className: "hidden md:table-cell",
   },
   {
-    header: "Date",
+    header: t("Date"),
     cell: (i) => new Date(i.issuedAt).toLocaleString(),
     className: "hidden md:table-cell",
   },
@@ -76,12 +77,12 @@ export function EInvoicesPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[28px] leading-tight font-medium max-md:sr-only">
-            Tax invoices
+            {t("Tax invoices")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {openCount
-              ? `${openCount} not registered yet`
-              : "Everything is registered"}
+              ? t("{0} not registered yet", openCount)
+              : t("Everything is registered")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -90,17 +91,20 @@ export function EInvoicesPage() {
             aria-pressed={onlyOpen}
             onClick={() => setOnlyOpen((v) => !v)}
           >
-            {onlyOpen ? "Show all" : "Show unregistered"}
+            {onlyOpen ? t("Show all") : t("Show unregistered")}
           </Button>
           {session?.role === "admin" ? (
-            <Button onClick={() => setSettingsOpen(true)}>Tax settings</Button>
+            <Button onClick={() => setSettingsOpen(true)}>
+              {t("Tax settings")}
+            </Button>
           ) : null}
         </div>
       </div>
       {status?.isTest ? (
         <p className="rounded-lg border bg-card px-3 py-2 text-sm text-subtle-foreground">
-          Test mode. Nothing is sent to the Ministry of Revenues, and these
-          receipts are not valid.
+          {t(
+            "Test mode. Nothing is sent to the Ministry of Revenues, and these receipts are not valid."
+          )}
         </p>
       ) : null}
       {error ? (
@@ -113,7 +117,7 @@ export function EInvoicesPage() {
         columns={columns}
         keyExtractor={(i) => i._id}
         loading={isLoading}
-        emptyMessage="No tax invoices yet"
+        emptyMessage={t("No tax invoices yet")}
         mobileRow={(i) => ({
           name: i.invoiceNumber,
           title: i.invoiceNumber,
@@ -121,7 +125,7 @@ export function EInvoicesPage() {
             .filter(Boolean)
             .join(" · "),
           value: i.document
-            ? `${formatAmount(i.document.totals.gross)} ETB`
+            ? t("{0} ETB", formatAmount(i.document.totals.gross))
             : undefined,
           note: isOpen(i) ? (
             <Deadline invoice={i} />

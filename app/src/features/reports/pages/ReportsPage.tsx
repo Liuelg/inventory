@@ -1,3 +1,4 @@
+import { dateLocale, t } from "@/lib/i18n"
 import { useCallback, useState } from "react"
 import { PageHeader } from "@/components/PageHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,16 +15,16 @@ import type { ReportParams } from "../types"
 import { FileSpreadsheet } from "lucide-react"
 
 const REPORT_TITLES: Record<string, string> = {
-  sales: "Sales",
-  goodIns: "Stock in",
-  stockouts: "Stockouts",
-  remaining: "Remaining products",
+  sales: t("Sales"),
+  goodIns: t("Stock in"),
+  stockouts: t("Stockouts"),
+  remaining: t("Remaining products"),
 }
 
 /** "2026-12-27", read as a local day */
 function formatDate(value?: string) {
   if (!value) return ""
-  return new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(dateLocale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -52,8 +53,10 @@ export function ReportsPage() {
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader
-        title="Reports"
-        description="Sales, stock in, stockouts and remaining products for a date range"
+        title={t("Reports")}
+        description={t(
+          "Sales, stock in, stockouts and remaining products for a date range"
+        )}
       />
 
       <ReportFilters onGenerate={handleGenerate} isLoading={loading} />
@@ -67,7 +70,7 @@ export function ReportsPage() {
             {REPORT_TITLES[report.type]}
             <span className="block text-sm font-normal text-muted-foreground">
               {report.type === "remaining"
-                ? `As of ${formatDate(params?.endDate)}`
+                ? t("As of {0}", formatDate(params?.endDate))
                 : params?.startDate === params?.endDate
                   ? formatDate(params?.startDate)
                   : `${formatDate(params?.startDate)} – ${formatDate(params?.endDate)}`}
@@ -79,7 +82,7 @@ export function ReportsPage() {
             onClick={() => generateReportExcel(report)}
           >
             <FileSpreadsheet className="mr-2 h-4 w-4" />
-            Export to Excel
+            {t("Export to Excel")}
           </Button>
         </div>
       )}
@@ -109,9 +112,11 @@ export function ReportsPage() {
             ) : (
               <Tabs defaultValue="product">
                 <TabsList>
-                  <TabsTrigger value="product">By product</TabsTrigger>
+                  <TabsTrigger value="product">{t("By product")}</TabsTrigger>
                   {report.type === "sales" && (
-                    <TabsTrigger value="transaction">By sale</TabsTrigger>
+                    <TabsTrigger value="transaction">
+                      {t("By sale")}
+                    </TabsTrigger>
                   )}
                 </TabsList>
                 <TabsContent value="product" className="pt-2">
@@ -120,7 +125,7 @@ export function ReportsPage() {
                     currency={report.currency}
                   />
                 </TabsContent>
-                
+
                 {report.type === "sales" && (
                   <TabsContent value="transaction" className="pt-2">
                     <ReportTransactionsTable
@@ -137,7 +142,7 @@ export function ReportsPage() {
 
       {!params && !loading && (
         <p className="rounded-xl border border-dashed border-input px-6 py-10 text-center text-sm text-muted-foreground">
-          Your report appears here
+          {t("Your report appears here")}
         </p>
       )}
     </div>

@@ -33,6 +33,7 @@ import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
 import { useStore } from "@/features/stores/hooks"
 import { APP_NAME, IS_DEMO } from "@/lib/demo.ts"
 import { ArrowLeft, KeyRound, LogOutIcon, UserIcon } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 export type AppSidebarLayoutProps = {
   children?: ReactNode
@@ -78,18 +79,18 @@ function UserMenu() {
             variant="ghost"
             size="sm"
             className="gap-2 px-2 text-subtle-foreground max-md:hidden"
-            aria-label="Account menu"
+            aria-label={t("Account menu")}
           >
             <UserIcon className="size-4" strokeWidth={1.5} />
             <span className="hidden max-w-48 truncate font-normal sm:inline">
-              {session?.name ?? session?.email ?? "Account"}
+              {session?.name ?? session?.email ?? t("Account")}
             </span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuLabel className="font-normal">
             <span className="block text-sm text-foreground">
-              {session?.name ?? "Account"}
+              {session?.name ?? t("Account")}
             </span>
             {session?.email ? (
               <span className="block truncate text-xs text-muted-foreground">
@@ -100,11 +101,11 @@ function UserMenu() {
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setChangePasswordOpen(true)}>
             <KeyRound className="size-4" strokeWidth={1.5} />
-            Change password
+            {t("Change password")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={logout}>
             <LogOutIcon className="size-4" strokeWidth={1.5} />
-            Log out
+            {t("Log out")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -128,7 +129,7 @@ function MobileTitle({ context }: { context?: string }) {
       {isNested ? (
         <button
           type="button"
-          aria-label={`Back to ${current.title}`}
+          aria-label={t("Back to {0}", current.title)}
           onClick={() => navigate(current.to)}
           className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
         >
@@ -150,8 +151,8 @@ function MobileTitle({ context }: { context?: string }) {
 }
 
 const ROLE_CONTEXT: Record<string, string> = {
-  admin: "Admin",
-  stock: "Stockroom",
+  admin: t("Admin"),
+  stock: t("Stockroom"),
 }
 
 export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
@@ -237,8 +238,9 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         </header>
         <div
           key={pathname}
-          className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[[data-fab]]:pb-24 max-md:has-[.phone-fill]:flex max-md:has-[.phone-fill]:min-h-0 max-md:has-[.phone-fill]:flex-1 max-md:has-[.phone-fill]:flex-col md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
+          className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+        >
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[.phone-fill]:flex max-md:has-[.phone-fill]:min-h-0 max-md:has-[.phone-fill]:flex-1 max-md:has-[.phone-fill]:flex-col max-md:has-[[data-fab]]:pb-24 md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
             {children ?? <Outlet />}
           </div>
         </div>

@@ -16,19 +16,20 @@ import { cn } from "@/lib/utils"
 import type { ReportType, ReportParams } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
 import { BarChart3 } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 const REPORT_TYPES: { value: ReportType; label: string }[] = [
-  { value: "sales", label: "Sales" },
-  { value: "goodIns", label: "Stock in" },
-  { value: "stockouts", label: "Stockouts" },
-  { value: "remaining", label: "Remaining products" },
+  { value: "sales", label: t("Sales") },
+  { value: "goodIns", label: t("Stock in") },
+  { value: "stockouts", label: t("Stockouts") },
+  { value: "remaining", label: t("Remaining products") },
 ]
 
 const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   eur: "EUR (€)",
   usd: "USD ($)",
-  birr: "Birr (Br)",
-  visa: "Visa ($)",
+  birr: t("Birr (Br)"),
+  visa: t("Visa ($)"),
   gbp: "GBP (£)",
 }
 
@@ -46,11 +47,11 @@ function daysAgo(days: number) {
 }
 
 const PRESETS: { label: string; range: () => [Date, Date] }[] = [
-  { label: "Today", range: () => [new Date(), new Date()] },
-  { label: "7 days", range: () => [daysAgo(6), new Date()] },
-  { label: "30 days", range: () => [daysAgo(29), new Date()] },
+  { label: t("Today"), range: () => [new Date(), new Date()] },
+  { label: t("7 days"), range: () => [daysAgo(6), new Date()] },
+  { label: t("30 days"), range: () => [daysAgo(29), new Date()] },
   {
-    label: "This month",
+    label: t("This month"),
     range: () => {
       const now = new Date()
       return [new Date(now.getFullYear(), now.getMonth(), 1), now]
@@ -77,8 +78,8 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
   const { data: storesData } = useStores()
 
   const storeLabel = useMemo(() => {
-    if (isAdmin) return "Store"
-    return "Store"
+    if (isAdmin) return t("Store")
+    return t("Store")
   }, [isAdmin])
 
   const handleStoreChange = (storeId: string) => {
@@ -106,12 +107,12 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
 
   return (
     <Card>
-      <CardContent className="grid w-full grid-cols-2 items-start gap-4 px-4 py-1 md:px-5 xl:items-end xl:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+      <CardContent className="grid w-full grid-cols-2 items-start gap-4 px-4 py-1 md:px-5 xl:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] xl:items-end">
         <div className="flex min-w-0 flex-col gap-2 max-sm:col-span-2">
-          <Label htmlFor="report-type">Report type</Label>
+          <Label htmlFor="report-type">{t("Report type")}</Label>
           <Select value={type} onValueChange={(v) => setType(v as ReportType)}>
             <SelectTrigger id="report-type" className="w-full">
-              <SelectValue placeholder="Select type" />
+              <SelectValue placeholder={t("Select type")} />
             </SelectTrigger>
             <SelectContent>
               {REPORT_TYPES.map((t) => (
@@ -127,7 +128,7 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
           <>
             <div
               role="group"
-              aria-label="Quick dates"
+              aria-label={t("Quick dates")}
               className="col-span-2 flex gap-2 xl:col-span-full"
             >
               {PRESETS.map(({ label, range }) => {
@@ -156,7 +157,7 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="report-start-date">From</Label>
+              <Label htmlFor="report-start-date">{t("From")}</Label>
               <Input
                 id="report-start-date"
                 type="date"
@@ -166,7 +167,7 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="report-end-date">To</Label>
+              <Label htmlFor="report-end-date">{t("To")}</Label>
               <Input
                 id="report-end-date"
                 type="date"
@@ -185,10 +186,12 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
             disabled={!isAdmin}
           >
             <SelectTrigger id="report-store" className="w-full">
-              <SelectValue placeholder="All stores" />
+              <SelectValue placeholder={t("All stores")} />
             </SelectTrigger>
             <SelectContent>
-              {isAdmin && <SelectItem value="all">All stores</SelectItem>}
+              {isAdmin && (
+                <SelectItem value="all">{t("All stores")}</SelectItem>
+              )}
               {storesData?.map((s) => (
                 <SelectItem key={s._id} value={s._id}>
                   {s.name}
@@ -199,13 +202,13 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="report-currency">Currency</Label>
+          <Label htmlFor="report-currency">{t("Currency")}</Label>
           <Select
             value={currency}
             onValueChange={(v) => setCurrency(v as CurrencyCode)}
           >
             <SelectTrigger id="report-currency" className="w-full">
-              <SelectValue placeholder="Select currency" />
+              <SelectValue placeholder={t("Select currency")} />
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(CURRENCY_LABELS) as CurrencyCode[]).map((code) => (
@@ -218,9 +221,13 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
         </div>
 
         <div className="col-span-2 flex xl:col-span-1">
-          <Button onClick={handleGenerate} disabled={isLoading} className="w-full">
+          <Button
+            onClick={handleGenerate}
+            disabled={isLoading}
+            className="w-full"
+          >
             <BarChart3 data-icon="inline-start" strokeWidth={1.5} />
-            {isLoading ? "Generating…" : "Generate report"}
+            {isLoading ? t("Generating…") : t("Generate report")}
           </Button>
         </div>
       </CardContent>

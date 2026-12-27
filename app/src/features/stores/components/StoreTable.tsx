@@ -16,6 +16,7 @@ import { Pencil, Trash2 } from "lucide-react"
 import { useDeleteStore, useStores } from "../hooks"
 import type { Store } from "../types"
 import { Link, useNavigate } from "react-router-dom"
+import { t } from "@/lib/i18n"
 
 function getManagerLabel(store: Store) {
   // Prefer sales person (store staff) over manager_id
@@ -25,8 +26,7 @@ function getManagerLabel(store: Store) {
   const manager = store.manager_id
   if (!manager) return "-"
   if (typeof manager === "string") return manager
-  if (manager.name && manager.email)
-    return `${manager.name} (${manager.email})`
+  if (manager.name && manager.email) return `${manager.name} (${manager.email})`
   return manager.name || manager.email || manager._id || "-"
 }
 
@@ -42,34 +42,36 @@ export function StoreTable({ onEdit }: StoreTableProps) {
 
   const columns: ColumnDef<Store>[] = [
     {
-      header: "Code",
+      header: t("Code"),
       cell: (store) => (
         <span className="font-mono font-medium">{store.code || "-"}</span>
       ),
       className: "w-[80px]",
     },
     {
-      header: "Name",
+      header: t("Name"),
       cell: (store) => (
         <Link
-        to={`/stores/${store._id}`}
-        className="font-medium text-primary underline-offset-4 hover:underline"
-      >
-        {store.name}
-      </Link>
+          to={`/stores/${store._id}`}
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {store.name}
+        </Link>
       ),
     },
     {
-      header: "Address",
+      header: t("Address"),
       cell: (store) => store.address || "-",
     },
     {
-      header: "Currency",
+      header: t("Currency"),
       cell: (store) =>
         store.defaultCurrency ? (
-          <span className="font-mono text-xs uppercase">{store.defaultCurrency}</span>
+          <span className="font-mono text-xs uppercase">
+            {store.defaultCurrency}
+          </span>
         ) : (
-          <span className="text-muted-foreground text-xs">-</span>
+          <span className="text-xs text-muted-foreground">-</span>
         ),
       className: "w-[80px]",
     },
@@ -77,18 +79,18 @@ export function StoreTable({ onEdit }: StoreTableProps) {
       header: "PEDS",
       cell: (store) =>
         store.pedsEnabled ? (
-          <StatusLabel tone="positive">On</StatusLabel>
+          <StatusLabel tone="positive">{t("On")}</StatusLabel>
         ) : (
-          <span className="text-muted-foreground text-xs">-</span>
+          <span className="text-xs text-muted-foreground">-</span>
         ),
       className: "w-[60px]",
     },
     {
-      header: "Manager",
+      header: t("Manager"),
       cell: (store) => getManagerLabel(store),
     },
     {
-      header: "Actions",
+      header: t("Actions"),
       className: "w-[120px] text-right",
       cell: (store) => (
         <div className="flex justify-end gap-2">
@@ -115,16 +117,16 @@ export function StoreTable({ onEdit }: StoreTableProps) {
         columns={columns}
         keyExtractor={(store) => store._id}
         loading={isLoading}
-        emptyMessage="No stores yet"
+        emptyMessage={t("No stores yet")}
         mobileRow={(store) => ({
           name: store.name,
           title: store.name,
           detail: [store.code, store.address].filter(Boolean).join(" · "),
           onPress: () => navigate(`/stores/${store._id}`),
           actions: [
-            { label: "Edit", icon: Pencil, onSelect: () => onEdit(store) },
+            { label: t("Edit"), icon: Pencil, onSelect: () => onEdit(store) },
             {
-              label: "Delete",
+              label: t("Delete"),
               icon: Trash2,
               destructive: true,
               onSelect: () => setDeleteId(store._id),
@@ -136,14 +138,14 @@ export function StoreTable({ onEdit }: StoreTableProps) {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this store?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete this store?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this store.
+              {t("This action permanently deletes this store.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -152,7 +154,7 @@ export function StoreTable({ onEdit }: StoreTableProps) {
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

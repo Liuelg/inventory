@@ -15,6 +15,7 @@ import {
 import { useLocation } from "react-router-dom"
 import { useEInvoicingStatus } from "@/features/einvoices/hooks"
 import { useAuthSession } from "./use-auth-session.ts"
+import { t } from "@/lib/i18n"
 
 export type UserRole = "admin" | "sales" | "stock"
 
@@ -29,82 +30,82 @@ export type SidebarNavItem = {
 
 const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   {
-    title: "My store",
+    title: t("My store"),
     to: "/my-store",
     icon: Store,
-    tooltip: "My store",
+    tooltip: t("My store"),
     end: true,
     roles: ["sales"],
   },
   {
-    title: "Home",
+    title: t("Home"),
     to: "/",
     icon: HomeIcon,
-    tooltip: "Home",
+    tooltip: t("Home"),
     end: true,
     roles: ["admin"],
   },
   {
-    title: "Accounts",
+    title: t("Accounts"),
     to: "/accounts",
     icon: Users,
-    tooltip: "Accounts",
+    tooltip: t("Accounts"),
     roles: ["admin"],
   },
   {
-    title: "Categories",
+    title: t("Categories"),
     to: "/category",
     icon: ListIcon,
-    tooltip: "Categories",
+    tooltip: t("Categories"),
     roles: ["admin", "stock"],
   },
   {
-    title: "Products",
+    title: t("Products"),
     to: "/products",
     icon: Package,
-    tooltip: "Products",
+    tooltip: t("Products"),
     roles: ["admin", "stock"],
   },
   {
-    title: "Stores",
+    title: t("Stores"),
     to: "/stores",
     icon: Building2,
-    tooltip: "Stores",
+    tooltip: t("Stores"),
     roles: ["admin"],
   },
   {
-    title: "Sales",
+    title: t("Sales"),
     to: "/sales",
     icon: ShoppingCart,
-    tooltip: "Sales",
+    tooltip: t("Sales"),
     roles: ["admin", "sales"],
   },
   {
-    title: "Tax invoices",
+    title: t("Tax invoices"),
     to: "/tax-invoices",
     icon: ReceiptText,
-    tooltip: "Tax invoices",
+    tooltip: t("Tax invoices"),
     roles: ["admin", "sales"],
   },
   {
-    title: "Stock in",
+    title: t("Stock in"),
     to: "/good-ins",
     icon: Truck,
-    tooltip: "Stock in",
+    tooltip: t("Stock in"),
     roles: ["admin", "sales"],
   },
   {
-    title: "Stockouts",
+    title: t("Stockouts"),
     to: "/stockouts",
     icon: ArrowUpFromLine,
-    tooltip: "Stockouts",
+    tooltip: t("Stockouts"),
     roles: ["admin", "stock"],
   },
   {
-    title: "Reports",
+    title: t("Reports"),
     to: "/reports",
     icon: BarChart3,
-    tooltip: "Reports",
+    tooltip: t("Reports"),
     roles: ["admin", "sales"],
   },
 ]

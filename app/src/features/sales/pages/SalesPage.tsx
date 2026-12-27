@@ -21,6 +21,7 @@ import { useProducts } from "@/features/products/hooks"
 import { exportSalesToExcel } from "../utils"
 import type { Sale, SaleLineItemRow } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
+import { t } from "@/lib/i18n"
 
 const DEFAULT_RATES = { eur: 1, usd: 1, birr: 1, visa: 1, gbp: 1 }
 
@@ -152,9 +153,9 @@ export function SalesPage() {
   return (
     <div className="page-fill w-full min-w-0 gap-4">
       <PageHeader
-        title="Sales"
-        description="Sales and invoices"
-        action={{ label: "New sale", onClick: openAdd }}
+        title={t("Sales")}
+        description={t("Sales and invoices")}
+        action={{ label: t("New sale"), onClick: openAdd }}
       >
         <div className="flex w-full items-center gap-2 md:w-auto">
           <Button
@@ -165,7 +166,7 @@ export function SalesPage() {
             className="shrink-0"
           >
             <ListFilter strokeWidth={1.5} />
-            Filters
+            {t("Filters")}
             {activeFilterCount > 0 && (
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-brand px-1 font-mono text-[11px] text-brand-foreground">
                 {activeFilterCount}
@@ -181,11 +182,11 @@ export function SalesPage() {
             size="sm"
             onClick={handleExport}
             disabled={filteredSales.length === 0}
-            aria-label="Export to Excel"
+            aria-label={t("Export to Excel")}
             className="max-md:w-10 max-md:px-0"
           >
             <Download strokeWidth={1.5} />
-            <span className="max-md:hidden">Export</span>
+            <span className="max-md:hidden">{t("Export")}</span>
           </Button>
         </div>
       </PageHeader>
@@ -194,14 +195,14 @@ export function SalesPage() {
         <div className="grid shrink-0 grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 md:flex md:flex-row md:items-end">
           <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
             <Label className="text-xs text-muted-foreground">
-              Sales person
+              {t("Sales person")}
             </Label>
             <Select value={salesPerson} onValueChange={setSalesPerson}>
               <SelectTrigger>
-                <SelectValue placeholder="All sales persons" />
+                <SelectValue placeholder={t("All sales persons")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="all">{t("All")}</SelectItem>
                 {salesPersons.map((name) => (
                   <SelectItem key={name} value={name}>
                     {name}
@@ -212,7 +213,7 @@ export function SalesPage() {
           </div>
 
           <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
-            <Label className="text-xs text-muted-foreground">From</Label>
+            <Label className="text-xs text-muted-foreground">{t("From")}</Label>
             <Input
               type="date"
               value={startDate}
@@ -221,7 +222,7 @@ export function SalesPage() {
           </div>
 
           <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
-            <Label className="text-xs text-muted-foreground">To</Label>
+            <Label className="text-xs text-muted-foreground">{t("To")}</Label>
             <Input
               type="date"
               value={endDate}
@@ -231,14 +232,14 @@ export function SalesPage() {
 
           <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
             <Label className="text-xs text-muted-foreground">
-              Product
+              {t("Product")}
             </Label>
             <Select value={product} onValueChange={setProduct}>
               <SelectTrigger>
-                <SelectValue placeholder="All products" />
+                <SelectValue placeholder={t("All products")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="all">{t("All")}</SelectItem>
                 {products?.map((p) => (
                   <SelectItem key={p._id} value={p._id}>
                     {p.name}
@@ -261,7 +262,7 @@ export function SalesPage() {
                 }}
               >
                 <X className="mr-1 h-4 w-4" />
-                Clear
+                {t("Clear")}
               </Button>
             </div>
           )}

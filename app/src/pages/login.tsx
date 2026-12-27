@@ -35,6 +35,7 @@ import {
   DEMO_PASSWORD,
   IS_DEMO,
 } from "@/lib/demo.ts"
+import { t } from "@/lib/i18n"
 
 export function LoginPage() {
   const [company, setCompany] = useState<Company | null>(() =>
@@ -70,7 +71,7 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
       onFound(await findCompany(code))
     } catch (error) {
       setServerError(
-        error instanceof Error ? error.message : "Failed to find the company"
+        error instanceof Error ? error.message : t("Failed to find the company")
       )
     }
   }
@@ -78,20 +79,22 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
   return (
     <Card>
       <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">Your company</CardTitle>
+        <CardTitle className="text-lg font-medium">
+          {t("Your company")}
+        </CardTitle>
         <CardDescription>
-          Enter the code your administrator gave you
+          {t("Enter the code your administrator gave you")}
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="flex flex-col gap-4 py-6">
           {serverError ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {serverError}
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="company-code">Company code</Label>
+            <Label htmlFor="company-code">{t("Company code")}</Label>
             <Input
               id="company-code"
               type="text"
@@ -105,7 +108,7 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
               {...register("code")}
             />
             {errors.code ? (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {errors.code.message}
               </p>
             ) : null}
@@ -113,12 +116,12 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
         </CardContent>
         <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Checking…" : "Continue"}
+            {isSubmitting ? t("Checking…") : t("Continue")}
           </Button>
           {/* The phone app has no address bar to open /owner with */}
           {isNative ? (
             <Button asChild variant="link" size="sm">
-              <Link to="/owner">Owner sign in</Link>
+              <Link to="/owner">{t("Owner sign in")}</Link>
             </Button>
           ) : null}
         </CardFooter>
@@ -165,7 +168,7 @@ function AccountStep({
       navigate("/", { replace: true })
     } catch (error) {
       setServerError(
-        error instanceof Error ? error.message : "Failed to sign in"
+        error instanceof Error ? error.message : t("Failed to sign in")
       )
     }
   }
@@ -174,10 +177,10 @@ function AccountStep({
     <Card>
       <CardHeader className="border-b pb-4">
         <CardTitle className="text-lg font-medium">
-          Sign in to {company.name}
+          {t("Sign in to {0}", company.name)}
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span>Use your email or phone number</span>
+          <span>{t("Use your email or phone number")}</span>
           {IS_DEMO ? null : (
             <Button
               type="button"
@@ -186,7 +189,7 @@ function AccountStep({
               className="h-auto p-0"
               onClick={onChangeCompany}
             >
-              Change company
+              {t("Change company")}
             </Button>
           )}
         </CardDescription>
@@ -194,11 +197,11 @@ function AccountStep({
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="flex flex-col gap-4 py-6">
           {IS_DEMO ? (
-            <div className="bg-muted/50 flex flex-col gap-2 rounded-md border p-3">
+            <div className="flex flex-col gap-2 rounded-md border bg-muted/50 p-3">
               <p className="text-sm font-medium">
                 Demo: sign in with one click
               </p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-xs text-muted-foreground">
                 Sample data only, reset every day
               </p>
               <div className="flex flex-col gap-2">
@@ -218,7 +221,7 @@ function AccountStep({
                   >
                     <span className="flex flex-col">
                       <span>{account.role}</span>
-                      <span className="text-muted-foreground text-xs font-normal">
+                      <span className="text-xs font-normal text-muted-foreground">
                         {account.description}
                       </span>
                     </span>
@@ -228,28 +231,28 @@ function AccountStep({
             </div>
           ) : null}
           {serverError ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {serverError}
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="login-identifier">Email or phone</Label>
+            <Label htmlFor="login-identifier">{t("Email or phone")}</Label>
             <Input
               id="login-identifier"
               type="text"
               autoComplete="username"
-              placeholder="you@example.com or +2519..."
+              placeholder={t("you@example.com or +2519...")}
               aria-invalid={Boolean(errors.identifier)}
               {...register("identifier")}
             />
             {errors.identifier ? (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {errors.identifier.message}
               </p>
             ) : null}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="login-password">Password</Label>
+            <Label htmlFor="login-password">{t("Password")}</Label>
             <Input
               id="login-password"
               type="password"
@@ -258,7 +261,7 @@ function AccountStep({
               {...register("password")}
             />
             {errors.password ? (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {errors.password.message}
               </p>
             ) : null}
@@ -266,7 +269,7 @@ function AccountStep({
         </CardContent>
         <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in…" : "Sign in"}
+            {isSubmitting ? t("Signing in…") : t("Sign in")}
           </Button>
         </CardFooter>
       </form>

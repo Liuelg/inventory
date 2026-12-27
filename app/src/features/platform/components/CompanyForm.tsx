@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateCompany, useUpdateCompany } from "../hooks"
 import type { PlatformCompany } from "../types"
+import { t } from "@/lib/i18n"
 
 interface CompanyFormProps {
   editing: PlatformCompany | null
@@ -57,25 +58,31 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit company" : "Add company"}</DialogTitle>
+          <DialogTitle>
+            {editing ? t("Edit company") : t("Add company")}
+          </DialogTitle>
           <DialogDescription>
             {editing
-              ? "If you change the code, staff need the new one the next time they sign in"
-              : "The company starts empty, with one admin who can add the rest"}
+              ? t(
+                  "If you change the code, staff need the new one the next time they sign in"
+                )
+              : t(
+                  "The company starts empty, with one admin who can add the rest"
+                )}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error.message}
             </p>
           ) : null}
           <div className="grid gap-2">
-            <Label htmlFor="company-name">Company name</Label>
+            <Label htmlFor="company-name">{t("Company name")}</Label>
             <Input {...field("name")} maxLength={80} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="company-code">Company code</Label>
+            <Label htmlFor="company-code">{t("Company code")}</Label>
             <Input
               {...field("code")}
               className="font-mono uppercase"
@@ -84,21 +91,20 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
               spellCheck={false}
               aria-describedby="company-code-hint"
             />
-            <p
-              id="company-code-hint"
-              className="text-xs text-muted-foreground"
-            >
-              What staff enter before signing in. Letters, numbers and dashes
+            <p id="company-code-hint" className="text-xs text-muted-foreground">
+              {t(
+                "What staff enter before signing in. Letters, numbers and dashes"
+              )}
             </p>
           </div>
           {editing ? null : (
             <>
               <div className="grid gap-2">
-                <Label htmlFor="company-adminName">Admin name</Label>
+                <Label htmlFor="company-adminName">{t("Admin name")}</Label>
                 <Input {...field("adminName")} autoComplete="off" />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="company-adminEmail">Admin email</Label>
+                <Label htmlFor="company-adminEmail">{t("Admin email")}</Label>
                 <Input
                   {...field("adminEmail")}
                   type="email"
@@ -107,7 +113,7 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="company-adminPassword">
-                  Admin password (at least 8 characters)
+                  {t("Admin password (at least 8 characters)")}
                 </Label>
                 <Input
                   {...field("adminPassword")}
@@ -120,10 +126,14 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
           )}
           <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : editing ? "Save" : "Add company"}
+              {isPending
+                ? t("Saving…")
+                : editing
+                  ? t("Save")
+                  : t("Add company")}
             </Button>
           </FormActions>
         </form>
