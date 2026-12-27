@@ -1,4 +1,5 @@
-import { dateLocale, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
+import { formatDate } from "@/lib/date"
 import { useCallback, useState } from "react"
 import { PageHeader } from "@/components/PageHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -22,9 +23,9 @@ const REPORT_TITLES: Record<string, string> = {
 }
 
 /** "2026-12-27", read as a local day */
-function formatDate(value?: string) {
+function formatLocalDay(value?: string) {
   if (!value) return ""
-  return new Date(`${value}T00:00:00`).toLocaleDateString(dateLocale, {
+  return formatDate(`${value}T00:00:00`, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -70,10 +71,10 @@ export function ReportsPage() {
             {REPORT_TITLES[report.type]}
             <span className="block text-sm font-normal text-muted-foreground">
               {report.type === "remaining"
-                ? t("As of {0}", formatDate(params?.endDate))
+                ? t("As of {0}", formatLocalDay(params?.endDate))
                 : params?.startDate === params?.endDate
-                  ? formatDate(params?.startDate)
-                  : `${formatDate(params?.startDate)} – ${formatDate(params?.endDate)}`}
+                  ? formatLocalDay(params?.startDate)
+                  : `${formatLocalDay(params?.startDate)} – ${formatLocalDay(params?.endDate)}`}
             </span>
           </h2>
           <Button

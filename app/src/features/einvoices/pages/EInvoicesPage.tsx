@@ -2,6 +2,7 @@ import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { Button } from "@/components/ui/button"
 import { useAuthSession } from "@/hooks/use-auth-session"
+import { formatDateTime } from "@/lib/date"
 import { formatAmount, formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EInvoiceBadge } from "../components/EInvoiceBadge"
@@ -56,7 +57,7 @@ const columns: ColumnDef<EInvoice>[] = [
   },
   {
     header: t("Date"),
-    cell: (i) => new Date(i.issuedAt).toLocaleString(),
+    cell: (i) => formatDateTime(i.issuedAt),
     className: "hidden md:table-cell",
   },
 ]

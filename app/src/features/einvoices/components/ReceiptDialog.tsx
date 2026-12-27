@@ -14,6 +14,7 @@ import { renderReceipt } from "../receipt"
 import type { EInvoice } from "../types"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatDateTime } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 function Receipt({ invoice }: { invoice: EInvoice }) {
@@ -113,7 +114,7 @@ function describe(invoice: EInvoice) {
     case "submitting":
       return t(
         "The sale is saved. The receipt appears here once the invoice is registered. Deadline: {0}.",
-        new Date(invoice.dueAt).toLocaleString()
+        formatDateTime(invoice.dueAt)
       )
     case "rejected":
       return t(

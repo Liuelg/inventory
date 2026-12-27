@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/date"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { Button } from "@/components/ui/button"
@@ -76,7 +77,7 @@ export function StockTable({ onEdit }: StockTableProps) {
     {
       header: "Date",
       cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString() : "—",
+        s.date ? formatDate(s.date) : "—",
       className: "w-[120px]",
     },
     {

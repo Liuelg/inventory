@@ -1,9 +1,10 @@
-import { dateLocale, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { Link } from "react-router-dom"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDailySales } from "@/features/dashboard/hooks"
 import { LOW_STOCK_LIMIT, type DailySalesRow } from "@/features/dashboard/types"
+import { formatDate } from "@/lib/date"
 import { formatAmount, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -38,7 +39,7 @@ function RevenueTag({
   loading: boolean
 }) {
   const amount = formatAmount(total)
-  const today = new Date().toLocaleDateString(dateLocale, {
+  const today = formatDate(new Date(), {
     weekday: "long",
     month: "long",
     day: "numeric",

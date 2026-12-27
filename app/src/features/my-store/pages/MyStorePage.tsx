@@ -4,7 +4,7 @@ import { ChevronRight, Search, Truck } from "lucide-react"
 import { StatGrid } from "@/components/StatGrid"
 import { Input } from "@/components/ui/input"
 import { useStockouts } from "@/features/stockouts/hooks"
-import { formatAmount } from "@/lib/format"
+import { ITEM_COUNT_LABEL, formatAmount } from "@/lib/format"
 import { PageHeader } from "@/components/PageHeader"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
@@ -136,7 +136,7 @@ export function MyStorePage() {
               value: formatAmount(getTotalValue(items)),
             },
             { label: t("Products"), value: formatAmount(items.length) },
-            { label: t("Items"), value: formatAmount(getTotalItems(items)) },
+            { label: ITEM_COUNT_LABEL, value: formatAmount(getTotalItems(items)) },
           ]}
         />
       ) : null}

@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from "react"
 import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -810,11 +811,10 @@ export function SalesForm({
           {editing && (
             <div className="grid gap-2">
               <Label htmlFor="sale-date">{t("Sale date")}</Label>
-              <Input
+              <DateInput
                 id="sale-date"
-                type="date"
                 value={form.date}
-                onChange={(e) => setField("date", e.target.value)}
+                onChange={(value) => setField("date", value)}
               />
             </div>
           )}

@@ -9,7 +9,8 @@ import { PhoneHome } from "@/features/dashboard/components/PhoneHome"
 import { useDailySales, useMonthlySales } from "@/features/dashboard/hooks"
 import { LOW_STOCK_LIMIT, type DailySalesRow } from "@/features/dashboard/types"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { dateLocale, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
+import { formatDate } from "@/lib/date"
 import { plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -185,7 +186,7 @@ function DesktopHome() {
     (row) => row.productsInStock <= LOW_STOCK_LIMIT
   ).length
   const storeCount = plural(data.length, "store")
-  const today = new Date().toLocaleDateString(dateLocale, {
+  const today = formatDate(new Date(), {
     weekday: "long",
     month: "long",
     day: "numeric",

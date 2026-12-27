@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table"
 import type { ReportTransaction } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
+import { formatDate } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 function formatProductLabel(name: string, price?: number): string {
@@ -54,7 +55,7 @@ export function ReportTransactionsTable({ data }: Props) {
               <span>{transaction.storeName}</span>
               <span>
                 {transaction.date
-                  ? new Date(transaction.date).toLocaleDateString("en-US")
+                  ? formatDate(transaction.date)
                   : "—"}
               </span>
             </div>

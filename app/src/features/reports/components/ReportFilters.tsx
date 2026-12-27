@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import type { ReportType, ReportParams } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
 import { BarChart3 } from "lucide-react"
+import { startOfMonth, toDateValue } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 const REPORT_TYPES: { value: ReportType; label: string }[] = [
@@ -33,13 +34,6 @@ const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   gbp: "GBP (£)",
 }
 
-function formatDateInput(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${year}-${month}-${day}`
-}
-
 function daysAgo(days: number) {
   const date = new Date()
   date.setDate(date.getDate() - days)
@@ -54,7 +48,7 @@ const PRESETS: { label: string; range: () => [Date, Date] }[] = [
     label: t("This month"),
     range: () => {
       const now = new Date()
-      return [new Date(now.getFullYear(), now.getMonth(), 1), now]
+      return [startOfMonth(now), now]
     },
   },
 ]
@@ -70,8 +64,8 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
   const userStore = session?.store
 
   const [type, setType] = useState<ReportType>("sales")
-  const [startDate, setStartDate] = useState(formatDateInput(new Date()))
-  const [endDate, setEndDate] = useState(formatDateInput(new Date()))
+  const [startDate, setStartDate] = useState(toDateValue(new Date()))
+  const [endDate, setEndDate] = useState(toDateValue(new Date()))
   const [store, setStore] = useState<string>(userStore || "all")
   const [currency, setCurrency] = useState<CurrencyCode>("usd")
 
@@ -132,7 +126,7 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
               className="col-span-2 flex gap-2 xl:col-span-full"
             >
               {PRESETS.map(({ label, range }) => {
-                const [start, end] = range().map(formatDateInput)
+                const [start, end] = range().map(toDateValue)
                 const selected = start === startDate && end === endDate
                 return (
                   <button
@@ -158,21 +152,19 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
 
             <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="report-start-date">{t("From")}</Label>
-              <Input
+              <DateInput
                 id="report-start-date"
-                type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={setStartDate}
               />
             </div>
 
             <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="report-end-date">{t("To")}</Label>
-              <Input
+              <DateInput
                 id="report-end-date"
-                type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={setEndDate}
               />
             </div>
           </>

@@ -13,7 +13,7 @@ const STORAGE_KEY = "language"
 export const language: Language =
   localStorage.getItem(STORAGE_KEY) === "am" ? "am" : "en"
 
-/** For dates. Times and numbers stay as they are written in English. */
+/** For names of days and months; see lib/date.ts for dates. Times and numbers stay as they are written in English. */
 export const dateLocale = language === "am" ? "am-ET" : "en-US"
 
 document.documentElement.lang = language

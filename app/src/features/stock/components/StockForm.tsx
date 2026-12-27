@@ -1,5 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Trash2, Search, Check } from "lucide-react"
@@ -629,11 +630,10 @@ export function StockForm({
 
           <div className="grid gap-2 max-w-[240px]">
             <Label htmlFor="stock-date" className="font-medium">Date</Label>
-            <Input
+            <DateInput
               id="stock-date"
-              type="date"
               value={form.date}
-              onChange={(e) => setField("date", e.target.value)}
+              onChange={(value) => setField("date", value)}
             />
           </div>
 

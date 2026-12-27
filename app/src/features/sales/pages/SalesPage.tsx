@@ -4,7 +4,7 @@ import { SalesTable } from "../components/SalesTable"
 import { SalesForm } from "../components/SalesForm"
 import { CurrencySelector } from "../components/CurrencySelector"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -214,20 +214,12 @@ export function SalesPage() {
 
           <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
             <Label className="text-xs text-muted-foreground">{t("From")}</Label>
-            <Input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
+            <DateInput value={startDate} onChange={setStartDate} />
           </div>
 
           <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
             <Label className="text-xs text-muted-foreground">{t("To")}</Label>
-            <Input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
+            <DateInput value={endDate} onChange={setEndDate} />
           </div>
 
           <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">

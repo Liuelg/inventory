@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/date"
 import { formatAmount, formatDay, plural } from "@/lib/format"
 import { FormActions } from "@/components/ui/form-actions"
 import { StatusLabel } from "@/components/StatusLabel"
@@ -130,7 +131,7 @@ export function GoodInTable() {
     {
       header: t("Date"),
       cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString("en-US") : "-",
+        s.date ? formatDate(s.date) : "-",
       className: "w-[120px]",
     },
     {
@@ -253,7 +254,7 @@ export function GoodInTable() {
                 <div className="text-sm">
                   <p className="text-muted-foreground">{t("Accepted at")}</p>
                   <p className="font-medium">
-                    {new Date(viewing.accepted_at).toLocaleString()}
+                    {formatDateTime(viewing.accepted_at)}
                   </p>
                 </div>
               ) : null}

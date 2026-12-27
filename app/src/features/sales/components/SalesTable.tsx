@@ -21,7 +21,14 @@ import {
 import { Pencil, ReceiptText, Trash2, Eye } from "lucide-react"
 import type { MobileRow } from "@/components/MobileList"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { formatAmount, formatDay, formatTime, plural } from "@/lib/format"
+import { formatDate } from "@/lib/date"
+import {
+  ITEM_COUNT_LABEL,
+  formatAmount,
+  formatDay,
+  formatTime,
+  plural,
+} from "@/lib/format"
 import { useDeleteSale } from "../hooks"
 import { EInvoiceBadge } from "@/features/einvoices/components/EInvoiceBadge"
 import { useAuthSession } from "@/hooks/use-auth-session"
@@ -376,7 +383,7 @@ export function SalesTable({
       className: "hidden md:table-cell",
     },
     {
-      header: t("Items"),
+      header: ITEM_COUNT_LABEL,
       cell: (sale) => getTotalItems(sale),
       className: "hidden w-[60px] text-right sm:table-cell",
     },
@@ -412,7 +419,7 @@ export function SalesTable({
       header: t("Date"),
       cell: (sale) =>
         sale.date_time
-          ? new Date(sale.date_time).toLocaleDateString("en-US")
+          ? formatDate(sale.date_time)
           : "-",
       className: "w-[120px] hidden sm:table-cell",
     },
@@ -537,7 +544,7 @@ export function SalesTable({
       header: t("Date"),
       cell: (row) =>
         row.sale.date_time
-          ? new Date(row.sale.date_time).toLocaleDateString("en-US")
+          ? formatDate(row.sale.date_time)
           : "-",
       className: "w-[120px] hidden sm:table-cell",
     },

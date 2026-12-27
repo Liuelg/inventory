@@ -1,4 +1,10 @@
-import { formatAmount, formatDay, plural } from "@/lib/format"
+import { formatDate } from "@/lib/date"
+import {
+  ITEM_COUNT_LABEL,
+  formatAmount,
+  formatDay,
+  plural,
+} from "@/lib/format"
 import { StatusLabel } from "@/components/StatusLabel"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
@@ -111,7 +117,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
     {
       header: t("Date"),
       cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString("en-US") : "-",
+        s.date ? formatDate(s.date) : "-",
       className: "w-[120px]",
     },
     {
@@ -220,7 +226,7 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
                   <p className="font-medium">{formatDay(viewing.date)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">{t("Items")}</p>
+                  <p className="text-muted-foreground">{ITEM_COUNT_LABEL}</p>
                   <p className="font-medium">{getTotalItems(viewing)}</p>
                 </div>
               </div>
