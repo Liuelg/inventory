@@ -13,10 +13,13 @@ services:
     restart: unless-stopped
     environment:
       - PORT=3000
-      - MONGO_URI=mongodb://mongo:27017/inventory_erp
+      - MONGO_URI=mongodb://mongo:27017/inventory_erp${ERP_DEMO:+_demo}
       - JWT_SECRET=${ERP_JWT_SECRET:?Set ERP_JWT_SECRET in .env (use a different value from the live JWT_SECRET)}
       - JWT_EXPIRES_IN=1d
       - EINVOICE_PROVIDER=off
+      # ERP_DEMO=true in .env: anyone signs in with one click, sample data only,
+      # reset every day. It uses a database of its own.
+      - DEMO_MODE=${ERP_DEMO:-false}
       - NODE_ENV=production
     expose:
       - "3000"
@@ -64,6 +67,8 @@ services:
     build:
       context: .
       dockerfile: nginx/Dockerfile
+      args:
+        VITE_DEMO_MODE: ${ERP_DEMO:-false}
     restart: unless-stopped
     ports:
       - "${ERP_PORT:-8090}:80"

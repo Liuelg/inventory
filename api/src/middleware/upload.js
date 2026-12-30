@@ -1,6 +1,7 @@
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import { DEMO_MODE } from "../demo/config.js";
 import { keepCompany } from "../tenancy/context.js";
 import { MAX_DOCUMENT_MB } from "../services/documents.js";
 
@@ -10,6 +11,9 @@ fs.mkdirSync(productsDir, { recursive: true });
 fs.mkdirSync(salesDir, { recursive: true });
 
 const fileFilter = (_req, file, cb) => {
+  // Anyone can sign in to the demo, and these folders are public: the picture
+  // is left out, the sale itself is saved
+  if (DEMO_MODE) return cb(null, false);
   if (file.mimetype.startsWith("image/")) cb(null, true);
   else cb(new Error("Only image files are allowed"), false);
 };

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import process from 'node:process';
 import rateLimit from 'express-rate-limit';
+import { DEMO_MODE } from '../demo/config.js';
 import User from '../models/User.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { findActiveCompany, publicCompany } from '../services/companies.js';
@@ -15,6 +16,8 @@ const router = Router();
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20, // 20 attempts per window
+  // Demo visitors on one connection share this limit: count only wrong passwords
+  skipSuccessfulRequests: DEMO_MODE,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many attempts, please try again later.' },

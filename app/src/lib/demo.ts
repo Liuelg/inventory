@@ -34,4 +34,14 @@ export const DEMO_ACCOUNTS = [
     identifier: "sales.downtown@demo.com",
     description: "A store's shelf, sales and incoming stock",
   },
+  {
+    role: "HR",
+    identifier: "hr@demo.com",
+    description: "Employees, attendance and payroll",
+  },
+  {
+    role: "Finance",
+    identifier: "finance@demo.com",
+    description: "Income, expenses, payroll and reports",
+  },
 ] as const

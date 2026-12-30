@@ -31,6 +31,18 @@ For an empty company, create the owner's sign-in, then add the company at `/owne
 docker compose -f docker-compose.erp.yml exec backend node create-owner.js you@example.com
 ```
 
+## Let visitors in without a password
+
+```bash
+cd ~/inventory-erp && git pull
+echo "ERP_DEMO=true" >> .env
+docker compose -f docker-compose.erp.yml up -d --build
+```
+
+The sign-in page then has one button per role. Everyone shares the same sample data, which is reset every night at 03:00 server time. Visitors can't upload files or change passwords.
+
+This uses its own database (`inventory_erp_demo`). What was entered before stays in `inventory_erp` and is back after removing the `ERP_DEMO` line and running the last command again. Never enter real data while visitors can sign in.
+
 ## Update
 
 ```bash
