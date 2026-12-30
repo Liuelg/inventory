@@ -1,3 +1,4 @@
+import { SwitchField } from "@/components/erp"
 import { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -54,7 +55,10 @@ const initialState: GoodInFormState = {
 function getInitialState(editing?: GoodIn | null): GoodInFormState {
   if (!editing) return { ...initialState }
   return {
-    storeId: typeof editing.store === "string" ? editing.store : editing.store?._id ?? "",
+    storeId:
+      typeof editing.store === "string"
+        ? editing.store
+        : (editing.store?._id ?? ""),
     items: editing.items.length
       ? editing.items.map((i) => ({
           item_id: i.item_id,
@@ -209,7 +213,7 @@ export function GoodInForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-fit max-w-[95vw]">
+      <DialogContent className="max-h-[90vh] w-fit max-w-[95vw] overflow-auto">
         <DialogHeader>
           <DialogTitle>
             {editing ? "Edit Stock In" : "Add Stock In"}
@@ -222,7 +226,7 @@ export function GoodInForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {error}
             </p>
           ) : null}
@@ -246,18 +250,11 @@ export function GoodInForm({
             </Select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              id="goodin-accepted"
-              type="checkbox"
-              checked={form.is_accepted}
-              onChange={(e) => setField("is_accepted", e.target.checked)}
-              className="h-4 w-4 rounded border-border"
-            />
-            <Label htmlFor="goodin-accepted" className="cursor-pointer">
-              Accepted
-            </Label>
-          </div>
+          <SwitchField
+            label="Accepted"
+            checked={form.is_accepted}
+            onChange={(isOn) => setField("is_accepted", isOn)}
+          />
 
           <Label>Items</Label>
 
@@ -268,7 +265,7 @@ export function GoodInForm({
             return (
               <div
                 key={index}
-                className="grid grid-cols-[auto_90px_90px_36px] gap-3 items-end"
+                className="grid grid-cols-[auto_90px_90px_36px] items-end gap-3"
               >
                 <div className="grid gap-1">
                   <Label className="text-xs">Product</Label>
@@ -281,7 +278,11 @@ export function GoodInForm({
                     </SelectTrigger>
                     <SelectContent>
                       {sortedProducts.map((p) => (
-                        <SelectItem key={p._id} value={p._id} textValue={formatProductLabel(p)}>
+                        <SelectItem
+                          key={p._id}
+                          value={p._id}
+                          textValue={formatProductLabel(p)}
+                        >
                           {formatProductLabel(p)}
                         </SelectItem>
                       ))}
@@ -342,12 +343,7 @@ export function GoodInForm({
             )
           })}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={addItem}>
             + Add Item
           </Button>
 
@@ -359,7 +355,7 @@ export function GoodInForm({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" pending={isPending}>
               {editing ? "Update" : "Create"}
             </Button>
           </div>

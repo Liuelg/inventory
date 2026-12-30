@@ -1,11 +1,5 @@
 import { useState } from "react"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ErrorText, FilterSelect } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,8 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Settings, RefreshCw } from "lucide-react"
-import { useCurrencyRates, useUpdateCurrencyRates, useSyncCurrencyRates } from "@/features/currency/hooks"
+import { Settings } from "lucide-react"
+import {
+  useCurrencyRates,
+  useUpdateCurrencyRates,
+  useSyncCurrencyRates,
+} from "@/features/currency/hooks"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import type { CurrencyCode, CurrencyRates } from "@/features/currency/types"
 
@@ -28,6 +26,8 @@ const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   visa: "Visa ($)",
   gbp: "GBP (£)",
 }
+
+const CODES = Object.keys(CURRENCY_LABELS) as CurrencyCode[]
 
 const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
   eur: "€",
@@ -67,6 +67,8 @@ export function CurrencySelector({ value, onChange }: Props) {
     if (latestRates) {
       setFormRates({ ...latestRates })
     }
+    updateRates.reset()
+    syncRates.reset()
     setSettingsOpen(true)
   }
 
@@ -81,55 +83,56 @@ export function CurrencySelector({ value, onChange }: Props) {
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Select value={value} onValueChange={(v) => onChange(v as CurrencyCode)}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Select currency" />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(CURRENCY_LABELS) as CurrencyCode[]).map((code) => (
-              <SelectItem key={code} value={code}>
-                {CURRENCY_LABELS[code]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex items-center justify-end gap-1">
+        <FilterSelect
+          label="Show totals in"
+          className="w-32 min-w-0 shrink"
+          value={value}
+          onChange={(v) => onChange(v as CurrencyCode)}
+          options={CODES.map((code) => ({
+            value: code,
+            label: CURRENCY_LABELS[code],
+          }))}
+        />
 
         {isAdmin && (
           <Button
             variant="ghost"
             size="icon"
+            className="size-10"
             onClick={openSettings}
-            title="Edit exchange rates"
+            aria-label="Edit exchange rates"
           >
-            <Settings className="h-4 w-4" />
+            <Settings strokeWidth={1.5} />
           </Button>
         )}
       </div>
 
       {isAdmin && (
         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <DialogContent className="sm:max-w-[400px]">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Exchange Rates</DialogTitle>
+              <DialogTitle>Exchange rates</DialogTitle>
               <DialogDescription>
-                Set how much 1 USD equals in each currency. These rates are used
-                to convert sale totals. "Sync from Frankfurter" fetches EUR
-                automatically — Birr must be entered manually.
+                What 1 USD is worth in each currency. Sale totals are converted
+                with these rates.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-3 py-2">
-              <p className="text-xs text-muted-foreground">
-                Example: if 1 USD = 55 Birr, enter 55 for BIRR.
-              </p>
+            <div className="divide-y divide-border border-y border-border">
               {(Object.keys(formRates) as CurrencyCode[]).map((code) => (
-                <div key={code} className="grid gap-1.5">
-                  <Label htmlFor={`rate-${code}`}>{CURRENCY_LABELS[code]}</Label>
+                <div
+                  key={code}
+                  className="flex items-center justify-between gap-4 py-2"
+                >
+                  <Label htmlFor={`rate-${code}`} className="font-normal">
+                    {CURRENCY_LABELS[code]}
+                  </Label>
                   <Input
                     id={`rate-${code}`}
                     type="number"
                     min="0.0001"
                     step="any"
+                    className="w-36 text-right font-sans text-sm tabular-nums"
                     value={formRates[code]}
                     onChange={(e) =>
                       setFormRates((prev) => ({
@@ -141,7 +144,10 @@ export function CurrencySelector({ value, onChange }: Props) {
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                Frankfurter gives the latest EUR rate. Birr has to be typed in.
+              </p>
               <Button
                 variant="outline"
                 size="sm"
@@ -154,23 +160,21 @@ export function CurrencySelector({ value, onChange }: Props) {
                     },
                   })
                 }}
-                disabled={syncRates.isPending}
-                title="Fetch latest rates from Frankfurter API"
+                pending={syncRates.isPending}
               >
-                <RefreshCw className={`mr-1 h-3.5 w-3.5 ${syncRates.isPending ? "animate-spin" : ""}`} />
-                {syncRates.isPending ? "Syncing…" : "Sync from Frankfurter"}
+                {syncRates.isPending ? "Getting rates…" : "Get latest rates"}
               </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setSettingsOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button onClick={handleSave} disabled={updateRates.isPending}>
-                  {updateRates.isPending ? "Saving…" : "Save Rates"}
-                </Button>
-              </div>
+            </div>
+            <ErrorText>
+              {(updateRates.error ?? syncRates.error)?.message}
+            </ErrorText>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setSettingsOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSave} pending={updateRates.isPending}>
+                {updateRates.isPending ? "Saving…" : "Save rates"}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>

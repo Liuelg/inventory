@@ -1,12 +1,8 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import type { ReportTransaction } from "../types"
+import { NUMBER_CELL } from "@/components/erp"
+import { formatMoment } from "@/lib/erp-format"
+import { DataTable, type ColumnDef } from "@/components/Table"
+import { time } from "@/lib/utils"
+import type { ReportTransaction, ReportTransactionItem } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
 
 function formatProductLabel(name: string, price?: number): string {
@@ -16,80 +12,83 @@ function formatProductLabel(name: string, price?: number): string {
   return name
 }
 
+function formatPayment(item: ReportTransactionItem) {
+  return [
+    item.eur && `€${item.eur}`,
+    item.usd && `$${item.usd}`,
+    item.birr && `Br${item.birr}`,
+    item.visa && `Visa $${item.visa}`,
+    item.gbp && `£${item.gbp}`,
+  ]
+    .filter(Boolean)
+    .join(" + ")
+}
+
 type Props = {
   data: ReportTransaction[]
   currency: CurrencyCode
 }
 
+/** One product of one sale */
+type Row = { key: string; sale: ReportTransaction; item: ReportTransactionItem }
+
+const label = ({ item }: Row) =>
+  formatProductLabel(item.product.name, item.product.price)
+
+const columns: ColumnDef<Row>[] = [
+  {
+    header: "Invoice",
+    value: (r) => r.sale.invoiceNumber,
+    cell: (r) => <span className="font-medium">{r.sale.invoiceNumber}</span>,
+  },
+  {
+    header: "Date",
+    value: (r) => time(r.sale.date),
+    cell: (r) => formatMoment(r.sale.date),
+  },
+  { header: "Product", value: label, cell: label },
+  {
+    header: "Quantity",
+    value: (r) => r.item.quantity,
+    cell: (r) => r.item.quantity,
+    className: NUMBER_CELL,
+  },
+  {
+    header: "Payment",
+    cell: (r) => formatPayment(r.item) || "–",
+    className: NUMBER_CELL,
+  },
+  {
+    header: "Store",
+    value: (r) => r.sale.storeName,
+    cell: (r) => r.sale.storeName,
+  },
+  {
+    header: "Sales person",
+    value: (r) => r.sale.salesName,
+    cell: (r) => r.sale.salesName || "–",
+  },
+  {
+    header: "Customer",
+    value: (r) => r.sale.customerName,
+    cell: (r) => r.sale.customerName || "–",
+  },
+]
+
 export function ReportTransactionsTable({ data }: Props) {
-
-  if (data.length === 0) {
-    return (
-      <div className="text-muted-foreground py-8 text-center text-sm">
-        No transactions found for the selected period.
-      </div>
-    )
-  }
-
+  const rows = data.flatMap((sale) =>
+    sale.items.map((item, i) => ({ key: `${sale._id}-${i}`, sale, item }))
+  )
   return (
-    <div className="flex flex-col gap-4">
-      {data.map((transaction) => (
-        <div key={transaction._id} className="rounded-md border">
-          <div className="flex items-center justify-between bg-muted/50 px-4 py-2 text-sm">
-            <div className="flex items-center gap-3">
-              <span className="font-medium">
-                {transaction.invoiceNumber}
-              </span>
-              <span className="text-muted-foreground">
-                {transaction.salesName || "—"}
-              </span>
-              <span className="text-muted-foreground">
-                {transaction.customerName || "—"}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <span>{transaction.storeName}</span>
-              <span>
-                {transaction.date
-                  ? new Date(transaction.date).toLocaleDateString()
-                  : "—"}
-              </span>
-            </div>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Payment</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transaction.items.map((item, idx) => {
-                const priceParts: string[] = []
-                if (item.eur) priceParts.push(`€${item.eur}`)
-                if (item.usd) priceParts.push(`$${item.usd}`)
-                if (item.birr) priceParts.push(`Br${item.birr}`)
-                if (item.visa) priceParts.push(`Visa $${item.visa}`)
-
-                return (
-                  <TableRow key={idx}>
-                    <TableCell className="font-medium text-sm">
-                      {formatProductLabel(item.product.name, item.product.price)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {priceParts.join(" | ") || "—"}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      ))}
-    </div>
+    <DataTable
+      name="report-sales"
+      data={rows}
+      columns={columns}
+      keyExtractor={(r) => r.key}
+      search="Search invoice, product or person"
+      emptyMessage="No sales in these dates"
+      fixedHeader
+      pinFirst
+    />
   )
 }

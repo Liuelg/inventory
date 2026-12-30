@@ -1,7 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from "react"
+import { ErrorText, Field, SelectField } from "@/components/erp"
+import { FormButtons, RemoveLine } from "@/components/inventory"
+import { ProductThumb } from "@/components/ProductImageCell"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -9,20 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, Check, ImagePlus, X } from "lucide-react"
+import { Check, ChevronDown, ImagePlus, Plus, Search, X } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
 import { getProductImageUrl, getPriceCurrency } from "@/features/products/utils"
 import { useStore, useStores } from "@/features/stores/hooks"
 import { useCreateSale, useUpdateSale } from "../hooks"
 import { useEInvoicingStatus } from "@/features/einvoices/hooks"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import type { Sale, SalePayload } from "../types"
 import type { Product } from "@/features/products/types"
 
@@ -80,7 +76,9 @@ function getItemId(item_id: string | Product): string {
   return typeof item_id === "object" && item_id !== null ? item_id._id : item_id
 }
 
-function migrateOldPrice(item: Sale["items"][number]): Omit<SaleItemForm, "item_id" | "quantity" | "image" | "imageFile"> {
+function migrateOldPrice(
+  item: Sale["items"][number]
+): Omit<SaleItemForm, "item_id" | "quantity" | "image" | "imageFile"> {
   const storePrice = item.price ? String(item.price) : ""
   // New format: item already has eur/usd/birr/visa/gbp
   if (
@@ -103,12 +101,33 @@ function migrateOldPrice(item: Sale["items"][number]): Omit<SaleItemForm, "item_
   const price = (item as unknown as { price?: number }).price ?? 0
   const currency = (item as unknown as { currency?: string }).currency || "USD"
   if (currency === "ETB") {
-    return { storePrice, eur: "", usd: "", birr: String(price), visa: "", gbp: "" }
+    return {
+      storePrice,
+      eur: "",
+      usd: "",
+      birr: String(price),
+      visa: "",
+      gbp: "",
+    }
   }
   if (currency === "EUR") {
-    return { storePrice, eur: String(price), usd: "", birr: "", visa: "", gbp: "" }
+    return {
+      storePrice,
+      eur: String(price),
+      usd: "",
+      birr: "",
+      visa: "",
+      gbp: "",
+    }
   }
-  return { storePrice, eur: "", usd: String(price), birr: "", visa: "", gbp: "" }
+  return {
+    storePrice,
+    eur: "",
+    usd: String(price),
+    birr: "",
+    visa: "",
+    gbp: "",
+  }
 }
 
 function formatDateInputValue(isoDate: string): string {
@@ -179,14 +198,16 @@ function toPayload(
     const [year, month, day] = form.date.split("-").map(Number)
     const original = editing.date_time ? new Date(editing.date_time) : null
     const now = new Date()
-    payload.date_time = new Date(Date.UTC(
-      year,
-      month - 1,
-      day,
-      original ? original.getUTCHours() : now.getUTCHours(),
-      original ? original.getUTCMinutes() : now.getUTCMinutes(),
-      original ? original.getUTCSeconds() : now.getUTCSeconds()
-    )).toISOString()
+    payload.date_time = new Date(
+      Date.UTC(
+        year,
+        month - 1,
+        day,
+        original ? original.getUTCHours() : now.getUTCHours(),
+        original ? original.getUTCMinutes() : now.getUTCMinutes(),
+        original ? original.getUTCSeconds() : now.getUTCSeconds()
+      )
+    ).toISOString()
   }
 
   return payload
@@ -203,10 +224,12 @@ type StoreVariant = {
 }
 
 function VariantSearchSelect({
+  label,
   variants,
   value,
   onChange,
 }: {
+  label: string
   variants: StoreVariant[]
   value: string
   onChange: (key: string) => void
@@ -235,57 +258,68 @@ function VariantSearchSelect({
 
   const selectedLabel = selectedVariant
     ? `${selectedVariant.name} (${selectedVariant.price}${selectedVariant.currency ? " " + selectedVariant.currency : ""})`
-    : value
-      ? "Select product"
-      : "Select product"
-  const selectedImage = selectedVariant?.image
+    : "Choose a product"
 
   return (
     <div ref={containerRef} className="relative">
-      <Button
+      <button
         type="button"
-        variant="outline"
-        className="w-full justify-start font-normal"
+        aria-label={`${label}, ${selectedLabel}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-input px-2.5 text-left text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
         onClick={() => {
           setOpen((v) => !v)
           if (!open) setQuery("")
         }}
       >
         {selectedVariant ? (
-          <div className="flex items-center gap-2 overflow-hidden">
-            {selectedImage ? (
-              <img
-                src={getProductImageUrl(selectedImage)}
-                alt=""
-                className="h-5 w-5 rounded object-cover shrink-0"
-              />
-            ) : (
-              <div className="h-5 w-5 rounded bg-muted shrink-0" />
-            )}
-            <span className="truncate">{selectedLabel}</span>
-          </div>
-        ) : (
-          <span className="text-muted-foreground">{selectedLabel}</span>
-        )}
-      </Button>
+          <ProductThumb image={selectedVariant.image} className="size-6" />
+        ) : null}
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            !selectedVariant && "text-muted-foreground"
+          )}
+        >
+          {selectedLabel}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
-          <div className="flex items-center gap-2 border-b px-2 py-1.5">
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div
+          // The form scrolls, so the list can open below what is in view
+          ref={(list) => {
+            list?.scrollIntoView({ block: "nearest" })
+          }}
+          className="absolute z-50 mt-1 w-full scroll-mb-4 rounded-lg bg-popover shadow-md ring-1 ring-foreground/10"
+        >
+          <div className="flex items-center gap-2 border-b border-border px-3">
+            <Search
+              aria-hidden
+              strokeWidth={1.5}
+              className="size-4 shrink-0 text-muted-foreground"
+            />
             <Input
               type="text"
+              aria-label="Search products"
               placeholder="Search products"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0 px-0"
+              className="border-0 bg-transparent px-0 text-sm focus-visible:ring-0 dark:bg-transparent"
               autoFocus
             />
           </div>
-          <div className="max-h-60 overflow-auto py-1">
+          <div role="listbox" className="max-h-60 overflow-auto p-1">
             {filtered.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-muted-foreground">
-                No products found.
+              <p className="px-2 py-3 text-sm text-muted-foreground">
+                {variants.length === 0
+                  ? "This store has no products"
+                  : "No products match"}
               </p>
             ) : (
               filtered.map((v) => {
@@ -294,32 +328,28 @@ function VariantSearchSelect({
                   <button
                     key={v.key}
                     type="button"
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground ${
-                      isSelected ? "bg-accent text-accent-foreground" : ""
-                    }`}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={cn(
+                      "flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent",
+                      isSelected && "bg-accent"
+                    )}
                     onClick={() => {
                       onChange(v.key)
                       setOpen(false)
                       setQuery("")
                     }}
                   >
-                    {v.image ? (
-                      <img
-                        src={getProductImageUrl(v.image)}
-                        alt=""
-                        className="h-6 w-6 rounded object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="h-6 w-6 rounded bg-muted shrink-0" />
-                    )}
-                    <span className="flex-1 truncate text-left">
-                      {v.name} ({v.price}{v.currency ? " " + v.currency : ""})
+                    <ProductThumb image={v.image} className="size-6" />
+                    <span className="min-w-0 flex-1 break-words">
+                      {v.name} ({v.price}
+                      {v.currency ? ` ${v.currency}` : ""})
                     </span>
-                    <span className="text-muted-foreground text-xs shrink-0">
-                      ({v.quantity} in stock)
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {v.quantity} left
                     </span>
                     {isSelected ? (
-                      <Check className="h-4 w-4 shrink-0" />
+                      <Check aria-hidden className="size-4 shrink-0" />
                     ) : null}
                   </button>
                 )
@@ -328,6 +358,47 @@ function VariantSearchSelect({
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/* On a phone each item takes three lines: the product, then the amounts */
+const ROW =
+  "grid grid-cols-6 gap-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_repeat(5,4.25rem)_2.5rem]"
+
+/** `phone` puts what is used most first where the fields wrap */
+const CURRENCY_FIELDS = [
+  { key: "eur", label: "EUR", phone: "max-sm:order-4" },
+  { key: "usd", label: "USD", phone: "max-sm:order-3" },
+  { key: "birr", label: "Birr", phone: "max-sm:order-2" },
+  { key: "visa", label: "USD Visa", phone: "max-sm:order-5" },
+  { key: "gbp", label: "GBP", phone: "max-sm:order-6" },
+] as const
+
+/** One figure of an item. Its label shows only on a phone; else it's on top. */
+function Amount({
+  label,
+  name,
+  className,
+  onChange,
+  ...props
+}: {
+  label: string
+  name: string
+  onChange: (value: string) => void
+} & Omit<React.ComponentProps<typeof Input>, "onChange">) {
+  return (
+    <div className={cn("grid min-w-0 gap-1 max-sm:col-span-2", className)}>
+      <span aria-hidden className="text-xs text-muted-foreground sm:hidden">
+        {label}
+      </span>
+      <Input
+        type="number"
+        aria-label={`${name}, ${label}`}
+        className="px-2 font-sans text-base tabular-nums sm:text-[13px]"
+        onChange={(e) => onChange(e.target.value)}
+        {...props}
+      />
     </div>
   )
 }
@@ -359,7 +430,7 @@ export function SalesForm({
   const editingStoreId = editing
     ? typeof editing.store === "string"
       ? editing.store
-      : editing.store?._id ?? ""
+      : (editing.store?._id ?? "")
     : ""
 
   const activeStoreId = editing
@@ -406,7 +477,7 @@ export function SalesForm({
       const productId =
         typeof item.item_id === "string"
           ? item.item_id
-          : item.item_id?._id ?? ""
+          : (item.item_id?._id ?? "")
       if (!productId || item.quantity <= 0) continue
       const product = products.find((p) => p._id === productId)
       if (!product) continue
@@ -555,7 +626,7 @@ export function SalesForm({
     if (!editing && !activeStoreId) {
       setError(
         isAdmin
-          ? "Please select a store."
+          ? "Choose a store"
           : "Your account is not assigned to a store. Contact an admin."
       )
       return
@@ -564,7 +635,7 @@ export function SalesForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError("Add at least one item with a quantity")
       return
     }
 
@@ -580,7 +651,7 @@ export function SalesForm({
         const productName =
           products?.find((p) => p._id === item.item_id)?.name || item.item_id
         setError(
-          `${productName}: at least one of the five price fields (EUR, USD, BIRR, VISA, GBP) must be filled.`
+          `${productName}: fill in what was paid, in at least one currency`
         )
         return
       }
@@ -596,7 +667,7 @@ export function SalesForm({
         if (requested > available) {
           const productName = variant?.name || item.item_id
           setError(
-            `${productName}: requested ${requested} but only ${available} available in store.`
+            `${productName}: ${requested} asked for, but the store has only ${available}`
           )
           return
         }
@@ -605,16 +676,20 @@ export function SalesForm({
 
     const customerTin = form.customerTin.trim()
     if (registersTax && customerTin && !/^\d{10}$/.test(customerTin)) {
-      setError("The customer's TIN must be 10 digits.")
+      setError("The customer's TIN must be 10 digits")
       return
     }
 
     if (!session?.id) {
-      setError("You must be logged in.")
+      setError("You are signed out. Sign in again.")
       return
     }
 
-    const payload = toPayload(form, editing, isAdmin ? selectedStoreId : undefined)
+    const payload = toPayload(
+      form,
+      editing,
+      isAdmin ? selectedStoreId : undefined
+    )
     if (registersTax) {
       payload.customerName = form.customerName.trim()
       payload.customerTin = customerTin
@@ -650,344 +725,211 @@ export function SalesForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[900px]">
+      <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Sale" : "Add Sale"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit sale" : "Add sale"}</DialogTitle>
           <DialogDescription>
-            {editing
-              ? "Update the sale record."
-              : "Record a new sale with items and invoice details."}
+            Fill in what was paid in each currency
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="grid gap-2">
-            <Label>Branch</Label>
-            {editing ? (
-              <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
-                {activeStoreName}
-              </div>
-            ) : isAdmin ? (
-              <Select
+          <div className="grid gap-4 sm:grid-cols-2">
+            {!editing && isAdmin ? (
+              <SelectField
+                label="Store"
+                placeholder="Choose a store"
                 value={selectedStoreId}
-                onValueChange={setSelectedStoreId}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a store" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allStores?.map((s) => (
-                    <SelectItem key={s._id} value={s._id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={setSelectedStoreId}
+                options={(allStores ?? []).map((s) => ({
+                  value: s._id,
+                  label: s.name,
+                }))}
+              />
             ) : (
-              <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
-                {activeStoreName}
-              </div>
+              <Field label="Store" value={activeStoreName} disabled />
             )}
-          </div>
-
-          {editing && (
-            <div className="grid gap-2">
-              <Label htmlFor="sale-date">Sale Date</Label>
-              <Input
-                id="sale-date"
+            {editing ? (
+              <Field
+                label="Sale date"
                 type="date"
                 value={form.date}
                 onChange={(e) => setField("date", e.target.value)}
               />
-            </div>
-          )}
-
-          <div className="grid gap-2">
-            <Label htmlFor="sale-remarks">Remarks</Label>
-            <Input
-              id="sale-remarks"
-              placeholder="Add any notes or remarks…"
+            ) : null}
+            <Field
+              label="Remarks (optional)"
+              className={editing ? "sm:col-span-2" : undefined}
               value={form.remarks}
               onChange={(e) => setField("remarks", e.target.value)}
             />
-          </div>
-
-          {registersTax ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="customer-name">Customer name (optional)</Label>
-                <Input
-                  id="customer-name"
+            {registersTax ? (
+              <>
+                <Field
+                  label="Customer name (optional)"
                   value={form.customerName}
                   onChange={(e) => setField("customerName", e.target.value)}
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="customer-tin">Customer TIN (optional)</Label>
-                <Input
-                  id="customer-tin"
+                <Field
+                  label="Customer TIN (optional)"
                   inputMode="numeric"
                   value={form.customerTin}
                   onChange={(e) => setField("customerTin", e.target.value)}
                 />
-              </div>
+              </>
+            ) : null}
+          </div>
+
+          <section className="border-t border-border pt-4">
+            <h3 className="text-sm font-medium">Items</h3>
+            <div
+              aria-hidden
+              className={cn(
+                ROW,
+                "mt-3 text-xs text-muted-foreground max-sm:hidden"
+              )}
+            >
+              <span className="col-start-2">Product</span>
+              <span>Quantity</span>
+              {CURRENCY_FIELDS.map(({ key, label }) => (
+                <span key={key}>{label}</span>
+              ))}
             </div>
-          ) : null}
 
-          <Label>Items</Label>
+            <ul className="divide-y divide-border sm:divide-y-0">
+              {form.items.map((item, index) => {
+                const preview =
+                  item.previewUrl ||
+                  (item.image ? getProductImageUrl(item.image) : undefined)
+                const inStore = variantByKey.get(
+                  `${item.item_id}|${item.storePrice}`
+                )?.quantity
+                const name = `Item ${index + 1}`
 
-          {form.items.map((item, index) => {
-            const preview =
-              item.previewUrl ||
-              (item.image ? getProductImageUrl(item.image) : undefined)
+                return (
+                  <li
+                    key={index}
+                    className={cn(ROW, "items-start py-3 sm:py-1")}
+                  >
+                    {preview ? (
+                      <div className="relative size-10">
+                        <img
+                          src={preview}
+                          alt={`${name}, photo`}
+                          className="size-full rounded-lg border border-border object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`${name}, remove the photo`}
+                          onClick={() => clearImage(index)}
+                          className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-popover text-foreground outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <X aria-hidden className="size-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label
+                        title="Add a photo"
+                        className="flex size-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-input text-muted-foreground transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-accent hover:text-foreground"
+                      >
+                        <ImagePlus
+                          aria-hidden
+                          strokeWidth={1.5}
+                          className="size-4"
+                        />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          aria-label={`${name}, add a photo`}
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null
+                            if (file && file.size > 2 * 1024 * 1024) {
+                              setError("Each image must be smaller than 2 MB")
+                              return
+                            }
+                            handleImageChange(index, file)
+                          }}
+                        />
+                      </label>
+                    )}
 
-            const photoTrigger = preview ? (
-              <div className="relative h-9 w-9 shrink-0 rounded-md border overflow-hidden">
-                <img
-                  src={preview}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => clearImage(index)}
-                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-muted-foreground/40 hover:border-muted-foreground hover:bg-accent transition-colors">
-                <ImagePlus className="h-4 w-4 text-muted-foreground/60" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null
-                    if (file && file.size > 2 * 1024 * 1024) {
-                      setError("Each image must be smaller than 2MB")
-                      return
-                    }
-                    handleImageChange(index, file)
-                  }}
-                />
-              </label>
-            )
-
-            const qtyInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">
-                  Qty
-                  {item.item_id && item.storePrice && (
-                    <span className="text-muted-foreground ml-0.5">
-                      /{variantByKey.get(`${item.item_id}|${item.storePrice}`)?.quantity ?? 0}
-                    </span>
-                  )}
-                </Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max={variantByKey.get(`${item.item_id}|${item.storePrice}`)?.quantity ?? undefined}
-                  value={item.quantity}
-                  onChange={(e) =>
-                    setItemField(index, "quantity", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const eurInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">EUR</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0"
-                  value={item.eur}
-                  onChange={(e) =>
-                    setItemField(index, "eur", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const usdInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">USD</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0"
-                  value={item.usd}
-                  onChange={(e) =>
-                    setItemField(index, "usd", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const birrInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">BIRR</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0"
-                  value={item.birr}
-                  onChange={(e) =>
-                    setItemField(index, "birr", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const visaInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">VISA</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0"
-                  value={item.visa}
-                  onChange={(e) =>
-                    setItemField(index, "visa", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const gbpInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">GBP</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0"
-                  value={item.gbp}
-                  onChange={(e) =>
-                    setItemField(index, "gbp", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            return (
-              <div key={index}>
-                {/* Mobile layout */}
-                <div className="sm:hidden flex flex-col gap-2 rounded-lg border p-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                      <Label className="text-xs">Product</Label>
+                    <div className="min-w-0 max-sm:col-span-4">
                       <VariantSearchSelect
+                        label={`${name}, product`}
                         variants={storeVariants}
                         value={`${item.item_id}|${item.storePrice}`}
                         onChange={(v) => handleVariantChange(index, v)}
                       />
+                      {inStore !== undefined ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {inStore} left in the store
+                        </p>
+                      ) : null}
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => removeItem(index)}
-                      disabled={form.items.length <= 1}
-                      className="h-8 w-8 shrink-0"
-                    >
-                      <span className="text-destructive">×</span>
-                    </Button>
-                  </div>
-                  <div className="flex items-end gap-3">
-                    <div className="shrink-0">{photoTrigger}</div>
-                    <div className="min-w-0 flex-1">{qtyInput}</div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 [&_input]:h-10 [&_input]:text-base">
-                    {birrInput}
-                    {usdInput}
-                    {eurInput}
-                    {visaInput}
-                    {gbpInput}
-                  </div>
-                </div>
 
-                {/* Desktop layout */}
-                <div className="hidden sm:grid sm:grid-cols-[40px_1fr_52px_56px_56px_56px_56px_56px_28px] sm:gap-2 sm:items-center">
-                  <div className="flex items-center justify-center">
-                    {photoTrigger}
-                  </div>
-                  <div className="grid gap-0.5 min-w-0">
-                    <Label className="text-[10px] leading-none">Product</Label>
-                    <VariantSearchSelect
-                      variants={storeVariants}
-                      value={`${item.item_id}|${item.storePrice}`}
-                      onChange={(v) => handleVariantChange(index, v)}
+                    <Amount
+                      label="Quantity"
+                      name={name}
+                      min="1"
+                      max={inStore}
+                      className="max-sm:order-1"
+                      value={item.quantity}
+                      onChange={(value) =>
+                        setItemField(index, "quantity", value)
+                      }
                     />
-                  </div>
-                  {qtyInput}
-                  {eurInput}
-                  {usdInput}
-                  {birrInput}
-                  {visaInput}
-                  {gbpInput}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => removeItem(index)}
-                    disabled={form.items.length <= 1}
-                    className="h-8 w-8"
-                  >
-                    <span className="text-destructive">×</span>
-                  </Button>
-                </div>
-              </div>
-            )
-          })}
+                    {CURRENCY_FIELDS.map(({ key, label, phone }) => (
+                      <Amount
+                        key={key}
+                        label={label}
+                        name={name}
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        className={phone}
+                        value={item[key]}
+                        onChange={(value) => setItemField(index, key, value)}
+                      />
+                    ))}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-            disabled={storeVariants.length === 0}
-          >
-            + Add Item
-          </Button>
+                    <RemoveLine
+                      label={`Remove item ${index + 1}`}
+                      disabled={form.items.length <= 1}
+                      onClick={() => removeItem(index)}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
 
-          {storeVariants.length === 0 && !editing && (
-            <p className="text-muted-foreground text-xs">
-              No products available in store inventory.
-            </p>
-          )}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addItem}
+                disabled={storeVariants.length === 0}
+              >
+                <Plus data-icon="inline-start" />
+                Add item
+              </Button>
+              {storeVariants.length === 0 && !editing ? (
+                <p className="text-xs text-muted-foreground">
+                  {activeStoreId
+                    ? "This store has no products"
+                    : "Choose a store to see its products"}
+                </p>
+              ) : null}
+            </div>
+          </section>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
-            </Button>
-          </div>
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? "Save" : "Add sale"}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

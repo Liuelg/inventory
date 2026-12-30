@@ -1,45 +1,77 @@
 import { useState } from "react"
+import { Package } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { getProductImageUrl } from "@/features/products/utils"
+import { cn } from "@/lib/utils"
 
 interface ProductImageCellProps {
   image?: string
   altName?: string
 }
 
-export function ProductImageCell({ image, altName = "Product image" }: ProductImageCellProps) {
+/** A product's picture, or a quiet stand-in when it has none. */
+export function ProductThumb({
+  image,
+  className,
+}: {
+  image?: string
+  className?: string
+}) {
+  const src = getProductImageUrl(image)
+  const shape = cn(
+    "size-10 shrink-0 rounded-md border border-border",
+    className
+  )
+  return src ? (
+    <img src={src} alt="" className={cn(shape, "object-cover")} />
+  ) : (
+    <span
+      aria-hidden
+      className={cn(
+        shape,
+        "flex items-center justify-center bg-muted/50 text-muted-foreground"
+      )}
+    >
+      <Package className="size-1/2 opacity-60" strokeWidth={1.25} />
+    </span>
+  )
+}
+
+/** The picture in a table row. Pressing it shows it large. */
+export function ProductImageCell({
+  image,
+  altName = "Product image",
+}: ProductImageCellProps) {
   const [isOpen, setIsOpen] = useState(false)
   const src = getProductImageUrl(image)
 
-  if (!src) {
-    return (
-      <div className="h-10 w-10 rounded-md border bg-muted flex items-center justify-center text-xs text-muted-foreground">
-        No img
-      </div>
-    )
-  }
+  if (!src) return <ProductThumb />
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
-        className="cursor-zoom-in block"
+        aria-label={`Show ${altName} large`}
+        onClick={(e) => {
+          e.stopPropagation()
+          setIsOpen(true)
+        }}
+        className="block shrink-0 cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80"
       >
-        <img
-          src={src}
-          alt={altName}
-          className="h-10 w-10 rounded-md object-cover border"
-        />
+        <ProductThumb image={image} />
       </button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
+        <DialogContent
+          aria-describedby={undefined}
+          onClick={(e) => e.stopPropagation()}
+          className="overflow-hidden p-0 sm:max-w-3xl"
+        >
           <DialogTitle className="sr-only">{altName}</DialogTitle>
           <img
             src={src}
             alt={altName}
-            className="w-full h-auto max-h-[80vh] object-contain"
+            className="h-auto max-h-[80vh] w-full object-contain"
           />
         </DialogContent>
       </Dialog>

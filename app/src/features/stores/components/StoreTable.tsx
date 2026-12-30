@@ -1,21 +1,19 @@
 import { StatusLabel } from "@/components/StatusLabel"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
-import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { RowLink } from "@/components/erp"
+import { DeleteDialog } from "@/components/inventory"
 import { Pencil, Trash2 } from "lucide-react"
 import { useDeleteStore, useStores } from "../hooks"
 import type { Store } from "../types"
-import { Link } from "react-router-dom"
+
+const CURRENCY_NAMES: Record<string, string> = {
+  usd: "USD",
+  birr: "Birr",
+  eur: "EUR",
+  visa: "USD Visa",
+  gbp: "GBP",
+}
 
 function getManagerLabel(store: Store) {
   // Prefer sales person (store staff) over manager_id
@@ -23,11 +21,10 @@ function getManagerLabel(store: Store) {
   if (sp?.name) return sp.name
 
   const manager = store.manager_id
-  if (!manager) return "-"
+  if (!manager) return "–"
   if (typeof manager === "string") return manager
-  if (manager.name && manager.email)
-    return `${manager.name} (${manager.email})`
-  return manager.name || manager.email || manager._id || "-"
+  if (manager.name && manager.email) return `${manager.name} (${manager.email})`
+  return manager.name || manager.email || manager._id || "–"
 }
 
 interface StoreTableProps {
@@ -35,75 +32,52 @@ interface StoreTableProps {
 }
 
 export function StoreTable({ onEdit }: StoreTableProps) {
-  const { data: stores, isLoading } = useStores()
+  const { data: stores, isLoading, error, refetch } = useStores()
   const remove = useDeleteStore()
-  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Store | null>(null)
 
   const columns: ColumnDef<Store>[] = [
     {
       header: "Code",
+      value: (store) => store.code,
       cell: (store) => (
-        <span className="font-mono font-medium">{store.code || "-"}</span>
+        <span className="font-sans text-[13px]">{store.code || "–"}</span>
       ),
-      className: "w-[80px]",
     },
     {
       header: "Name",
+      value: (store) => store.name,
       cell: (store) => (
-        <Link
-        to={`/stores/${store._id}`}
-        className="font-medium text-primary underline-offset-4 hover:underline"
-      >
-        {store.name}
-      </Link>
+        <RowLink to={`/stores/${store._id}`}>{store.name}</RowLink>
       ),
     },
     {
       header: "Address",
-      cell: (store) => store.address || "-",
+      value: (store) => store.address,
+      cell: (store) => store.address || "–",
     },
     {
       header: "Currency",
-      cell: (store) =>
-        store.defaultCurrency ? (
-          <span className="font-mono text-xs uppercase">{store.defaultCurrency}</span>
-        ) : (
-          <span className="text-muted-foreground text-xs">-</span>
-        ),
-      className: "w-[80px]",
+      value: (store) => store.defaultCurrency,
+      cell: (store) => CURRENCY_NAMES[store.defaultCurrency ?? ""] ?? "–",
     },
     {
       header: "PEDS",
+      value: (store) => (store.pedsEnabled ? 1 : 0),
       cell: (store) =>
         store.pedsEnabled ? (
           <StatusLabel tone="positive">On</StatusLabel>
         ) : (
-          <span className="text-muted-foreground text-xs">-</span>
+          "Off"
         ),
-      className: "w-[60px]",
     },
     {
       header: "Manager",
+      value: (store) => {
+        const label = getManagerLabel(store)
+        return label === "–" ? undefined : label
+      },
       cell: (store) => getManagerLabel(store),
-    },
-    {
-      header: "Actions",
-      className: "w-[120px] text-right",
-      cell: (store) => (
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(store)}>
-            <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setDeleteId(store._id)}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ),
     },
   ]
 
@@ -112,35 +86,32 @@ export function StoreTable({ onEdit }: StoreTableProps) {
       <DataTable
         data={stores ?? []}
         columns={columns}
+        actions={(store) => [
+          { label: "Edit", icon: Pencil, onSelect: () => onEdit(store) },
+          {
+            label: "Delete",
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleting(store),
+          },
+        ]}
+        rowName={(store) => store.name}
         keyExtractor={(store) => store._id}
         loading={isLoading}
-        emptyMessage="No stores found."
+        error={error}
+        onRetry={refetch}
+        search="Search stores"
+        emptyMessage="No stores yet. Add the first one."
       />
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action permanently deletes this store.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deleteId) remove.mutate(deleteId)
-                setDeleteId(null)
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleting ? (
+        <DeleteDialog
+          title={`Delete ${deleting.name}?`}
+          description="The store is deleted for good. This can't be undone."
+          onConfirm={() => remove.mutate(deleting._id)}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
     </div>
   )
 }

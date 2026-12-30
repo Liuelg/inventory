@@ -1,26 +1,26 @@
+import {
+  ErrorText,
+  Field,
+  FilterSelect,
+  SelectField,
+  SwitchField,
+} from "@/components/erp"
+import { FormButtons, RemoveLine } from "@/components/inventory"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { useCategories } from "@/features/categories/hooks"
 import { useSubCategoriesByCategory } from "@/features/sub-categories/hooks"
 import { useCreateProduct, useUpdateProduct } from "../hooks"
 import type { Product, ProductPayload } from "../types"
-import { Trash2, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 
 interface ProductFormProps {
   open: boolean
@@ -44,6 +44,8 @@ type ProductFormState = {
   tags: string
   taxable: boolean
 }
+
+const CURRENCIES = ["USD", "ETB", "EUR", "GBP"]
 
 const emptyPriceRow: PriceRow = { amount: "", currency: "USD" }
 
@@ -238,123 +240,87 @@ export function ProductForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90vh] overflow-auto sm:max-w-lg"
+      >
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Product" : "Add Product"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit product" : "Add product"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="product-name">Name</Label>
-            <Input
-              id="product-name"
-              placeholder="Product name"
-              value={form.name}
-              onChange={(e) => setField("name", e.target.value)}
+          <Field
+            label="Name"
+            autoFocus={!editing}
+            value={form.name}
+            onChange={(e) => setField("name", e.target.value)}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Category"
+              placeholder="Choose a category"
+              value={form.category}
+              onChange={(v) => setField("category", v)}
+              options={(categories ?? []).map((c) => ({
+                value: c._id,
+                label: c.name,
+              }))}
+            />
+            <SelectField
+              label="Subcategory"
+              placeholder={
+                form.category
+                  ? "Choose a subcategory"
+                  : "Choose a category first"
+              }
+              value={form.subCategory}
+              onChange={(v) => setField("subCategory", v)}
+              disabled={!form.category}
+              options={(subCategories ?? []).map((sc) => ({
+                value: sc._id,
+                label: sc.name,
+              }))}
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label>Category</Label>
-            <Select
-              value={form.category}
-              onValueChange={(v) => setField("category", v)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories?.map((c) => (
-                  <SelectItem key={c._id} value={c._id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Sub Category</Label>
-            <Select
-              value={form.subCategory}
-              onValueChange={(v) => setField("subCategory", v)}
-              disabled={!form.category}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue
-                  placeholder={
-                    form.category
-                      ? "Select sub category"
-                      : "Select a category first"
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {subCategories?.map((sc) => (
-                  <SelectItem key={sc._id} value={sc._id}>
-                    {sc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {isAdmin && (
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                className="size-4"
-                checked={form.taxable}
-                onChange={(e) => setField("taxable", e.target.checked)}
-              />
-              VAT applies to this product
-            </label>
-          )}
-
-          {isAdmin && (
-            <div className="grid gap-3">
-              <Label className="font-medium">Prices</Label>
-              <div className="flex flex-col gap-2">
+          {isAdmin ? (
+            <fieldset className="border-t border-border pt-4">
+              <legend className="sr-only">Prices</legend>
+              <p aria-hidden className="text-sm font-medium">
+                Prices
+              </p>
+              <div className="mt-2 flex flex-col gap-2">
                 {form.prices.map((row, index) => (
-                  <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-                    <div className="grid gap-1">
-                      <Label className="text-xs text-muted-foreground">Amount</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="0.00"
-                        value={row.amount}
-                        onChange={(e) => setPriceRow(index, "amount", e.target.value)}
-                      />
-                    </div>
-                    <div className="grid gap-1">
-                      <Label className="text-xs text-muted-foreground">Currency</Label>
-                      <select
-                        value={row.currency}
-                        onChange={(e) => setPriceRow(index, "currency", e.target.value)}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="USD">USD</option>
-                        <option value="ETB">ETB</option>
-                        <option value="EUR">EUR</option>
-                        <option value="GBP">GBP</option>
-                      </select>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removePriceRow(index)}
+                  <div
+                    key={index}
+                    className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] gap-2"
+                  >
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      aria-label={`Price ${index + 1}, amount`}
+                      className="font-sans text-sm tabular-nums"
+                      value={row.amount}
+                      onChange={(e) =>
+                        setPriceRow(index, "amount", e.target.value)
+                      }
+                    />
+                    <FilterSelect
+                      label={`Price ${index + 1}, currency`}
+                      className="w-full"
+                      value={row.currency}
+                      onChange={(v) => setPriceRow(index, "currency", v)}
+                      options={[...new Set([...CURRENCIES, row.currency])].map(
+                        (code) => ({ value: code, label: code })
+                      )}
+                    />
+                    <RemoveLine
+                      label="Remove this price"
                       disabled={form.prices.length <= 1}
-                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      onClick={() => removePriceRow(index)}
+                    />
                   </div>
                 ))}
                 <Button
@@ -364,25 +330,29 @@ export function ProductForm({
                   onClick={addPriceRow}
                   className="w-fit"
                 >
-                  <Plus className="mr-1 h-4 w-4" />
-                  Add Price
+                  <Plus data-icon="inline-start" />
+                  Add price
                 </Button>
               </div>
-            </div>
-          )}
+            </fieldset>
+          ) : null}
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
-            </Button>
-          </div>
+          {isAdmin ? (
+            <div className="border-t border-border pt-4">
+              <SwitchField
+                label="VAT applies to this product"
+                checked={form.taxable}
+                onChange={(isOn) => setField("taxable", isOn)}
+              />
+            </div>
+          ) : null}
+
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? "Save" : "Add product"}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

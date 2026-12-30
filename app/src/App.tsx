@@ -1,11 +1,5 @@
 import { useEffect } from "react"
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-  useNavigate,
-} from "react-router-dom"
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom"
 
 import { AppSidebarLayout } from "@/layout/app-sidebar-layout.tsx"
 import { AuthLayout } from "@/layout/auth-layout.tsx"
@@ -20,6 +14,22 @@ import { EInvoicesPage } from "@/features/einvoices/pages/EInvoicesPage.tsx"
 import { GoodInPage } from "@/features/good-ins/pages/GoodInPage.tsx"
 import { StockoutPage } from "@/features/stockouts/pages/StockoutPage.tsx"
 import { MyStorePage } from "@/features/my-store/pages/MyStorePage.tsx"
+import { EmployeesPage } from "@/features/hr/pages/EmployeesPage.tsx"
+import { EmployeePage } from "@/features/hr/pages/EmployeePage.tsx"
+import { DepartmentsPage } from "@/features/hr/pages/DepartmentsPage.tsx"
+import { AttendancePage } from "@/features/attendance/pages/AttendancePage.tsx"
+import { PayrollRunsPage } from "@/features/payroll/pages/PayrollRunsPage.tsx"
+import { PayrollRunPage } from "@/features/payroll/pages/PayrollRunPage.tsx"
+import { AdvancesPage } from "@/features/payroll/pages/AdvancesPage.tsx"
+import { PayrollSettingsPage } from "@/features/payroll/pages/PayrollSettingsPage.tsx"
+import { FinanceOverviewPage } from "@/features/finance/pages/FinanceOverviewPage.tsx"
+import { FinanceEntriesPage } from "@/features/finance/pages/FinanceEntriesPage.tsx"
+import { ConcessionPage } from "@/features/finance/pages/ConcessionPage.tsx"
+import { FinancialReportPage } from "@/features/business-reports/pages/FinancialReportPage.tsx"
+import { EmployeeReportPage } from "@/features/business-reports/pages/EmployeeReportPage.tsx"
+import { PayrollReportPage } from "@/features/business-reports/pages/PayrollReportPage.tsx"
+import { AppRouter } from "@/layout/app-router.tsx"
+import { ErpHome } from "@/pages/ErpHome.tsx"
 import { Home } from "@/pages/Home.tsx"
 import { LoginPage } from "@/pages/login.tsx"
 import { NotFound } from "@/pages/NotFound.tsx"
@@ -40,7 +50,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (isPending) {
     return (
       <div className="flex h-svh items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     )
   }
@@ -62,7 +72,7 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   if (isPending) {
     return (
       <div className="flex h-svh items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     )
   }
@@ -101,9 +111,44 @@ function RoleRedirect() {
   return <Navigate to={defaultRoute} replace />
 }
 
+const HR: UserRole[] = ["admin", "hr"]
+const FINANCE: UserRole[] = ["admin", "finance"]
+const PAYROLL: UserRole[] = ["admin", "hr", "finance"]
+
+const ERP_ROUTES = [
+  { path: "/", roles: PAYROLL, page: <ErpHome /> },
+  { path: "/hr/employees", roles: HR, page: <EmployeesPage /> },
+  { path: "/hr/employees/:id", roles: HR, page: <EmployeePage /> },
+  { path: "/hr/departments", roles: HR, page: <DepartmentsPage /> },
+  { path: "/attendance", roles: HR, page: <AttendancePage /> },
+  { path: "/payroll/runs", roles: PAYROLL, page: <PayrollRunsPage /> },
+  { path: "/payroll/runs/:id", roles: PAYROLL, page: <PayrollRunPage /> },
+  { path: "/payroll/advances", roles: PAYROLL, page: <AdvancesPage /> },
+  { path: "/payroll/settings", roles: FINANCE, page: <PayrollSettingsPage /> },
+  { path: "/finance/overview", roles: FINANCE, page: <FinanceOverviewPage /> },
+  { path: "/finance/entries", roles: FINANCE, page: <FinanceEntriesPage /> },
+  { path: "/finance/concession", roles: FINANCE, page: <ConcessionPage /> },
+  { path: "/business-reports/sales", roles: FINANCE, page: <ReportsPage /> },
+  {
+    path: "/business-reports/financial",
+    roles: FINANCE,
+    page: <FinancialReportPage />,
+  },
+  {
+    path: "/business-reports/employees",
+    roles: FINANCE,
+    page: <EmployeeReportPage />,
+  },
+  {
+    path: "/business-reports/payroll",
+    roles: FINANCE,
+    page: <PayrollReportPage />,
+  },
+]
+
 export function App() {
   return (
-    <BrowserRouter>
+    <AppRouter>
       <Routes>
         {/* platform owner, separate from company accounts */}
         <Route path="/owner" element={<OwnerPage />} />
@@ -116,7 +161,6 @@ export function App() {
               </RedirectIfAuthed>
             }
           />
-
         </Route>
         <Route
           element={
@@ -125,9 +169,17 @@ export function App() {
             </RequireAuth>
           }
         >
+          {ERP_ROUTES.map(({ path, roles, page }) => (
+            <Route
+              key={path}
+              path={path}
+              element={<RequireRole allowedRoles={roles}>{page}</RequireRole>}
+            />
+          ))}
+
           {/* admin */}
           <Route
-            path="/"
+            path="/dashboard"
             element={
               <RequireRole allowedRoles={["admin"]}>
                 <Home />
@@ -231,7 +283,7 @@ export function App() {
         </Route>
         <Route path="*" element={<RoleRedirect />} />
       </Routes>
-    </BrowserRouter>
+    </AppRouter>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { StoreTable } from "../components/StoreTable"
 import { StoreForm } from "../components/StoreForm"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import type { Store } from "../types"
@@ -20,19 +21,16 @@ export function StorePage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Stores</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage store locations and managers.
-          </p>
-        </div>
-        <Button onClick={openAdd} className="w-full sm:w-auto">
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Stores"
+        description="Where you sell, and who runs each store"
+      >
+        <Button onClick={openAdd}>
           <Plus data-icon="inline-start" />
-          Add Store
+          Add store
         </Button>
-      </div>
+      </PageHeader>
       <StoreTable onEdit={openEdit} />
       {formOpen ? (
         <StoreForm

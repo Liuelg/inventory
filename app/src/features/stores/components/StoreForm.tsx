@@ -1,25 +1,18 @@
+import { ErrorText, Field, SelectField, SwitchField } from "@/components/erp"
+import { FormButtons } from "@/components/inventory"
+import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useCreateStore, useUpdateStore, useTestPedsConnection } from "../hooks"
 import type { Store, StorePayload } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
-import { Loader2, CheckCircle2, XCircle } from "lucide-react"
+import { CheckCircle2, XCircle } from "lucide-react"
 
 interface StoreFormProps {
   open: boolean
@@ -113,7 +106,9 @@ export function StoreForm({
   editing,
   onSuccess,
 }: StoreFormProps) {
-  const [form, setForm] = useState<StoreFormState>(() => getInitialState(editing))
+  const [form, setForm] = useState<StoreFormState>(() =>
+    getInitialState(editing)
+  )
   const create = useCreateStore()
   const update = useUpdateStore()
   const testPeds = useTestPedsConnection()
@@ -161,14 +156,16 @@ export function StoreForm({
         setTestResult({
           type: "success",
           message: data.connected
-            ? `Connected — ${data.message}`
-            : `PEDS responded but connection failed — ${data.message}`,
+            ? `Connected. ${data.message}`
+            : `PEDS answered, but the connection failed. ${data.message}`,
         })
       },
       onError: (err) => {
         setTestResult({
           type: "error",
-          message: err.message || "Failed to reach PEDS. Check the Base URL and credentials.",
+          message:
+            err.message ||
+            "PEDS could not be reached. Check the address, username and password.",
         })
       },
     })
@@ -178,198 +175,139 @@ export function StoreForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90vh] overflow-auto sm:max-w-lg"
+      >
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Store" : "Add Store"}</DialogTitle>
-          <DialogDescription>
-            {editing
-              ? "Update the store details."
-              : "Fill in the details for the new store."}
-          </DialogDescription>
+          <DialogTitle>{editing ? "Edit store" : "Add store"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="store-name">Name</Label>
-            <Input
-              id="store-name"
-              placeholder="Store name"
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+            <Field
+              label="Name"
+              autoFocus={!editing}
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
             />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="store-code">Branch Code</Label>
-            <Input
-              id="store-code"
-              placeholder="e.g. MB"
+            <Field
+              label="Code"
+              placeholder="MB"
               maxLength={4}
               value={form.code}
               onChange={(e) => setField("code", e.target.value)}
             />
           </div>
+          <Field
+            label="Address"
+            value={form.address}
+            onChange={(e) => setField("address", e.target.value)}
+          />
 
-          <div className="grid gap-2">
-            <Label htmlFor="store-address">Address</Label>
-            <Input
-              id="store-address"
-              placeholder="Store address"
-              value={form.address}
-              onChange={(e) => setField("address", e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="store-currency">Default Currency</Label>
-            <Select
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Default currency"
               value={form.defaultCurrency}
-              onValueChange={(v) =>
-                setField("defaultCurrency", v as CurrencyCode)
-              }
-            >
-              <SelectTrigger id="store-currency">
-                <SelectValue placeholder="Select currency" />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(v) => setField("defaultCurrency", v as CurrencyCode)}
+              options={CURRENCY_OPTIONS}
+            />
+            {editing ? (
+              <Field label="Manager" value={getManagerName(editing)} disabled />
+            ) : null}
           </div>
 
-          {editing ? (
-            <div className="grid gap-2">
-              <Label htmlFor="store-manager-name">Manager</Label>
-              <Input
-                id="store-manager-name"
-                value={getManagerName(editing)}
-                disabled
-                className="bg-muted"
-              />
-            </div>
-          ) : null}
-
-          <div className="border-t pt-4 mt-2">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={form.pedsEnabled}
-                onChange={(e) => setField("pedsEnabled", e.target.checked)}
-                className="h-4 w-4"
-              />
-              Enable PEDS POS Integration
-            </label>
-          </div>
-
-          {form.pedsEnabled && (
-            <div className="flex flex-col gap-3 rounded-md border p-3">
-              <div className="grid gap-2">
-                <Label htmlFor="peds-base-url">PEDS Base URL</Label>
-                <Input
-                  id="peds-base-url"
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
+            <SwitchField
+              label="Send sales to the PEDS POS"
+              checked={form.pedsEnabled}
+              onChange={(isOn) => setField("pedsEnabled", isOn)}
+            />
+            {form.pedsEnabled ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="PEDS address"
+                  className="sm:col-span-2"
                   placeholder="http://192.168.1.50:2010"
                   value={form.pedsBaseUrl}
                   onChange={(e) => setField("pedsBaseUrl", e.target.value)}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-pos-id">POS ID</Label>
-                  <Input
-                    id="peds-pos-id"
-                    placeholder="POS-001"
-                    value={form.pedsPosId}
-                    onChange={(e) => setField("pedsPosId", e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-machine-id">Machine ID</Label>
-                  <Input
-                    id="peds-machine-id"
-                    placeholder="AAD0001230"
-                    value={form.pedsMachineId}
-                    onChange={(e) => setField("pedsMachineId", e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-username">Username</Label>
-                  <Input
-                    id="peds-username"
-                    placeholder="PEDSAPI"
-                    value={form.pedsUsername}
-                    onChange={(e) => setField("pedsUsername", e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-password">Password</Label>
-                  <Input
-                    id="peds-password"
-                    type="password"
-                    placeholder="••••••"
-                    value={form.pedsPassword}
-                    onChange={(e) => setField("pedsPassword", e.target.value)}
-                  />
-                </div>
-              </div>
+                <Field
+                  label="POS ID"
+                  placeholder="POS-001"
+                  value={form.pedsPosId}
+                  onChange={(e) => setField("pedsPosId", e.target.value)}
+                />
+                <Field
+                  label="Machine ID"
+                  placeholder="AAD0001230"
+                  value={form.pedsMachineId}
+                  onChange={(e) => setField("pedsMachineId", e.target.value)}
+                />
+                <Field
+                  label="Username"
+                  placeholder="PEDSAPI"
+                  autoComplete="off"
+                  value={form.pedsUsername}
+                  onChange={(e) => setField("pedsUsername", e.target.value)}
+                />
+                <Field
+                  label="Password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.pedsPassword}
+                  onChange={(e) => setField("pedsPassword", e.target.value)}
+                />
 
-              {editing && (
-                <div className="flex flex-col gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-fit"
-                    disabled={testPeds.isPending || !form.pedsBaseUrl.trim()}
-                    onClick={handleTestConnection}
-                  >
-                    {testPeds.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Test PEDS Connection
-                  </Button>
-                  {testResult && (
-                    <div
-                      className={`flex items-center gap-2 text-sm ${
-                        testResult.type === "success"
-                          ? "text-primary"
-                          : "text-destructive"
-                      }`}
+                {editing ? (
+                  <div className="flex flex-col items-start gap-2 sm:col-span-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      pending={testPeds.isPending}
+                      disabled={testPeds.isPending || !form.pedsBaseUrl.trim()}
+                      onClick={handleTestConnection}
                     >
-                      {testResult.type === "success" ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      ) : (
-                        <XCircle className="h-4 w-4 shrink-0" />
-                      )}
-                      {testResult.message}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
-            </Button>
+                      Test the connection
+                    </Button>
+                    {testResult ? (
+                      <p
+                        role="status"
+                        className={cn(
+                          "flex items-start gap-2 text-sm",
+                          testResult.type === "success"
+                            ? "text-positive"
+                            : "text-destructive"
+                        )}
+                      >
+                        {testResult.type === "success" ? (
+                          <CheckCircle2
+                            aria-hidden
+                            strokeWidth={1.5}
+                            className="mt-0.5 size-4 shrink-0"
+                          />
+                        ) : (
+                          <XCircle
+                            aria-hidden
+                            strokeWidth={1.5}
+                            className="mt-0.5 size-4 shrink-0"
+                          />
+                        )}
+                        {testResult.message}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
+
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? "Save" : "Add store"}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

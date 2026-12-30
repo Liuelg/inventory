@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { productApi } from "./api"
 import type { ProductPayload } from "./types"
 
-export function useProducts() {
+export function useProducts(enabled = true) {
   return useQuery({
     queryKey: ["products"],
     queryFn: () => productApi.list(),
+    enabled,
   })
 }
 
@@ -37,6 +38,7 @@ export function useDeleteProduct() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The product was not deleted" },
     mutationFn: (id: string) => productApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
   })

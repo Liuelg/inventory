@@ -71,7 +71,8 @@ router.get("/", async (req, res, next) => {
   try {
     const { type, startDate, endDate, store, currency, timezoneOffset } = req.query
     const targetCurrency = currency || 'usd'
-    const isAdmin = req.user?.role === 'admin'
+    // Finance sees every store, like an admin
+    const isAdmin = ['admin', 'finance'].includes(req.user?.role)
     const userStore = req.user?.store?.toString?.()
     const tzOffset = parseInt(timezoneOffset, 10) || 0
 

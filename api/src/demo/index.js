@@ -16,12 +16,17 @@ export function demoGuard(req, res, next) {
 
   // Shared demo accounts: no password changes, no editing/deleting users
   if (path === "/api/auth/change-password") return res.status(403).json(DISABLED);
-  if (path.startsWith("/api/users/") && (method === "PATCH" || method === "DELETE")) {
+  if (path.startsWith("/api/users/") && method !== "GET") {
     return res.status(403).json(DISABLED);
   }
 
   // One shared company: nobody manages companies here
   if (path.startsWith("/api/platform")) return res.status(403).json(DISABLED);
+
+  // Anyone can sign in to the demo: no files from strangers
+  if (method === "POST" && /^\/api\/hr\/employees\/[^/]+\/documents/i.test(path)) {
+    return res.status(403).json(DISABLED);
+  }
 
   // Fiscal printer (PEDS) integration is off in the demo
   if (path.startsWith("/api/peds")) return res.status(403).json(DISABLED);

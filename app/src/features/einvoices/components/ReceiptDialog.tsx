@@ -99,7 +99,7 @@ function CancelForm({ invoice }: { invoice: EInvoice }) {
           {cancel.error.message}
         </p>
       ) : null}
-      <Button type="submit" variant="destructive" disabled={cancel.isPending}>
+      <Button type="submit" variant="destructive" pending={cancel.isPending}>
         Request cancellation
       </Button>
     </form>

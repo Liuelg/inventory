@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
-import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,8 +13,12 @@ import {
 import { Pencil, Trash2 } from "lucide-react"
 import { useDeleteStock, useStocks } from "../hooks"
 import type { Stock } from "../types"
+import { time } from "@/lib/utils"
 import { ProductImageCell } from "@/components/ProductImageCell"
-import { getProductImageUrl, formatVariantLabel } from "@/features/products/utils"
+import {
+  getProductImageUrl,
+  formatVariantLabel,
+} from "@/features/products/utils"
 
 interface StockTableProps {
   onEdit: (stock: Stock) => void
@@ -57,6 +60,10 @@ function formatRemaining(items: Stock["items"]) {
   return items.reduce((sum, i) => sum + (i.remaining ?? 0), 0)
 }
 
+function getCategories(stock: Stock) {
+  return [...new Set(stock.items.map(getProductCategory))].join(", ")
+}
+
 function getStockImage(stock: Stock) {
   const firstItem = stock.items?.[0]?.item_id
   if (firstItem && typeof firstItem !== "string") {
@@ -65,68 +72,47 @@ function getStockImage(stock: Stock) {
   return undefined
 }
 
-
 export function StockTable({ onEdit }: StockTableProps) {
-  const { data: stocks, isLoading } = useStocks()
-  
+  const { data: stocks, isLoading, error, refetch } = useStocks()
+
   const remove = useDeleteStock()
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const columns: ColumnDef<Stock>[] = [
     {
       header: "Date",
-      cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString() : "—",
+      value: (s) => time(s.date),
+      cell: (s) => (s.date ? new Date(s.date).toLocaleDateString() : "—"),
       className: "w-[120px]",
     },
     {
       header: "Image",
       className: "w-[72px]",
       cell: (s) => (
-        <ProductImageCell 
-          image={getStockImage(s)} 
-          altName={s.items.length === 1 ? getProductName(s.items[0]) : "Stock Entry"} 
+        <ProductImageCell
+          image={getStockImage(s)}
+          altName={
+            s.items.length === 1 ? getProductName(s.items[0]) : "Stock Entry"
+          }
         />
       ),
     },
     {
       header: "Products",
+      value: (s) => s.items.map(getProductName).join(", "),
       cell: (s) => formatItems(s.items),
     },
-    
+
     {
       header: "Category",
-      cell: (s) => {
-        const cats = [
-          ...new Set(s.items.map((i) => getProductCategory(i))),
-        ]
-        return cats.length === 1 ? cats[0] : cats.join(", ") || "—"
-      },
+      value: getCategories,
+      cell: (s) => getCategories(s) || "—",
     },
     {
       header: "Remaining",
+      value: (s) => formatRemaining(s.items),
       cell: (s) => formatRemaining(s.items),
       className: "w-[90px] text-right",
-    },
-    
-    {
-      header: "Actions",
-      className: "w-[120px] text-right",
-      cell: (s) => (
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(s)}>
-            <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setDeleteId(s._id)}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ),
     },
   ]
 
@@ -135,9 +121,22 @@ export function StockTable({ onEdit }: StockTableProps) {
       <DataTable
         data={stocks ?? []}
         columns={columns}
+        actions={(s) => [
+          { label: "Edit", icon: Pencil, onSelect: () => onEdit(s) },
+          {
+            label: "Delete",
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleteId(s._id),
+          },
+        ]}
+        rowName={(s) => formatItems(s.items)}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No stock entries found."
+        error={error}
+        onRetry={refetch}
+        search="Search product or category"
+        emptyMessage="No stock yet"
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
@@ -153,7 +152,7 @@ export function StockTable({ onEdit }: StockTableProps) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

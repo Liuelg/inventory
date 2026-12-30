@@ -53,7 +53,7 @@ function OwnerHome({ onSignOut }: { onSignOut: () => void }) {
           Log out
         </Button>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+      <main className="@container mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
         <CompanyList />
       </main>
     </div>

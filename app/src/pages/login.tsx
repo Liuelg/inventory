@@ -100,7 +100,7 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
               autoCorrect="off"
               spellCheck={false}
               autoFocus
-              className="font-mono uppercase"
+              className="font-sans uppercase"
               aria-invalid={Boolean(errors.code)}
               {...register("code")}
             />
@@ -112,7 +112,7 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" pending={isSubmitting}>
             {isSubmitting ? "Checking…" : "Continue"}
           </Button>
           {/* The phone app has no address bar to open /owner with */}
@@ -265,7 +265,7 @@ function AccountStep({
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" pending={isSubmitting}>
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </CardFooter>

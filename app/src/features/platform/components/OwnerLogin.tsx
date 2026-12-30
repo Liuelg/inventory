@@ -70,7 +70,7 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
           </div>
         </CardContent>
         <CardFooter className="border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" className="w-full" pending={isPending}>
             {isPending ? "Signing in…" : "Sign in"}
           </Button>
         </CardFooter>

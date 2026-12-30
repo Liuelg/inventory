@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { PageHeader, Stats } from "@/components/erp"
+import { formatMoment } from "@/lib/erp-format"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
@@ -7,9 +9,16 @@ import { ReportSummaryCards } from "../components/ReportSummaryCards"
 import { ReportBreakdownTable } from "../components/ReportBreakdownTable"
 import { ReportTransactionsTable } from "../components/ReportTransactionsTable"
 import { useReport } from "../hooks"
-import { generateReportExcel } from "../utils"
-import type { ReportParams } from "../types"
+import { generateReportExcel, lastDay } from "../utils"
+import type { ReportParams, ReportType } from "../types"
 import { FileSpreadsheet } from "lucide-react"
+
+const TITLES: Record<ReportType, string> = {
+  sales: "Sales",
+  goodIns: "Stock in",
+  stockouts: "Stockouts",
+  remaining: "Remaining products",
+}
 
 export function ReportsPage() {
   const [params, setParams] = useState<ReportParams | null>(null)
@@ -23,108 +32,97 @@ export function ReportsPage() {
   const loading = isLoading || isFetching
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div>
-        <h1 className="text-[28px] leading-tight font-medium">Reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sales, stock in, stockouts and remaining products for a date range
-        </p>
-      </div>
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Reports"
+        description="Sales, stock in, stockouts and remaining products for a date range"
+      />
 
       <ReportFilters onGenerate={handleGenerate} isLoading={loading} />
 
-      {report && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground text-sm">
-            {report.type === "remaining" ? (
-              <>
-                Showing current inventory report for{" "}
-                <span className="font-medium">Remaining Products</span> (as
-                of {new Date(report.start).toLocaleDateString()})
-              </>
-            ) : (
-              <>
-                Showing report for{" "}
-                <span className="font-medium capitalize">
-                  {report.type === "goodIns"
-                    ? "Stock In"
-                    : report.type === "stockouts"
-                      ? "Stock Out"
-                      : "Sales"}
-                </span>{" "}
-                ({new Date(report.start).toLocaleDateString()} –{" "}
-                {new Date(report.end).toLocaleDateString()})
-              </>
-            )}
+      {report ? (
+        <div className="page-row items-end gap-y-3">
+          <div className="@2xl:col-span-8">
+            <h2 className="text-base font-medium">{TITLES[report.type]}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {report.type === "remaining"
+                ? `As of ${formatMoment(report.start)}`
+                : [
+                    ...new Set([
+                      formatMoment(report.start),
+                      formatMoment(lastDay(report.end).toISOString()),
+                    ]),
+                  ].join(" to ")}
+            </p>
           </div>
           <Button
             variant="outline"
-            size="sm"
+            className="justify-self-start @2xl:col-span-4 @2xl:justify-self-end"
             onClick={() => generateReportExcel(report)}
           >
-            <FileSpreadsheet className="mr-2 h-4 w-4" />
-            Export Data (.xlsx)
+            <FileSpreadsheet data-icon="inline-start" />
+            Export to Excel
           </Button>
         </div>
-      )}
+      ) : null}
 
       {loading && params ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-          <Skeleton className="h-64 w-full" />
+        <div className="page-row gap-y-5">
+          <Stats
+            loading
+            items={["Records", "Items", "Total value"].map((label) => ({
+              label,
+              value: "",
+            }))}
+          />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       ) : report ? (
-        <div className="flex flex-col gap-4">
+        <div className="page-row gap-y-5">
           <ReportSummaryCards
             summary={report.summary}
             currency={report.currency}
           />
-
-          <div>
-            {report.type === "remaining" ? (
-              <ReportBreakdownTable
-                data={report.breakdown}
-                currency={report.currency}
-              />
-            ) : (
-              <Tabs defaultValue="product">
-                <TabsList>
-                  <TabsTrigger value="product">By Product</TabsTrigger>
-                  {report.type === "sales" && (
-                    <TabsTrigger value="transaction">By Transaction</TabsTrigger>
-                  )}
-                </TabsList>
-                <TabsContent value="product" className="pt-2">
-                  <ReportBreakdownTable
-                    data={report.breakdown}
-                    currency={report.currency}
-                  />
-                </TabsContent>
-                
-                {report.type === "sales" && (
-                  <TabsContent value="transaction" className="pt-2">
-                    <ReportTransactionsTable
-                      data={report.transactions}
-                      currency={report.currency}
-                    />
-                  </TabsContent>
-                )}
-              </Tabs>
-            )}
-          </div>
+          {report.type === "sales" ? (
+            <Tabs defaultValue="product" className="gap-4">
+              <TabsList className="group-data-horizontal/tabs:h-10">
+                <TabsTrigger value="product" className="px-3">
+                  By product
+                </TabsTrigger>
+                <TabsTrigger value="transaction" className="px-3">
+                  By transaction
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="product">
+                <ReportBreakdownTable
+                  data={report.breakdown}
+                  currency={report.currency}
+                />
+              </TabsContent>
+              <TabsContent value="transaction">
+                <ReportTransactionsTable
+                  data={report.transactions}
+                  currency={report.currency}
+                />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <ReportBreakdownTable
+              data={report.breakdown}
+              currency={report.currency}
+            />
+          )}
         </div>
       ) : null}
 
-      {!params && !loading && (
-        <div className="text-muted-foreground flex flex-col items-center justify-center gap-2 py-16 text-sm">
-          <p className="text-lg font-medium">No report generated yet</p>
-          <p>Choose a report type and dates, then generate the report</p>
+      {!params && !loading ? (
+        <div className="py-16 text-center">
+          <h2 className="text-base font-medium">No report yet</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Choose what to report on and the dates, then generate it
+          </p>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -488,7 +488,7 @@ export function ProductGroupForm({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" pending={isPending}>
               {editing ? "Update" : "Create"}
             </Button>
           </div>

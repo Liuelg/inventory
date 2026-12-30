@@ -3,7 +3,7 @@ import express from "express";
 import mongoose from "mongoose";
 import './services/telegram.js';
 import cors from "cors";
-import { authMiddleware } from "./middleware/auth.js";
+import { authMiddleware, requireRole } from "./middleware/auth.js";
 import { DEMO_MODE } from "./demo/config.js";
 import { demoGuard, startDemoMode } from "./demo/index.js";
 
@@ -36,8 +36,12 @@ import productGroupRoutes from "./routes/productGroups.js";
 import currencyRoutes from "./routes/currency.js";
 import pedsRoutes from "./routes/peds.js";
 import einvoiceRoutes from "./routes/einvoices.js";
+import hrRoutes from "./routes/hr.js";
+import payrollRoutes from "./routes/payroll.js";
+import financeRoutes from "./routes/finance.js";
 import platformRoutes from "./routes/platform.js";
-import { ensureMainCompany } from "./services/companies.js";
+import { ensureMainCompany, forEachCompany } from "./services/companies.js";
+import { prepareCompanyDatabase } from "./tenancy/model.js";
 import { startEInvoiceWorker } from "./services/einvoice/index.js";
 import { getProvider } from "./services/einvoice/providers/index.js";
 
@@ -95,6 +99,8 @@ mongoose
 
     const mainCompany = await ensureMainCompany()
     console.log(`[companies] Main company: ${mainCompany.name} (code ${mainCompany.code})`)
+    // An update can add collections. Until their unique indexes exist, duplicates get in
+    await forEachCompany(prepareCompanyDatabase)
 
     await startDemoMode()
     startEInvoiceWorker()
@@ -105,26 +111,35 @@ mongoose.connection.on("error", (err) => {
   console.error("MongoDB runtime error:", err);
 });
 
+// HR and Finance accounts have no business in the stores and stock
+const inventoryStaff = requireRole("admin", "sales", "stock");
+// ...except that Finance filters the sales report by store
+const storeAccess = (req, res, next) =>
+  req.user.role === "finance" && req.method === "GET" ? next() : inventoryStaff(req, res, next);
+
 // Your Application Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/platform", platformRoutes);
 
-app.use("/api/users", authMiddleware, userRoutes);
-app.use("/api/sales", authMiddleware, salesRoutes);
-app.use("/api/products", authMiddleware, productRoutes);
-app.use("/api/goodIns", authMiddleware, goodInRoutes);
-app.use("/api/transfers", authMiddleware, transferRoutes);
-app.use("/api/stores", authMiddleware, storeRoutes);
-app.use("/api/categories", authMiddleware, categoryRoutes);
-app.use("/api/sub-categories", authMiddleware, subCategoryRoutes);
-app.use("/api/dashboard", authMiddleware, dashboardRoutes);
-app.use("/api/stock", authMiddleware, stockRoutes);
-app.use("/api/stockouts", authMiddleware, stockoutRoutes);
-app.use("/api/reports", authMiddleware, reportRoutes);
-app.use("/api/product-groups", authMiddleware, productGroupRoutes);
-app.use("/api/currency-rates", authMiddleware, currencyRoutes);
+app.use("/api/users", authMiddleware, requireRole("admin"), userRoutes);
+app.use("/api/sales", authMiddleware, inventoryStaff, salesRoutes);
+app.use("/api/products", authMiddleware, inventoryStaff, productRoutes);
+app.use("/api/goodIns", authMiddleware, inventoryStaff, goodInRoutes);
+app.use("/api/transfers", authMiddleware, inventoryStaff, transferRoutes);
+app.use("/api/stores", authMiddleware, storeAccess, storeRoutes);
+app.use("/api/categories", authMiddleware, inventoryStaff, categoryRoutes);
+app.use("/api/sub-categories", authMiddleware, inventoryStaff, subCategoryRoutes);
+app.use("/api/dashboard", authMiddleware, inventoryStaff, dashboardRoutes);
+app.use("/api/stock", authMiddleware, inventoryStaff, stockRoutes);
+app.use("/api/stockouts", authMiddleware, inventoryStaff, stockoutRoutes);
+app.use("/api/reports", authMiddleware, requireRole("admin", "sales", "stock", "finance"), reportRoutes);
+app.use("/api/product-groups", authMiddleware, inventoryStaff, productGroupRoutes);
+app.use("/api/currency-rates", authMiddleware, inventoryStaff, currencyRoutes);
 app.use("/api/peds", pedsRoutes);
-app.use("/api/einvoices", authMiddleware, einvoiceRoutes);
+app.use("/api/hr", authMiddleware, hrRoutes);
+app.use("/api/payroll", authMiddleware, payrollRoutes);
+app.use("/api/finance", authMiddleware, financeRoutes);
+app.use("/api/einvoices", authMiddleware, inventoryStaff, einvoiceRoutes);
 
 app.get("/health", (_req, res) => {
   const dbState = mongoose.connection.readyState;

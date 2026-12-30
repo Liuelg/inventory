@@ -1,21 +1,20 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react"
+import { ErrorText, Field } from "@/components/erp"
+import { FormButtons } from "@/components/inventory"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { useCreateCategory, useUpdateCategory } from "../hooks";
-import type { Category } from "../types";
+} from "@/components/ui/dialog"
+import { useCreateCategory, useUpdateCategory } from "../hooks"
+import type { Category } from "../types"
 
 interface CategoryFormProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  editing?: Category | null;
-  onSuccess?: () => void;
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  editing?: Category | null
+  onSuccess?: () => void
 }
 
 export function CategoryForm({
@@ -24,61 +23,56 @@ export function CategoryForm({
   editing,
   onSuccess,
 }: CategoryFormProps) {
-  const [name, setName] = useState("");
-  const create = useCreateCategory();
-  const update = useUpdateCategory();
+  const [name, setName] = useState("")
+  const create = useCreateCategory()
+  const update = useUpdateCategory()
+  const error = create.error ?? update.error
+  const { reset: resetCreate } = create
+  const { reset: resetUpdate } = update
 
   useEffect(() => {
-    setName(editing?.name ?? "");
-  }, [editing, open]);
+    setName(editing?.name ?? "")
+    resetCreate()
+    resetUpdate()
+  }, [editing, open, resetCreate, resetUpdate])
 
   function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
+    e.preventDefault()
+    if (!name.trim()) return
 
     if (editing) {
       update.mutate(
         { id: editing._id, name: name.trim() },
         { onSuccess: () => onSuccess?.() }
-      );
+      )
     } else {
-      create.mutate(name.trim(), { onSuccess: () => onSuccess?.() });
+      create.mutate(name.trim(), { onSuccess: () => onSuccess?.() })
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Category" : "Add Category"}
+            {editing ? "Edit category" : "Add category"}
           </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? "Update the category name."
-              : "Enter a name for the new category."}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            placeholder="Category name"
+          <Field
+            label="Name"
+            autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
-              {editing ? "Update" : "Create"}
-            </Button>
-          </div>
+          <ErrorText>{error?.message}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? "Save" : "Add category"}
+            pending={create.isPending || update.isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

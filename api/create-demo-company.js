@@ -11,13 +11,14 @@ import { companyConnection } from "./src/tenancy/model.js";
 // Adds one more company, filled with sample data, next to the real ones.
 // It gets its own database and nothing that exists is changed or erased.
 //   node create-demo-company.js "Demo Leather" DEMO
+// Only on your own computer, a password can be chosen as a third argument.
 
-const [name = "Demo Leather", codeArg = "DEMO"] = process.argv.slice(2);
+const [name = "Demo Leather", codeArg = "DEMO", chosenPassword] = process.argv.slice(2);
 const code = normalizeCode(codeArg);
 const ADMIN_EMAIL = "admin@demo.com";
 // Random, because this can run on a public server. No look-alike characters.
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
-const password = Array.from({ length: 12 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join("");
+const password = chosenPassword || Array.from({ length: 12 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join("");
 
 let company = null;
 try {
@@ -36,6 +37,8 @@ try {
   console.log(`  Password      ${password}   (the same for all of these)`);
   console.log(`  Admin         ${ADMIN_EMAIL}`);
   console.log("  Stock         stock@demo.com");
+  console.log("  HR            hr@demo.com");
+  console.log("  Finance       finance@demo.com");
   console.log("  Sales         sales.downtown@demo.com, sales.mall@demo.com, sales.airport@demo.com");
   console.log("\nWrite the password down, it is not shown again.");
 } catch (err) {

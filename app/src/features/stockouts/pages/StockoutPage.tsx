@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { StockoutTable } from "../components/StockoutTable"
 import { StockoutForm } from "../components/StockoutForm"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button.tsx"
 import { Plus } from "lucide-react"
 import type { Stockout } from "../types"
@@ -20,19 +21,16 @@ export function StockoutPage() {
   }
 
   return (
-    <div className="page-fill w-full gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Stockouts</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Stock sent to stores and whether each store accepted it
-          </p>
-        </div>
-        <Button onClick={openAdd} className="w-full sm:w-auto">
+    <div className="page-grid page-fill grid-rows-[auto_minmax(18rem,1fr)] gap-y-5">
+      <PageHeader
+        title="Stockouts"
+        description="Stock sent to stores and whether each store accepted it"
+      >
+        <Button onClick={openAdd}>
           <Plus data-icon="inline-start" />
           Add stockout
         </Button>
-      </div>
+      </PageHeader>
       <StockoutTable onEdit={openEdit} />
       {formOpen ? (
         <StockoutForm

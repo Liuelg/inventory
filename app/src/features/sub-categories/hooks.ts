@@ -62,6 +62,7 @@ export function useUpdateSubCategory() {
 export function useDeleteSubCategory() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { refused: "The sub-category was not deleted" },
     mutationFn: (id: string) => subCategoryApi.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sub-categories"] });

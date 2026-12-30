@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 // Most used first; everything else is behind "More"
 const PRIORITY = [
-  "/",
+  "/dashboard",
   "/my-store",
   "/sales",
   "/stockouts",
@@ -17,7 +17,7 @@ const PRIORITY = [
   "/reports",
 ]
 const itemClass =
-  "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px]"
+  "flex min-h-15 min-w-0 flex-1 flex-col items-center gap-1 px-1 pt-2 pb-1 text-center text-[11px] leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 
 export function BottomNav() {
   const { toggleSidebar, setOpenMobile } = useSidebar()
@@ -27,9 +27,14 @@ export function BottomNav() {
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile])
 
   const items = useSidebarNavItems()
-  const primary = PRIORITY.flatMap(
-    (to) => items.find((item) => item.to === to) ?? []
-  ).slice(0, 4)
+  const rank = (to: string) => {
+    const index = PRIORITY.indexOf(to)
+    return index === -1 ? PRIORITY.length : index
+  }
+  // Four fit; modules without priorities keep the sidebar's order
+  const primary = [...items]
+    .sort((a, b) => rank(a.to) - rank(b.to))
+    .slice(0, 4)
 
   return (
     <nav

@@ -8,11 +8,13 @@ const userSchema = new Schema({
   password: { type: String, required: true }, 
   role: { 
     type: String, 
-    enum: ['admin', 'sales', 'stock'], 
+    enum: ['admin', 'sales', 'stock', 'hr', 'finance'], 
     default: 'stock' 
   },
   is_active: {type: Boolean},
-  store: { type: Schema.Types.ObjectId, ref: 'Store' }
+  store: { type: Schema.Types.ObjectId, ref: 'Store' },
+  // Whose account it is. Missing on the first admin and on accounts from before HR
+  employee: { type: Schema.Types.ObjectId, ref: 'Employee', unique: true, sparse: true }
 }, { timestamps: true });
 
 userSchema.index({ role: 1, store: 1 })

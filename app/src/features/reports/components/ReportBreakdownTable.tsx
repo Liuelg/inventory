@@ -1,11 +1,5 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { NUMBER_CELL } from "@/components/erp"
+import { DataTable, type ColumnDef } from "@/components/Table"
 import type { ReportBreakdownItem } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
 
@@ -21,34 +15,35 @@ type Props = {
   currency: CurrencyCode
 }
 
+const label = ({ product }: ReportBreakdownItem) =>
+  formatProductLabel(product.name, product.price)
+
+const columns: ColumnDef<ReportBreakdownItem>[] = [
+  {
+    header: "Product",
+    value: label,
+    cell: (item) => <span className="font-medium">{label(item)}</span>,
+  },
+  {
+    header: "Quantity",
+    value: (item) => item.quantity,
+    cell: (item) => item.quantity,
+    className: NUMBER_CELL,
+  },
+]
+
 export function ReportBreakdownTable({ data }: Props) {
-
-  if (data.length === 0) {
-    return (
-      <div className="text-muted-foreground py-8 text-center text-sm">
-        No product data found for the selected period.
-      </div>
-    )
-  }
-
   return (
-    <div className="rounded-md border">
-      <Table containerClassName="table-scroll rounded-md">
-        <TableHeader className="sticky top-0 z-10 bg-background shadow-[0_1px_0_0_var(--border)]">
-          <TableRow>
-            <TableHead className="bg-background">Product</TableHead>
-            <TableHead className="bg-background text-right">Quantity</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {[...data].sort((a, b) => a.product.name.localeCompare(b.product.name)).map((item) => (
-            <TableRow key={`${item.product._id}-${item.product.price ?? 0}`}>
-              <TableCell className="font-medium">{formatProductLabel(item.product.name, item.product.price)}</TableCell>
-              <TableCell className="text-right">{item.quantity}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable
+      name="report-products"
+      data={[...data].sort((a, b) =>
+        a.product.name.localeCompare(b.product.name)
+      )}
+      columns={columns}
+      keyExtractor={({ product }) => `${product._id}-${product.price ?? 0}`}
+      search="Search products"
+      emptyMessage="No products in these dates"
+      fixedHeader
+    />
   )
 }

@@ -1,17 +1,8 @@
+import { NUMBER_CELL } from "@/components/erp"
 import { StatusLabel } from "@/components/StatusLabel"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
-import { Button } from "@/components/ui/button.tsx"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog.tsx"
+import { DeleteDialog, Details, ProductLines } from "@/components/inventory"
 import {
   Dialog,
   DialogContent,
@@ -22,12 +13,14 @@ import {
 import { useDeleteStockout, useStockouts } from "../hooks"
 import type { Stockout, StockoutItemPopulated } from "../types"
 import { formatVariantLabel } from "@/features/products/utils"
-import { Pencil, Trash2, Eye } from "lucide-react"
+import { Eye, Pencil, Trash2 } from "lucide-react"
+import { formatMoment, money } from "@/lib/erp-format"
+import { time } from "@/lib/utils"
 
 function getStoreName(store: Stockout["store"]) {
-  if (!store) return "-"
+  if (!store) return "–"
   if (typeof store === "string") return store
-  return store.name || store._id || "-"
+  return store.name || store._id || "–"
 }
 
 function getTotalItems(stockout: Stockout) {
@@ -48,19 +41,15 @@ function StatusBadge({ status }: { status: Stockout["status"] }) {
   )
 }
 
-function ItemRow({ item }: { item: StockoutItemPopulated }) {
+function toLine(item: StockoutItemPopulated) {
   const product = typeof item.item_id === "string" ? null : item.item_id
-  const name: string = product
-    ? formatVariantLabel(product, item.price)
-    : String(item.item_id)
-  return (
-    <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
-      <span className="font-medium">{name}</span>
-      <span className="text-muted-foreground">
-        {item.quantity} × {item.price.toFixed(2)}
-      </span>
-    </div>
-  )
+  return {
+    name: product
+      ? formatVariantLabel(product, item.price)
+      : String(item.item_id),
+    image: product?.image,
+    amount: `${item.quantity} × ${money(item.price)}`,
+  }
 }
 
 interface StockoutTableProps {
@@ -68,76 +57,53 @@ interface StockoutTableProps {
 }
 
 export function StockoutTable({ onEdit }: StockoutTableProps) {
-  const { data: stockouts, isLoading } = useStockouts()
+  const { data: stockouts, isLoading, error, refetch } = useStockouts()
   const remove = useDeleteStockout()
-  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Stockout | null>(null)
   const [viewing, setViewing] = useState<Stockout | null>(null)
 
   const columns: ColumnDef<Stockout>[] = [
     {
       header: "ID",
+      value: (s) => s._id.slice(-6),
       cell: (s) => (
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="font-sans text-[13px] text-muted-foreground">
           {s._id.slice(-6)}
         </span>
       ),
-      className: "w-[80px]",
     },
     {
       header: "Store",
-      cell: (s) => getStoreName(s.store),
+      value: (s) => getStoreName(s.store),
+      cell: (s) => <span className="font-medium">{getStoreName(s.store)}</span>,
     },
     {
       header: "Items",
+      value: getTotalItems,
       cell: (s) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-auto px-2 py-0.5 text-xs font-medium"
-          onClick={() => setViewing(s)}
+        <button
+          type="button"
+          aria-label={`${getTotalItems(s)} items, view details`}
+          className="rounded-sm underline-offset-3 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={(e) => {
+            e.stopPropagation()
+            setViewing(s)
+          }}
         >
-          {getTotalItems(s)} items
-        </Button>
+          {getTotalItems(s).toLocaleString("en-US")}
+        </button>
       ),
-      className: "w-[80px] text-right",
+      className: NUMBER_CELL,
     },
     {
       header: "Status",
+      value: (s) => s.status,
       cell: (s) => <StatusBadge status={s.status} />,
-      className: "w-[100px]",
     },
     {
       header: "Date",
-      cell: (s) =>
-        s.date ? new Date(s.date).toLocaleDateString() : "-",
-      className: "w-[120px]",
-    },
-    {
-      header: "Actions",
-      className: "w-[120px] text-right",
-      cell: (s) => (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            title="View Items"
-            onClick={() => setViewing(s)}
-          >
-            <Eye />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onEdit(s)}>
-            <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setDeleteId(s._id)}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ),
+      value: (s) => time(s.date),
+      cell: (s) => formatMoment(s.date),
     },
   ]
 
@@ -146,84 +112,58 @@ export function StockoutTable({ onEdit }: StockoutTableProps) {
       <DataTable
         data={stockouts ?? []}
         columns={columns}
+        actions={(s) => [
+          { label: "View details", icon: Eye, onSelect: () => setViewing(s) },
+          { label: "Edit", icon: Pencil, onSelect: () => onEdit(s) },
+          {
+            label: "Delete",
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => setDeleting(s),
+          },
+        ]}
+        rowName={(s) => `Stockout ${s._id.slice(-6)}`}
         keyExtractor={(s) => s._id}
         loading={isLoading}
-        emptyMessage="No stockouts found."
+        error={error}
+        onRetry={refetch}
+        search="Search store, status or ID"
+        emptyMessage="No stockouts yet. Add the first one."
         fixedHeader
       />
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action permanently deletes this stockout record.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deleteId) remove.mutate(deleteId)
-                setDeleteId(null)
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleting ? (
+        <DeleteDialog
+          title={`Delete stockout ${deleting._id.slice(-6)}?`}
+          description="The record is deleted for good. This can't be undone."
+          onConfirm={() => remove.mutate(deleting._id)}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
 
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
-        <DialogContent className="max-h-[90vh] overflow-auto">
+        <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Stockout Items</DialogTitle>
+            <DialogTitle>Stockout {viewing?._id.slice(-6)}</DialogTitle>
             <DialogDescription>
-              Products included in this stockout request.
+              Sent {formatMoment(viewing?.date)}
             </DialogDescription>
           </DialogHeader>
 
           {viewing ? (
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <p className="text-muted-foreground">Store</p>
-                  <p className="font-medium">{getStoreName(viewing.store)}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Status</p>
-                  <StatusBadge status={viewing.status} />
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Date</p>
-                  <p className="font-medium">
-                    {viewing.date
-                      ? new Date(viewing.date).toLocaleDateString()
-                      : "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Total Items</p>
-                  <p className="font-medium">{getTotalItems(viewing)}</p>
-                </div>
-              </div>
-
-              {viewing.note ? (
-                <div className="text-sm">
-                  <p className="text-muted-foreground">Note</p>
-                  <p className="font-medium">{viewing.note}</p>
-                </div>
-              ) : null}
-
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Items</p>
-                {viewing.items.map((item, idx) => (
-                  <ItemRow key={idx} item={item} />
-                ))}
-              </div>
+              <Details
+                items={[
+                  { label: "Store", value: getStoreName(viewing.store) },
+                  {
+                    label: "Status",
+                    value: <StatusBadge status={viewing.status} />,
+                  },
+                  { label: "Items", value: String(getTotalItems(viewing)) },
+                  { label: "Note", value: viewing.note, wide: true },
+                ]}
+              />
+              <ProductLines items={viewing.items.map(toLine)} />
             </div>
           ) : null}
         </DialogContent>

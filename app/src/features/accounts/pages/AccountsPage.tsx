@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import { AccountTable } from "../components/AccountTable"
@@ -8,25 +9,18 @@ export function AccountsPage() {
   const [formOpen, setFormOpen] = useState(false)
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Accounts</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Staff accounts and roles
-          </p>
-        </div>
-        <Button onClick={() => setFormOpen(true)} className="w-full sm:w-auto">
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Accounts"
+        description="Who can sign in. New accounts are for employees in HR."
+      >
+        <Button onClick={() => setFormOpen(true)}>
           <Plus data-icon="inline-start" />
           Add account
         </Button>
-      </div>
+      </PageHeader>
       <AccountTable />
-      <AccountForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        onSuccess={() => setFormOpen(false)}
-      />
+      {formOpen ? <AccountForm onClose={() => setFormOpen(false)} /> : null}
     </div>
   )
 }

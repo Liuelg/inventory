@@ -1,16 +1,8 @@
-import { useEffect, useState } from "react"
+import { ErrorText, NUMBER_CELL } from "@/components/erp"
+import { useState, type ReactNode } from "react"
+import type { RowAction } from "@/components/row-actions"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
-import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { DeleteDialog, Details, ProductLines } from "@/components/inventory"
 import {
   Dialog,
   DialogContent,
@@ -18,28 +10,22 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Pencil, Trash2, Eye } from "lucide-react"
+import { Eye, Pencil, Trash2 } from "lucide-react"
 import { useDeleteSale } from "../hooks"
 import { EInvoiceBadge } from "@/features/einvoices/components/EInvoiceBadge"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { ProductImageCell } from "@/components/ProductImageCell"
+import { formatMoment, money } from "@/lib/erp-format"
+import { cn, time } from "@/lib/utils"
 import { getCurrencySymbol } from "./CurrencySelector"
 import { formatVariantLabel } from "@/features/products/utils"
 import type { Sale, SaleItem, SaleLineItemRow } from "../types"
 import type { CurrencyCode, CurrencyRates } from "@/features/currency/types"
 
 function getStoreName(store: Sale["store"]) {
-  if (!store) return "-"
+  if (!store) return "–"
   if (typeof store === "string") return store
-  return store.name || store._id || "-"
+  return store.name || store._id || "–"
 }
 
 function getTotalItems(sale: Sale) {
@@ -109,7 +95,13 @@ function convertCurrency(
 function hasRealRates(rates?: CurrencyRates): boolean {
   if (!rates) return false
   // Rates are "real" if at least one is not the default of 1
-  return rates.eur !== 1 || rates.usd !== 1 || rates.birr !== 1 || rates.visa !== 1 || rates.gbp !== 1
+  return (
+    rates.eur !== 1 ||
+    rates.usd !== 1 ||
+    rates.birr !== 1 ||
+    rates.visa !== 1 ||
+    rates.gbp !== 1
+  )
 }
 
 function getConvertedTotal(
@@ -136,8 +128,18 @@ function getConvertedTotal(
   for (const item of sale.items) {
     total += convertCurrency(item.eur || 0, "eur", targetCurrency, latestRates)
     total += convertCurrency(item.usd || 0, "usd", targetCurrency, latestRates)
-    total += convertCurrency(item.birr || 0, "birr", targetCurrency, latestRates)
-    total += convertCurrency(item.visa || 0, "visa", targetCurrency, latestRates)
+    total += convertCurrency(
+      item.birr || 0,
+      "birr",
+      targetCurrency,
+      latestRates
+    )
+    total += convertCurrency(
+      item.visa || 0,
+      "visa",
+      targetCurrency,
+      latestRates
+    )
     total += convertCurrency(item.gbp || 0, "gbp", targetCurrency, latestRates)
   }
   return total
@@ -158,459 +160,387 @@ function getItemConvertedTotal(
 }
 
 function getItemPriceBreakdown(item: SaleItem): string {
-  const parts: string[] = []
-  if (item.eur) parts.push(`€${item.eur}`)
-  if (item.usd) parts.push(`$${item.usd}`)
-  if (item.birr) parts.push(`Br${item.birr}`)
-  if (item.visa) parts.push(`Visa $${item.visa}`)
-  if (item.gbp) parts.push(`£${item.gbp}`)
-  return parts.join(" | ") || "—"
+  return (
+    getItemCurrencies(item)
+      .map(
+        ({ label, total }) =>
+          `${total.toLocaleString("en-US")} ${PAID_IN[label]}`
+      )
+      .join(" + ") || "–"
+  )
+}
+
+/** The total, and under it what was really paid if that says more. */
+function Total({
+  amount,
+  currency,
+  paid,
+}: {
+  amount: number
+  currency: CurrencyCode
+  paid: { label: string; total: number }[]
+}) {
+  const says =
+    paid.length > 1 ||
+    (paid.length === 1 && paid[0].label !== currency.toUpperCase())
+  return (
+    <>
+      {getCurrencySymbol(currency)}
+      {money(amount)}
+      {says
+        ? paid.map(({ label, total }) => (
+            <span
+              key={label}
+              className="block font-sans text-xs text-muted-foreground"
+            >
+              {total.toLocaleString("en-US", { maximumFractionDigits: 0 })}{" "}
+              {PAID_IN[label]}
+            </span>
+          ))
+        : null}
+    </>
+  )
+}
+
+/** Under the products, until the screen has room for a column of its own. */
+function Remark({ children }: { children?: string }) {
+  if (!children) return null
+  return (
+    <li className="text-xs break-words text-muted-foreground 2xl:hidden">
+      {children}
+    </li>
+  )
+}
+
+const PAID_IN: Record<string, string> = {
+  EUR: "EUR",
+  USD: "USD",
+  BIRR: "birr",
+  VISA: "USD Visa",
+  GBP: "GBP",
 }
 
 interface SalesTableProps {
+  /** The filters, beside the search */
+  toolbar: ReactNode
   sales: Sale[]
   lineItems?: SaleLineItemRow[]
   isLoading?: boolean
+  error?: Error | null
+  onRetry?: () => unknown
+  /** Changes with the filters */
+  filterKey: string
+  isFiltered: boolean
   onEdit: (sale: Sale) => void
   onReceipt: (saleId: string) => void
   displayCurrency: CurrencyCode
   rates: CurrencyRates
 }
 
-export function SalesTable({ sales, lineItems, isLoading, onEdit, onReceipt, displayCurrency, rates }: SalesTableProps) {
+export function SalesTable({
+  toolbar,
+  sales,
+  lineItems,
+  isLoading,
+  error,
+  onRetry,
+  filterKey,
+  isFiltered,
+  onEdit,
+  onReceipt,
+  displayCurrency,
+  rates,
+}: SalesTableProps) {
   const remove = useDeleteSale()
   const { data: user } = useAuthSession()
   const isAdmin = user?.role === "admin"
-  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Sale | null>(null)
   const [detailSale, setDetailSale] = useState<Sale | null>(null)
-  const [page, setPage] = useState(1)
-
-  const isLineItemView = lineItems !== undefined
-  const pageSize = 10
-  const rowCount = isLineItemView ? (lineItems?.length ?? 0) : sales.length
-  const pageCount = Math.max(1, Math.ceil(rowCount / pageSize))
-  const currentPage = Math.min(page, pageCount)
-  const firstRow = rowCount === 0 ? 0 : (currentPage - 1) * pageSize + 1
-  const lastRow = Math.min(currentPage * pageSize, rowCount)
-  const pagedSales = sales.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const pagedLineItems = lineItems?.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-
-  useEffect(() => {
-    setPage(1)
-  }, [sales, lineItems])
 
   const saleColumns: ColumnDef<Sale>[] = [
     {
       header: "Invoice",
+      value: (sale) => sale.invoiceNumber,
       cell: (sale) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="font-medium">{sale.invoiceNumber || "-"}</span>
+          <span className="font-medium">{sale.invoiceNumber || "–"}</span>
           {sale.einvoice ? (
-            <button type="button" onClick={() => onReceipt(sale._id)}>
+            <button
+              type="button"
+              className="rounded-sm outline-none hover:underline hover:underline-offset-3 focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onReceipt(sale._id)}
+            >
               <EInvoiceBadge status={sale.einvoice.status} />
             </button>
           ) : null}
         </div>
       ),
-      className: "w-[72px] sm:w-[120px]",
+      className: "whitespace-nowrap",
     },
     {
       header: "Products",
+      value: (sale) => sale.items.map(getProductName).join(", "),
       cell: (sale) => {
-        const names = sale.items.map(getProductName)
-        const images = sale.items.map(getProductImage).filter(Boolean) as string[]
+        const image = sale.items.map(getProductImage).find(Boolean)
         return (
-          <div className="flex items-start gap-2 w-full">
-            {images.length > 0 && (
+          <div className="flex items-center gap-3">
+            {image ? (
               <ProductImageCell
-                image={images[0]}
-                altName={names[0] || "Product image"}
+                image={image}
+                altName={getProductName(sale.items[0])}
               />
-            )}
-            <div className="flex flex-col w-full min-w-0">
-              <span className="text-sm leading-tight break-words whitespace-normal">
-                {names.join(", ") || "—"}
-              </span>
-            </div>
+            ) : null}
+            <ul className="min-w-0">
+              {sale.items.map((item, i) => (
+                <li key={i} className="break-words">
+                  {getProductName(item)}
+                </li>
+              ))}
+              <Remark>{sale.remarks}</Remark>
+            </ul>
           </div>
         )
       },
-      className: "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
+      className: "min-w-36 !whitespace-normal lg:min-w-44",
     },
     {
       header: "Remarks",
-      cell: (sale) => sale.remarks || "-",
-      className: "hidden sm:table-cell",
+      value: (sale) => sale.remarks,
+      cell: (sale) => sale.remarks || "–",
+      className: "hidden 2xl:table-cell",
     },
     {
-      header: "Sales Person",
-      cell: (sale) => sale.salesName || "-",
+      header: "Sales person",
+      value: (sale) => sale.salesName,
+      cell: (sale) => sale.salesName || "–",
       className: "hidden sm:table-cell",
     },
     {
       header: "Store",
+      value: (sale) => getStoreName(sale.store),
       cell: (sale) => getStoreName(sale.store),
       className: "hidden md:table-cell",
     },
     {
       header: "Items",
+      value: getTotalItems,
       cell: (sale) => getTotalItems(sale),
-      className: "hidden w-[60px] text-right sm:table-cell",
+      className: cn(NUMBER_CELL, "hidden sm:table-cell"),
     },
     {
       header: "Total",
+      value: (sale) => getConvertedTotal(sale, displayCurrency, rates),
       cell: (sale) => {
         const currencies = getSaleCurrencies(sale)
         const converted = getConvertedTotal(sale, displayCurrency, rates)
         return (
-          <div className="text-right">
-            <div className="font-medium">
-              {getCurrencySymbol(displayCurrency)}{converted.toFixed(2)}
-            </div>
-            {currencies.length > 0 && (
-              <div className="flex justify-end gap-1 mt-0.5">
-                {currencies.map((c) => (
-                  <span
-                    key={c.label}
-                    className="inline-flex items-center rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                  >
-                    {c.label} {c.total.toFixed(0)}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          <Total
+            amount={converted}
+            currency={displayCurrency}
+            paid={currencies}
+          />
         )
       },
-      className: "w-[100px] sm:w-[140px] text-right whitespace-nowrap",
+      className: NUMBER_CELL,
     },
     {
       header: "Date",
-      cell: (sale) =>
-        sale.date_time
-          ? new Date(sale.date_time).toLocaleDateString()
-          : "-",
-      className: "w-[120px] hidden sm:table-cell",
-    },
-    {
-      header: "Actions",
-      className: "w-auto sm:w-[140px] text-right",
-      cell: (sale) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDetailSale(sale)}
-            title="View details"
-          >
-            <Eye />
-          </Button>
-          {isAdmin && (
-            <Button variant="ghost" size="sm" onClick={() => onEdit(sale)}>
-              <Pencil />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setDeleteId(sale._id)}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ),
+      value: (sale) => time(sale.date_time),
+      cell: (sale) => formatMoment(sale.date_time),
+      className: "hidden whitespace-nowrap sm:table-cell",
     },
   ]
 
   const lineItemColumns: ColumnDef<SaleLineItemRow>[] = [
     {
       header: "Invoice",
+      value: (row) => row.sale.invoiceNumber,
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="font-medium">{row.sale.invoiceNumber || "-"}</span>
+          <span className="font-medium">{row.sale.invoiceNumber || "–"}</span>
           {row.sale.einvoice ? (
-            <button type="button" onClick={() => onReceipt(row.sale._id)}>
+            <button
+              type="button"
+              className="rounded-sm outline-none hover:underline hover:underline-offset-3 focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onReceipt(row.sale._id)}
+            >
               <EInvoiceBadge status={row.sale.einvoice.status} />
             </button>
           ) : null}
         </div>
       ),
-      className: "w-[72px] sm:w-[120px]",
+      className: "whitespace-nowrap",
     },
     {
       header: "Product",
+      value: (row) => getProductName(row.item),
       cell: (row) => {
         const name = getProductName(row.item)
         const image = getProductImage(row.item)
         return (
-          <div className="flex items-start gap-2 w-full">
-            {image && (
-              <ProductImageCell image={image} altName={name} />
-            )}
-            <div className="flex flex-col w-full min-w-0">
-              <span className="text-sm leading-tight break-words whitespace-normal">
-                {name}
-              </span>
-            </div>
+          <div className="flex items-center gap-3">
+            {image ? <ProductImageCell image={image} altName={name} /> : null}
+            <ul className="min-w-0">
+              <li className="break-words">{name}</li>
+              <Remark>{row.sale.remarks}</Remark>
+            </ul>
           </div>
         )
       },
-      className: "max-w-[100px] sm:max-w-[180px] !whitespace-normal align-top break-words",
+      className: "min-w-36 !whitespace-normal lg:min-w-44",
     },
     {
       header: "Remarks",
-      cell: (row) => row.sale.remarks || "-",
-      className: "hidden sm:table-cell",
+      value: (row) => row.sale.remarks,
+      cell: (row) => row.sale.remarks || "–",
+      className: "hidden 2xl:table-cell",
     },
     {
-      header: "Sales Person",
-      cell: (row) => row.sale.salesName || "-",
+      header: "Sales person",
+      value: (row) => row.sale.salesName,
+      cell: (row) => row.sale.salesName || "–",
       className: "hidden sm:table-cell",
     },
     {
       header: "Store",
+      value: (row) => getStoreName(row.sale.store),
       cell: (row) => getStoreName(row.sale.store),
       className: "hidden md:table-cell",
     },
     {
       header: "Qty",
+      value: (row) => row.item.quantity,
       cell: (row) => row.item.quantity,
-      className: "hidden w-[60px] text-right sm:table-cell",
+      className: cn(NUMBER_CELL, "hidden sm:table-cell"),
     },
     {
       header: "Total",
+      value: (row) => getItemConvertedTotal(row.item, displayCurrency, rates),
       cell: (row) => {
         const currencies = getItemCurrencies(row.item)
-        const converted = getItemConvertedTotal(row.item, displayCurrency, rates)
+        const converted = getItemConvertedTotal(
+          row.item,
+          displayCurrency,
+          rates
+        )
         return (
-          <div className="text-right">
-            <div className="font-medium">
-              {getCurrencySymbol(displayCurrency)}{converted.toFixed(2)}
-            </div>
-            {currencies.length > 0 && (
-              <div className="flex justify-end gap-1 mt-0.5">
-                {currencies.map((c) => (
-                  <span
-                    key={c.label}
-                    className="inline-flex items-center rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                  >
-                    {c.label} {c.total.toFixed(0)}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          <Total
+            amount={converted}
+            currency={displayCurrency}
+            paid={currencies}
+          />
         )
       },
-      className: "w-[100px] sm:w-[140px] text-right whitespace-nowrap",
+      className: NUMBER_CELL,
     },
     {
       header: "Date",
-      cell: (row) =>
-        row.sale.date_time
-          ? new Date(row.sale.date_time).toLocaleDateString()
-          : "-",
-      className: "w-[120px] hidden sm:table-cell",
-    },
-    {
-      header: "Actions",
-      className: "w-auto sm:w-[140px] text-right",
-      cell: (row) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDetailSale(row.sale)}
-            title="View details"
-          >
-            <Eye />
-          </Button>
-          {isAdmin && (
-            <Button variant="ghost" size="sm" onClick={() => onEdit(row.sale)}>
-              <Pencil />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setDeleteId(row.sale._id)}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ),
+      value: (row) => time(row.sale.date_time),
+      cell: (row) => formatMoment(row.sale.date_time),
+      className: "hidden whitespace-nowrap sm:table-cell",
     },
   ]
 
+  const saleActions = (sale: Sale): RowAction[] => [
+    { label: "View details", icon: Eye, onSelect: () => setDetailSale(sale) },
+    ...(isAdmin
+      ? [{ label: "Edit", icon: Pencil, onSelect: () => onEdit(sale) }]
+      : []),
+    {
+      label: "Delete",
+      icon: Trash2,
+      destructive: true,
+      onSelect: () => setDeleting(sale),
+    },
+  ]
+
+  const shared = {
+    loading: isLoading,
+    error,
+    onRetry,
+    filterKey,
+    toolbar,
+    search: "Search invoice, product or person",
+    pageSize: 10,
+    emptyMessage: isFiltered
+      ? "No sales match these filters"
+      : "No sales yet. Add the first one.",
+    fixedHeader: true,
+  }
+
   return (
     <div className="page-fill-body gap-4">
-      {remove.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {remove.error.message}
-        </p>
-      ) : null}
-      {isLineItemView ? (
+      <ErrorText>{remove.error?.message}</ErrorText>
+      {lineItems ? (
         <DataTable
-          data={pagedLineItems ?? []}
+          {...shared}
+          data={lineItems}
           columns={lineItemColumns}
+          actions={(row) => saleActions(row.sale)}
+          rowName={(row) => row.sale.invoiceNumber}
           keyExtractor={(row) => row._id}
-          loading={isLoading ?? false}
-          emptyMessage="No sales found."
-          fixedHeader
         />
       ) : (
         <DataTable
-          data={pagedSales}
+          {...shared}
+          data={sales}
           columns={saleColumns}
+          actions={saleActions}
+          rowName={(sale) => sale.invoiceNumber}
           keyExtractor={(sale) => sale._id}
-          loading={isLoading ?? false}
-          emptyMessage="No sales found."
-          fixedHeader
         />
       )}
 
-      {rowCount > 0 && (
-        <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Showing {firstRow}–{lastRow} of {rowCount} {isLineItemView ? "items" : "sales"}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="mr-1">Page {currentPage} of {pageCount}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage <= 1 || isLoading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage >= pageCount || isLoading}
-              onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Sale Detail Dialog */}
       <Dialog open={!!detailSale} onOpenChange={() => setDetailSale(null)}>
-        <DialogContent className="max-h-[90vh] overflow-auto max-w-[700px]">
+        <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-lg">
           {detailSale && (
             <>
               <DialogHeader>
-                <DialogTitle>Sale #{detailSale.invoiceNumber}</DialogTitle>
+                <DialogTitle>Sale {detailSale.invoiceNumber}</DialogTitle>
                 <DialogDescription>
-                  {detailSale.date_time
-                    ? new Date(detailSale.date_time).toLocaleString()
-                    : "—"}
+                  {formatMoment(detailSale.date_time, true)}
                 </DialogDescription>
               </DialogHeader>
-
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Store:</span>{" "}
-                  <span className="font-medium">
-                    {getStoreName(detailSale.store)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Sales Person:</span>{" "}
-                  <span className="font-medium">
-                    {detailSale.salesName || "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Total Items:</span>{" "}
-                  <span className="font-medium">
-                    {getTotalItems(detailSale)}
-                  </span>
-                </div>
-                {detailSale.remarks && (
-                  <div className="col-span-2">
-                    <span className="text-muted-foreground">Remarks:</span>{" "}
-                    <span className="font-medium">
-                      {detailSale.remarks}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-2">
-                <h4 className="text-sm font-medium mb-2">Items</h4>
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Payment</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detailSale.items.map((item, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {getProductImage(item) && (
-                                <ProductImageCell
-                                  image={getProductImage(item)}
-                                  altName={getProductName(item)}
-                                />
-                              )}
-                              <span className="font-medium text-sm">
-                                {getProductName(item)}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {item.quantity}
-                          </TableCell>
-                          <TableCell className="text-right text-xs text-muted-foreground">
-                            {getItemPriceBreakdown(item)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
+              <Details
+                items={[
+                  { label: "Store", value: getStoreName(detailSale.store) },
+                  { label: "Sales person", value: detailSale.salesName || "–" },
+                  { label: "Items", value: String(getTotalItems(detailSale)) },
+                  {
+                    label: "Total",
+                    value: (
+                      <span className="font-sans text-[13px] tabular-nums">
+                        {getCurrencySymbol(displayCurrency)}
+                        {money(
+                          getConvertedTotal(detailSale, displayCurrency, rates)
+                        )}
+                      </span>
+                    ),
+                  },
+                  { label: "Remarks", value: detailSale.remarks, wide: true },
+                ]}
+              />
+              <ProductLines
+                items={detailSale.items.map((item) => ({
+                  name: getProductName(item),
+                  image: getProductImage(item),
+                  note: `Quantity ${item.quantity}`,
+                  amount: getItemPriceBreakdown(item),
+                }))}
+              />
             </>
           )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action permanently deletes this sale record.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deleteId) remove.mutate(deleteId)
-                setDeleteId(null)
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleting ? (
+        <DeleteDialog
+          title={`Delete sale ${deleting.invoiceNumber}?`}
+          description="The sale is deleted for good. This can't be undone."
+          onConfirm={() => remove.mutate(deleting._id)}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
     </div>
   )
 }

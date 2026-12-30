@@ -1,3 +1,4 @@
+import { SwitchField } from "@/components/erp"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -80,42 +81,31 @@ function Fields({
           }
         />
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4"
-          checked={form.pricesIncludeVat}
-          onChange={(e) =>
-            setForm({ ...form, pricesIncludeVat: e.target.checked })
-          }
-        />
-        Sale prices already include VAT
-      </label>
+      <SwitchField
+        label="Sale prices already include VAT"
+        checked={form.pricesIncludeVat}
+        onChange={(pricesIncludeVat) => setForm({ ...form, pricesIncludeVat })}
+      />
 
       <fieldset className="grid gap-2 border-t pt-4">
         <legend className="sr-only">Stores</legend>
         <p className="text-sm font-medium">Register sales from these stores</p>
         {stores?.map((store) => (
-          <label key={store._id} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="size-4"
-              disabled={store.pedsEnabled}
-              checked={form.stores.includes(store._id)}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  stores: e.target.checked
-                    ? [...form.stores, store._id]
-                    : form.stores.filter((id) => id !== store._id),
-                })
-              }
-            />
-            {store.name}
-            {store.pedsEnabled ? (
-              <span className="text-muted-foreground">uses PEDS</span>
-            ) : null}
-          </label>
+          <SwitchField
+            key={store._id}
+            label={store.name}
+            note={store.pedsEnabled ? "uses PEDS" : undefined}
+            disabled={store.pedsEnabled}
+            checked={form.stores.includes(store._id)}
+            onChange={(isOn) =>
+              setForm({
+                ...form,
+                stores: isOn
+                  ? [...form.stores, store._id]
+                  : form.stores.filter((id) => id !== store._id),
+              })
+            }
+          />
         ))}
       </fieldset>
 
@@ -149,7 +139,7 @@ function Fields({
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" pending={save.isPending}>
           Save
         </Button>
       </div>

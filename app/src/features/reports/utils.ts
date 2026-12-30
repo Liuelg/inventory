@@ -39,6 +39,9 @@ function getReportTypeLabel(type: ReportType): string {
   }
 }
 
+/** A report ends at midnight after its last day. */
+export const lastDay = (end: string) => new Date(new Date(end).getTime() - 1)
+
 export function generateReportExcel(report: ReportData) {
   const wb = XLSX.utils.book_new()
   const sym = getCurrencySymbol(report.currency as CurrencyCode)
@@ -46,7 +49,7 @@ export function generateReportExcel(report: ReportData) {
   const dateRange =
     report.type === "remaining"
       ? new Date(report.start).toLocaleDateString()
-      : `${new Date(report.start).toLocaleDateString()} – ${new Date(report.end).toLocaleDateString()}`
+      : `${new Date(report.start).toLocaleDateString()} – ${lastDay(report.end).toLocaleDateString()}`
 
   // ============================================================
   // SHEET 1: Detailed Records (opens first so user sees it immediately)

@@ -7,6 +7,8 @@ import User from '../models/User.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { findActiveCompany, publicCompany } from '../services/companies.js';
 import { runInCompany } from '../tenancy/context.js';
+import { accountDetails, assertDetailsFree, employeeWithoutAccount, plainPhone } from '../services/accounts.js';
+import { handle, HttpError } from './helpers.js';
 
 const router = Router();
 
@@ -61,75 +63,34 @@ function buildToken(user, company) {
   return jwt.sign(payload, jwtSecret, { expiresIn: process.env.JWT_EXPIRES_IN || '1d' });
 }
 
-router.post('/register', authMiddleware, async (req, res, next) => {
-  try {
-    if (req.user?.role !== 'admin') {
-      return res.status(403).json({ message: 'Only admins can create accounts' });
-    }
+// An account is always for an employee, whose name, email, phone and role it takes
+router.post('/register', authMiddleware, handle(async (req, res) => {
+  if (req.user?.role !== 'admin') throw new HttpError(403, 'Only admins can create accounts');
 
-    const { email, phone, password, name, role, store } = req.body;
-    console.log('[REGISTER] body:', { email, phone, name, role, store });
-
-    if (!password || !name) {
-      return res.status(400).json({ message: 'Name and password are required' });
-    }
-    if (email && (typeof email !== 'string' || !email.includes('@'))) {
-      return res.status(400).json({ message: 'Invalid email' });
-    }
-    if (typeof password !== 'string' || password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
-    }
-
-    if (email) {
-      const existingEmail = await User.findOne({ email });
-      if (existingEmail) {
-        return res.status(400).json({ message: 'Email already registered' });
-      }
-    }
-
-    if (phone) {
-      const existingPhone = await User.findOne({ phone });
-      if (existingPhone) {
-        return res.status(400).json({ message: 'Phone number already registered' });
-      }
-    }
-
-    const allowedRoles = ['sales', 'stock'];
-    const userRole = allowedRoles.includes(role) ? role : 'stock';
-
-    const userData = {
-      password: await bcrypt.hash(password, 10),
-      name,
-      role: userRole,
-      is_active: true,
-    };
-
-    if (email) userData.email = email;
-    if (phone) userData.phone = phone;
-    if (store && userRole === 'sales') {
-      userData.store = store;
-    }
-
-    console.log('[REGISTER] userData:', JSON.stringify(userData));
-    const user = new User(userData);
-    await user.save();
-    console.log('[REGISTER] saved user id:', user._id.toString());
-    const token = buildToken(user, req.company);
-
-    res.json({ token, user: presentUser(user, req.company) });
-  } catch (err) {
-    console.error('[REGISTER] ERROR:', err.name, err.message, err.code, err.keyValue);
-    // Return 400 for known client errors (validation, duplicates, cast)
-    if (err.name === 'ValidationError' || err.name === 'CastError') {
-      return res.status(400).json({ message: err.message });
-    }
-    if (err.code === 11000) {
-      const field = Object.keys(err.keyValue || {}).join(', ') || 'field';
-      return res.status(400).json({ message: `A user with that ${field} already exists.` });
-    }
-    next(err);
+  const { employee: employeeId, password } = req.body;
+  if (!employeeId) {
+    throw new HttpError(400, 'Accounts are only for employees. Create this one on the website, in Administration.');
   }
-});
+  if (typeof password !== 'string' || password.length < 6) {
+    throw new HttpError(400, 'Password must be at least 6 characters');
+  }
+
+  const employee = await employeeWithoutAccount(employeeId);
+  const { role, store } = employee;
+  if (!role) throw new HttpError(400, `Choose a role for ${employee.name} in HR first`);
+  const details = accountDetails(employee);
+  await assertDetailsFree(details);
+
+  const user = await User.create({
+    ...details,
+    employee: employee._id,
+    password: await bcrypt.hash(password, 10),
+    role,
+    is_active: true,
+    ...(role === 'sales' ? { store } : {}),
+  });
+  res.json({ token: buildToken(user, req.company), user: presentUser(user, req.company) });
+}));
 
 // Step one of signing in: which company
 router.post('/company', companyLimiter, async (req, res, next) => {
@@ -169,7 +130,7 @@ router.post('/login', authLimiter, selectCompany, async (req, res, next) => {
 
     let user = await User.findOne({ email: identifier });
     if (!user) {
-      user = await User.findOne({ phone: identifier });
+      user = await User.findOne({ phone: { $in: [identifier, plainPhone(identifier)] } });
     }
 
     if (!user) {

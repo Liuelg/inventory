@@ -10,11 +10,11 @@ export type AuthLayoutProps = {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 p-4 md:p-8">
+    <div className="horizon flex min-h-svh flex-col bg-background">
+      <div className="page-grid mx-auto w-full max-w-[1440px] flex-1 content-center gap-y-8 p-4 md:p-8">
         <Link
           to="/"
-          className="flex items-center gap-3 rounded-lg text-foreground transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex items-center gap-3 justify-self-center rounded-lg text-foreground transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {/* The boxes icon belongs to the phone app; the website keeps its own */}
           {isNative ? (
@@ -34,7 +34,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             ) : null}
           </span>
         </Link>
-        <div className="w-full max-w-md">
+        <div className="stagger sm:col-span-8 sm:col-start-3 lg:col-span-6 lg:col-start-4 xl:col-span-4 xl:col-start-5">
           {children ?? <Outlet />}
         </div>
       </div>

@@ -818,7 +818,7 @@ export function StockForm({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" pending={pending}>
               {editing ? "Update" : "Create Entry"}
             </Button>
           </div>

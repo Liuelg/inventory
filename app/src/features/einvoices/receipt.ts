@@ -4,7 +4,7 @@ import type { EInvoice } from "./types"
 // 80 mm thermal paper at 203 dpi, so the picture can also be printed as is
 const WIDTH = 576
 const MARGIN = 28
-const FONT = '"Inter Variable", "Noto Sans Ethiopic", system-ui, sans-serif'
+const FONT = '"Figtree Variable", "Noto Sans Ethiopic", system-ui, sans-serif'
 
 const money = (value: number) =>
   value.toLocaleString("en-US", {
@@ -66,9 +66,7 @@ export async function renderReceipt(invoice: EInvoice) {
       font(size, bold)
       for (const line of wrap(ctx, value, inner)) {
         y += size * 1.35
-        const x = center
-          ? (WIDTH - ctx.measureText(line).width) / 2
-          : MARGIN
+        const x = center ? (WIDTH - ctx.measureText(line).width) / 2 : MARGIN
         if (paint) ctx.fillText(line, x, y - size * 0.35)
       }
     }

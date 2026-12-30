@@ -40,6 +40,7 @@ export function useDeleteProductGroup() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The product group was not deleted" },
     mutationFn: (id: string) => productGroupApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["product-groups"] }),
   })

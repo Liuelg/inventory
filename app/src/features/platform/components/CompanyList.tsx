@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Pencil, Plus } from "lucide-react"
-import { StatusLabel } from "@/components/StatusLabel"
+import { Switch } from "@/components/ui/switch"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import {
   AlertDialog,
@@ -12,13 +12,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { useCompanies, useUpdateCompany } from "../hooks"
 import type { PlatformCompany } from "../types"
 import { CompanyForm } from "./CompanyForm"
 
 export function CompanyList() {
-  const { data: companies, isLoading, error } = useCompanies()
+  const { data: companies, isLoading, error, refetch } = useCompanies()
   const update = useUpdateCompany()
   // null: closed, "new": adding, otherwise the company being edited
   const [form, setForm] = useState<PlatformCompany | "new" | null>(null)
@@ -27,77 +28,68 @@ export function CompanyList() {
   const columns: ColumnDef<PlatformCompany>[] = [
     {
       header: "Code",
+      value: (company) => company.code,
       cell: (company) => (
-        <span className="font-mono font-medium">{company.code}</span>
+        <span className="font-sans font-medium">{company.code}</span>
       ),
       className: "w-[140px]",
     },
-    { header: "Name", cell: (company) => company.name },
+    {
+      header: "Name",
+      value: (company) => company.name,
+      cell: (company) => company.name,
+    },
     {
       header: "Status",
+      value: (company) => (company.isActive ? "Active" : "Suspended"),
       cell: (company) => (
-        <StatusLabel tone={company.isActive ? "positive" : "neutral"}>
-          {company.isActive ? "Active" : "Suspended"}
-        </StatusLabel>
-      ),
-      className: "w-[140px]",
-    },
-    {
-      header: "Actions",
-      className: "w-[180px] text-right",
-      cell: (company) => (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Edit ${company.name}`}
-            onClick={() => setForm(company)}
-          >
-            <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+        <span className="flex items-center gap-2.5">
+          <Switch
+            aria-label={`${company.name} can sign in`}
+            checked={company.isActive}
             disabled={update.isPending}
-            onClick={() =>
-              company.isActive
-                ? setSuspending(company)
-                : update.mutate({ id: company.id, payload: { isActive: true } })
+            onCheckedChange={(isActive) =>
+              isActive
+                ? update.mutate({ id: company.id, payload: { isActive } })
+                : setSuspending(company)
             }
-          >
-            {company.isActive ? "Suspend" : "Reactivate"}
-          </Button>
-        </div>
+          />
+          {company.isActive ? "Active" : "Suspended"}
+        </span>
       ),
+      className: "w-[180px]",
     },
   ]
 
-  const problem = error ?? update.error
-
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Companies</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Each company has its own accounts, products and sales
-          </p>
-        </div>
-        <Button onClick={() => setForm("new")} className="w-full sm:w-auto">
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Companies"
+        description="Each company has its own accounts, products and sales"
+      >
+        <Button onClick={() => setForm("new")}>
           <Plus data-icon="inline-start" />
           Add company
         </Button>
-      </div>
-      {problem ? (
-        <p className="text-destructive text-sm" role="alert">
-          {problem.message}
+      </PageHeader>
+      {update.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {update.error.message}
         </p>
       ) : null}
       <DataTable
         data={companies ?? []}
         columns={columns}
+        actions={(company) => [
+          { label: "Edit", icon: Pencil, onSelect: () => setForm(company) },
+        ]}
+        rowName={(company) => company.name}
         keyExtractor={(company) => company.id}
         loading={isLoading}
+        error={error}
+        onRetry={refetch}
+        search="Search companies"
+        emptyMessage="No companies yet"
       />
 
       {form ? (

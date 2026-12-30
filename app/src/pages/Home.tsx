@@ -1,8 +1,7 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
 
+import { NUMBER_CELL, PageHeader, PANEL, RowLink } from "@/components/erp"
 import { DataTable, type ColumnDef } from "@/components/Table"
-import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MonthlySalesChart } from "@/features/dashboard/components/MonthlySalesChart"
 import { useDailySales, useMonthlySales } from "@/features/dashboard/hooks"
@@ -50,32 +49,33 @@ function Revenue({ row }: { row: DailySalesRow }) {
 const columns: ColumnDef<DailySalesRow>[] = [
   {
     header: "Store",
+    value: (row) => row.store.name,
     cell: (row) => (
-      <Link
-        to={`/stores/${row.store._id}`}
-        className="rounded-sm transition-colors hover:text-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        {row.store.name}
-      </Link>
+      <RowLink to={`/stores/${row.store._id}`}>{row.store.name}</RowLink>
     ),
   },
   {
     header: "Revenue",
+    value: (row) => row.totalSales,
     cell: (row) => <Revenue row={row} />,
-    className: "text-right font-mono text-[13px] whitespace-nowrap tabular-nums",
+    className:
+      "text-right font-sans text-[13px] whitespace-nowrap tabular-nums",
   },
   {
     header: "Orders",
+    value: (row) => row.transactions,
     cell: (row) => row.transactions,
-    className: "text-right font-mono text-[13px] tabular-nums",
+    className: NUMBER_CELL,
   },
   {
     header: "Items sold",
+    value: (row) => row.itemsSold,
     cell: (row) => row.itemsSold,
-    className: "text-right font-mono text-[13px] tabular-nums",
+    className: NUMBER_CELL,
   },
   {
     header: "In stock",
+    value: (row) => row.productsInStock,
     cell: (row) => (
       <span className="inline-flex items-center justify-end gap-2">
         {row.productsInStock <= LOW_STOCK_LIMIT && (
@@ -84,87 +84,82 @@ const columns: ColumnDef<DailySalesRow>[] = [
         {row.productsInStock}
       </span>
     ),
-    className: "text-right font-mono text-[13px] tabular-nums",
+    className: NUMBER_CELL,
   },
 ]
 
-function Stat({
+/** One figure under today's revenue, on its own line. */
+function Line({
   label,
-  value,
   note,
+  value,
   loading,
-  className,
   alert = false,
 }: {
   label: string
-  value: string
-  note: string
+  note?: string
+  value: number
   loading: boolean
-  className?: string
   alert?: boolean
 }) {
   return (
-    <div className={cn("flex flex-col bg-card p-5 lg:p-6", className)}>
-      <dt className="text-sm text-subtle-foreground">{label}</dt>
-      <dd className="mt-3 font-mono text-[28px] leading-none font-medium tabular-nums">
-        {loading ? <Skeleton className="h-7 w-16" /> : value}
-      </dd>
-      <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground">
-        {alert && (
-          <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+    <div className="flex items-start justify-between gap-4 py-3 text-sm">
+      <dt className="min-w-0">
+        {label}
+        {note ? (
+          <span className="block text-xs text-muted-foreground">{note}</span>
+        ) : null}
+      </dt>
+      <dd className={cn("font-sans tabular-nums", alert && "text-destructive")}>
+        {loading ? (
+          <Skeleton className="h-5 w-10" />
+        ) : (
+          value.toLocaleString("en-US")
         )}
-        {note}
-      </p>
+      </dd>
     </div>
   )
 }
 
-function OptionButton({
-  selected,
-  children,
-  onClick,
-}: {
-  selected: boolean
-  children: React.ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "h-7 rounded-md px-2.5 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-3",
-        selected
-          ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-white/10"
-          : "text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Segmented({
+function Segmented<T extends string | number>({
   label,
-  children,
+  value,
+  options,
+  onChange,
 }: {
   label: string
-  children: React.ReactNode
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
 }) {
   return (
     <div
-      className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5"
+      className="flex h-9 gap-0.5 rounded-lg bg-muted p-1"
       role="group"
       aria-label={label}
     >
-      {children}
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "rounded-md px-2.5 text-[13px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80",
+            value === option.value
+              ? "bg-card text-foreground ring-1 ring-border"
+              : "text-subtle-foreground hover:text-foreground"
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   )
 }
 
 export function Home() {
-  const { data: rows, isLoading } = useDailySales()
+  const { data: rows, isLoading, error, refetch } = useDailySales()
   const { data: monthlySales, isLoading: monthlySalesLoading } =
     useMonthlySales()
   const [comparison, setComparison] = useState<"stores" | "products">("stores")
@@ -185,92 +180,71 @@ export function Home() {
   })
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <header>
-        <p className="text-sm text-muted-foreground">Overview</p>
-        <h1 className="mt-1 text-[28px] leading-tight font-medium">{today}</h1>
-      </header>
+    <div className="page-grid gap-y-6">
+      <PageHeader title="Dashboard" description={today} />
 
-      <Card className="gap-0 py-0 shadow-none ring-1 ring-border">
-        <dl className="grid grid-cols-2 gap-px bg-border lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
-          <div className="col-span-2 flex flex-col bg-card p-5 lg:col-span-1 lg:p-6">
-            <dt className="text-sm text-subtle-foreground">Revenue today</dt>
-            <dd className="mt-3 font-mono text-[44px] leading-none font-medium tabular-nums sm:text-5xl">
-              {isLoading ? (
-                <Skeleton className="h-11 w-40 sm:h-12" />
-              ) : (
-                formatCurrency(totalSales)
-              )}
-            </dd>
-            <div className="mt-auto flex items-center gap-3 pt-4">
-              <span aria-hidden className="stitch w-10" />
-              <p className="text-xs text-muted-foreground">
-                {isLoading ? "Loading stores" : `USD equivalent · across ${storeCount}`}
-              </p>
-            </div>
+      <div className="stagger page-row gap-y-4">
+        <section
+          className={cn(
+            PANEL,
+            "flex flex-col p-5 @2xl:col-span-5 @5xl:col-span-4"
+          )}
+        >
+          <h2 className="text-base font-medium">Revenue today</h2>
+          <div className="mt-3 font-sans text-[40px] leading-none font-medium tracking-tight break-words tabular-nums">
+            {isLoading ? (
+              <Skeleton className="h-10 w-40" />
+            ) : (
+              formatCurrency(totalSales)
+            )}
           </div>
-          <Stat
-            label="Orders"
-            value={totalOrders.toLocaleString()}
-            note="Transactions today"
-            loading={isLoading}
-          />
-          <Stat
-            label="Items sold"
-            value={totalItems.toLocaleString()}
-            note="Units across all stores"
-            loading={isLoading}
-          />
-          <Stat
-            label="Low stock"
-            value={lowStock.toString()}
-            note={
-              lowStock > 0
-                ? `${lowStock === 1 ? "Store has" : "Stores have"} ${LOW_STOCK_LIMIT} or fewer products`
-                : "No store is running low"
-            }
-            loading={isLoading}
-            alert={lowStock > 0}
-            className="col-span-2 lg:col-span-1"
-          />
-        </dl>
-      </Card>
+          <span aria-hidden className="mt-4 stitch w-10" />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {isLoading
+              ? "Loading stores"
+              : `USD equivalent, across ${storeCount}`}
+          </p>
+          <dl className="mt-auto divide-y divide-border border-t border-border @max-2xl:mt-5">
+            <Line label="Orders" value={totalOrders} loading={isLoading} />
+            <Line label="Items sold" value={totalItems} loading={isLoading} />
+            <Line
+              label="Stores low on stock"
+              note={`${LOW_STOCK_LIMIT} or fewer products left`}
+              value={lowStock}
+              loading={isLoading}
+              alert={lowStock > 0}
+            />
+          </dl>
+        </section>
 
-      <Card className="min-w-0 gap-0 py-0 shadow-none ring-1 ring-border">
-        <div className="p-5 lg:p-6">
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <section className={cn(PANEL, "p-5 @2xl:col-span-7 @5xl:col-span-8")}>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
             <div>
               <h2 className="text-base font-medium">Monthly revenue</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Last {period} months · USD equivalent
+              <p className="mt-1 text-sm text-muted-foreground">
+                Last {period} months, USD equivalent
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Segmented label="Compare revenue by">
-                <OptionButton
-                  selected={comparison === "stores"}
-                  onClick={() => setComparison("stores")}
-                >
-                  Stores
-                </OptionButton>
-                <OptionButton
-                  selected={comparison === "products"}
-                  onClick={() => setComparison("products")}
-                >
-                  Top 5 products
-                </OptionButton>
-              </Segmented>
-              <Segmented label="Choose monthly sales period">
-                {([12, 6, 3] as const).map((value) => (
-                  <OptionButton
-                    key={value}
-                    selected={period === value}
-                    onClick={() => setPeriod(value)}
-                  >
-                    {value}M
-                  </OptionButton>
-                ))}
-              </Segmented>
+            <div className="flex flex-wrap gap-2">
+              <Segmented
+                label="Compare revenue by"
+                value={comparison}
+                onChange={setComparison}
+                options={[
+                  { value: "stores", label: "Stores" },
+                  { value: "products", label: "Top 5 products" },
+                ]}
+              />
+              <Segmented
+                label="Months shown"
+                value={period}
+                onChange={setPeriod}
+                options={[
+                  { value: 12, label: "12 mo" },
+                  { value: 6, label: "6 mo" },
+                  { value: 3, label: "3 mo" },
+                ]}
+              />
             </div>
           </div>
           <MonthlySalesChart
@@ -279,13 +253,13 @@ export function Home() {
             period={period}
             isLoading={monthlySalesLoading}
           />
-        </div>
-      </Card>
+        </section>
+      </div>
 
-      <Card className="gap-0 py-0 shadow-none ring-1 ring-border">
-        <div className="border-b border-border px-5 py-4 lg:px-6">
+      <section className="flex flex-col gap-3">
+        <div>
           <h2 className="text-base font-medium">Stores today</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {isLoading
               ? "Loading"
               : lowStock > 0
@@ -297,11 +271,14 @@ export function Home() {
           data={data}
           columns={columns}
           keyExtractor={(row) => row.store._id}
+          error={error}
+          onRetry={refetch}
+          pageSize={false}
           loading={isLoading}
           emptyMessage="No sales recorded today"
-          containerClassName="rounded-none border-0 bg-transparent [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 lg:[&_td:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:first-child]:pl-6 lg:[&_th:last-child]:pr-6"
+          pinFirst
         />
-      </Card>
+      </section>
     </div>
   )
 }

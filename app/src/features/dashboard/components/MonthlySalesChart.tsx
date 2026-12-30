@@ -85,7 +85,7 @@ function ChartTooltip({ active, payload }: TooltipProps<ValueType, NameType>) {
                 {row.name}
               </span>
             </span>
-            <span className="font-mono tabular-nums">
+            <span className="font-sans tabular-nums">
               {formatCurrency(row.value)}
             </span>
           </li>
@@ -94,7 +94,7 @@ function ChartTooltip({ active, payload }: TooltipProps<ValueType, NameType>) {
       {rows.length > 1 && (
         <p className="mt-2 flex justify-between gap-4 border-t border-border pt-2">
           <span>Total</span>
-          <span className="font-mono tabular-nums">
+          <span className="font-sans tabular-nums">
             {formatCurrency(total)}
           </span>
         </p>
@@ -129,7 +129,7 @@ function MonthTick({
         dy={14}
         textAnchor="middle"
         fontSize={11}
-        fontFamily="var(--font-mono)"
+        fontFamily="var(--font-sans)"
         fill={isCurrent ? "var(--foreground)" : "var(--muted-foreground)"}
       >
         {label}
@@ -217,7 +217,7 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
             tick={{
               fontSize: 11,
               fill: "var(--muted-foreground)",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-sans)",
             }}
             axisLine={false}
             tickLine={false}

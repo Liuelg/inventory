@@ -77,7 +77,7 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
             <Label htmlFor="company-code">Company code</Label>
             <Input
               {...field("code")}
-              className="font-mono uppercase"
+              className="font-sans uppercase"
               maxLength={20}
               autoComplete="off"
               spellCheck={false}
@@ -121,7 +121,7 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" pending={isPending}>
               {isPending ? "Saving…" : editing ? "Save" : "Add company"}
             </Button>
           </div>

@@ -1,7 +1,11 @@
 import { useState, useEffect, useMemo } from "react"
+import { ErrorText, Field, FilterSelect, SelectField } from "@/components/erp"
+import { FormButtons, RemoveLine } from "@/components/inventory"
+import { ProductThumb } from "@/components/ProductImageCell"
+import { cn } from "@/lib/utils"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button.tsx"
 import { Input } from "@/components/ui/input.tsx"
-import { Label } from "@/components/ui/label.tsx"
 import {
   Dialog,
   DialogContent,
@@ -18,7 +22,7 @@ import {
 } from "@/components/ui/select.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
-import { getProductImageUrl, getProductPrices } from "@/features/products/utils"
+import { getProductPrices } from "@/features/products/utils"
 import { useStores } from "@/features/stores/hooks"
 import { useCreateStockout, useUpdateStockout } from "../hooks"
 import type { Product } from "@/features/products/types"
@@ -54,30 +58,22 @@ const initialState: StockoutFormState = {
 function getInitialState(editing?: Stockout | null): StockoutFormState {
   if (!editing) return { ...initialState }
   return {
-    storeId: typeof editing.store === "string" ? editing.store : editing.store?._id ?? "",
+    storeId:
+      typeof editing.store === "string"
+        ? editing.store
+        : (editing.store?._id ?? ""),
     items: editing.items.length
       ? editing.items.map((i) => ({
-        item_id: typeof i.item_id === "string" ? i.item_id : i.item_id._id,
-        quantity: String(i.quantity),
-        price: String(i.price),
-      }))
+          item_id: typeof i.item_id === "string" ? i.item_id : i.item_id._id,
+          quantity: String(i.quantity),
+          price: String(i.price),
+        }))
       : [{ ...emptyItem }],
     note: editing.note ?? "",
   }
 }
 
-function getProductImage(
-  products: Product[] | undefined,
-  itemId: string
-): string | undefined {
-  const product = products?.find((p) => p._id === itemId)
-  return product?.image
-}
-
-function toPayload(
-  form: StockoutFormState,
-  userId: string,
-): StockoutPayload {
+function toPayload(form: StockoutFormState, userId: string): StockoutPayload {
   const items = form.items
     .filter((i) => i.item_id && Number(i.quantity) > 0)
     .map((i) => ({
@@ -101,9 +97,13 @@ function getPriceOptions(product: Product | undefined) {
 }
 
 function formatPriceOption(p: { amount?: number; currency?: string }): string {
-  if (p.amount == null) return "—"
+  if (p.amount == null) return "–"
   return `${p.amount} ${p.currency || ""}`.trim()
 }
+
+/* On a phone each item takes two lines: the product, then price and quantity */
+const ROW =
+  "grid grid-cols-[2.5rem_minmax(0,1fr)_4rem_2.5rem] items-center gap-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_9rem_6rem_2.5rem]"
 
 export function StockoutForm({
   open,
@@ -179,7 +179,7 @@ export function StockoutForm({
     setError(null)
 
     if (!form.storeId) {
-      setError("Please select a store.")
+      setError("Choose a store")
       return
     }
 
@@ -187,18 +187,18 @@ export function StockoutForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError("Add at least one item with a quantity")
       return
     }
 
     const userId = session?.id
     if (!userId) {
-      setError("You must be logged in.")
+      setError("You are signed out. Sign in again.")
       return
     }
 
     if (editing && editing.status !== "pending") {
-      setError("Only pending stockouts can be edited.")
+      setError("Only pending stockouts can be edited")
       return
     }
 
@@ -224,213 +224,159 @@ export function StockoutForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto w-full sm:max-w-[800px]">
+      <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Stockout" : "Add Stockout"}
+            {editing ? "Edit stockout" : "Add stockout"}
           </DialogTitle>
           <DialogDescription>
-            {editing
-              ? "Update the stockout details."
-              : "Send stock items to a store."}
+            The store gets these products once it accepts them
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="grid gap-2">
-            <Label>Store</Label>
-            <Select
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Store"
+              placeholder="Choose a store"
               value={form.storeId}
-              onValueChange={(v) => setField("storeId", v)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select store" />
-              </SelectTrigger>
-              <SelectContent>
-                {stores?.map((s) => (
-                  <SelectItem key={s._id} value={s._id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Note</Label>
-            <Input
-              type="text"
-              placeholder="Optional note"
+              onChange={(v) => setField("storeId", v)}
+              options={(stores ?? []).map((s) => ({
+                value: s._id,
+                label: s.name,
+              }))}
+            />
+            <Field
+              label="Note (optional)"
               value={form.note}
               onChange={(e) => setField("note", e.target.value)}
             />
           </div>
 
-          <Label>Items</Label>
-
-          {form.items.map((item, index) => {
-            const product = products?.find((p) => p._id === item.item_id)
-            const priceOptions = getPriceOptions(product)
-
-            return (
-              <div
-                key={index}
-                className="flex flex-col gap-3 rounded-lg border p-3 sm:grid sm:grid-cols-[48px_1fr_140px_90px_40px] sm:gap-3 sm:items-center sm:border-0 sm:p-0"
-              >
-                <div className="flex items-center gap-3 sm:justify-center">
-                  <div className="h-10 w-10 shrink-0 rounded-md border bg-muted overflow-hidden">
-                    {item.item_id && getProductImage(products, item.item_id) ? (
-                      <img
-                        src={getProductImage(products, item.item_id)}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : null}
-                  </div>
-                  <div className="flex-1 sm:hidden">
-                    <Label className="text-xs">Product</Label>
+          <section className="border-t border-border pt-4">
+            <h3 className="text-sm font-medium">Items</h3>
+            <div
+              aria-hidden
+              className={cn(
+                ROW,
+                "mt-3 text-xs text-muted-foreground max-sm:hidden"
+              )}
+            >
+              <span className="col-start-2">Product</span>
+              <span>Price</span>
+              <span>Quantity</span>
+            </div>
+            <ul className="divide-y divide-border sm:divide-y-0">
+              {form.items.map((item, index) => {
+                const product = products?.find((p) => p._id === item.item_id)
+                const priceOptions = getPriceOptions(product)
+                return (
+                  <li key={index} className={cn(ROW, "py-3 sm:py-1")}>
+                    <ProductThumb image={product?.image} />
                     <Select
                       value={item.item_id}
                       onValueChange={(v) => setItemField(index, "item_id", v)}
                     >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select product" />
+                      <SelectTrigger
+                        aria-label={`Item ${index + 1}, product`}
+                        className="w-full min-w-0 data-[size=default]:h-10 max-sm:col-span-2"
+                      >
+                        <SelectValue placeholder="Choose a product" />
                       </SelectTrigger>
                       <SelectContent>
                         {sortedProducts.map((p) => (
-                          <SelectItem key={p._id} value={p._id} textValue={p.name}>
-                            <div className="flex items-center gap-2">
-                              {p.image ? (
-                                <img src={getProductImageUrl(p.image)} alt="" className="h-6 w-6 rounded object-cover" />
-                              ) : (
-                                <div className="h-6 w-6 rounded bg-muted" />
-                              )}
-                              <span>{p.name}</span>
-                            </div>
+                          <SelectItem
+                            key={p._id}
+                            value={p._id}
+                            textValue={p.name}
+                          >
+                            <ProductThumb image={p.image} className="size-6" />
+                            {p.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => removeItem(index)}
-                    disabled={form.items.length <= 1}
-                    className="sm:hidden"
-                  >
-                    <span className="text-destructive">×</span>
-                  </Button>
-                </div>
-                <div className="hidden sm:grid gap-1">
-                  <Label className="text-xs">Product</Label>
-                  <Select
-                    value={item.item_id}
-                    onValueChange={(v) => setItemField(index, "item_id", v)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select product" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sortedProducts.map((p) => (
-                        <SelectItem key={p._id} value={p._id} textValue={p.name}>
-                          <div className="flex items-center gap-2">
-                            {p.image ? (
-                              <img src={getProductImageUrl(p.image)} alt="" className="h-6 w-6 rounded object-cover" />
-                            ) : (
-                              <div className="h-6 w-6 rounded bg-muted" />
-                            )}
-                            <span>{p.name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
 
-                <div className="grid gap-1">
-                  <Label className="text-xs">Price</Label>
-                  {priceOptions.length > 1 ? (
-                    <Select
-                      value={item.price}
-                      onValueChange={(v) => setItemField(index, "price", v)}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select price" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {priceOptions.map((p, idx) => (
-                          <SelectItem key={idx} value={String(p.amount)}>
-                            {formatPriceOption(p)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={item.price}
-                      onChange={(e) => setItemField(index, "price", e.target.value)}
+                    <div className="grid gap-1 max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-2">
+                      <span
+                        aria-hidden
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Price
+                      </span>
+                      {priceOptions.length > 1 ? (
+                        <FilterSelect
+                          label={`Item ${index + 1}, price`}
+                          className="w-full"
+                          value={item.price}
+                          onChange={(v) => setItemField(index, "price", v)}
+                          options={priceOptions.map((p) => ({
+                            value: String(p.amount),
+                            label: formatPriceOption(p),
+                          }))}
+                        />
+                      ) : (
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          aria-label={`Item ${index + 1}, price`}
+                          className="font-sans text-sm tabular-nums"
+                          value={item.price}
+                          onChange={(e) =>
+                            setItemField(index, "price", e.target.value)
+                          }
+                        />
+                      )}
+                    </div>
+
+                    <div className="grid gap-1 max-sm:col-span-2 max-sm:row-start-2">
+                      <span
+                        aria-hidden
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Quantity
+                      </span>
+                      <Input
+                        type="number"
+                        min="1"
+                        aria-label={`Item ${index + 1}, quantity`}
+                        className="font-sans text-sm tabular-nums"
+                        value={item.quantity}
+                        onChange={(e) =>
+                          setItemField(index, "quantity", e.target.value)
+                        }
+                      />
+                    </div>
+
+                    <RemoveLine
+                      label={`Remove item ${index + 1}`}
+                      disabled={form.items.length <= 1}
+                      onClick={() => removeItem(index)}
+                      className="max-sm:col-start-4 max-sm:row-start-1"
                     />
-                  )}
-                </div>
-
-                <div className="grid gap-1">
-                  <Label className="text-xs">Qty</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={item.quantity}
-                    onChange={(e) =>
-                      setItemField(index, "quantity", e.target.value)
-                    }
-                  />
-                </div>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => removeItem(index)}
-                  disabled={form.items.length <= 1}
-                  className="hidden sm:flex"
-                >
-                  <span className="text-destructive">×</span>
-                </Button>
-              </div>
-            )
-          })}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-          >
-            + Add Item
-          </Button>
-
-          <div className="flex justify-end gap-2 pt-2">
+                  </li>
+                )
+              })}
+            </ul>
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              size="sm"
+              onClick={addItem}
+              className="mt-2"
             >
-              Cancel
+              <Plus data-icon="inline-start" />
+              Add item
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
-            </Button>
-          </div>
+          </section>
+
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? "Save" : "Add stockout"}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

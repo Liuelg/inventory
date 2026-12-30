@@ -12,12 +12,12 @@ function isInProgress(invoice?: EInvoice) {
   return invoice?.status === "pending" || invoice?.status === "submitting"
 }
 
-export function useEInvoicingStatus() {
+export function useEInvoicingStatus(enabled = true) {
   const { data: session } = useAuthSession()
   return useQuery({
     queryKey: ["einvoices", "status", session?.id],
     queryFn: einvoiceApi.status,
-    enabled: !!session,
+    enabled: enabled && !!session,
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -49,6 +49,7 @@ export function useRetryInvoice() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: einvoiceApi.retry,
+    meta: { quiet: true },
     onSuccess: () => refreshInvoices(qc),
   })
 }

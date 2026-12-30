@@ -2,6 +2,7 @@ import multer from "multer";
 import fs from "fs";
 import path from "path";
 import { keepCompany } from "../tenancy/context.js";
+import { MAX_DOCUMENT_MB } from "../services/documents.js";
 
 const productsDir = "uploads/products";
 const salesDir = "uploads/sales";
@@ -42,6 +43,23 @@ export const uploadSaleImages = keepCompany(multer({
     maxCount: 1,
   }))
 ));
+
+const documentUpload = keepCompany(multer({
+  // Only in memory: contracts must never reach the public uploads folder
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_DOCUMENT_MB * 1024 * 1024, files: 1 },
+}).single("file"));
+
+/** One document in the field "file", as req.file.buffer. */
+export function uploadDocument(req, res, next) {
+  documentUpload(req, res, (err) => {
+    if (!err) return next();
+    const message = err.code === "LIMIT_FILE_SIZE"
+      ? `The file is larger than ${MAX_DOCUMENT_MB} MB`
+      : "The file could not be read. Try again.";
+    res.status(400).json({ message });
+  });
+}
 
 /**
  * Deletes an uploaded image, given its saved path or its /uploads/... URL.

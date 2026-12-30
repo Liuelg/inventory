@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { StockTable } from "../components/StockTable"
 import { StockForm } from "../components/StockForm"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import type { Stock } from "../types"
@@ -20,19 +21,16 @@ export function StockPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex w-full flex-col sm:flex-row items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">Stock</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Products received from the workshop
-          </p>
-        </div>
-        <Button onClick={openAdd} className="w-full sm:w-auto">
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Stock"
+        description="Products received from the workshop"
+      >
+        <Button onClick={openAdd}>
           <Plus data-icon="inline-start" />
           Add stock
         </Button>
-      </div>
+      </PageHeader>
       <StockTable onEdit={openEdit} />
       {formOpen ? (
         <StockForm

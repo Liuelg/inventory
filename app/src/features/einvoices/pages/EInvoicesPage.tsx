@@ -1,13 +1,15 @@
 import { useState } from "react"
+import { PageHeader } from "@/components/erp"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { Button } from "@/components/ui/button"
 import { useAuthSession } from "@/hooks/use-auth-session"
-import { cn } from "@/lib/utils"
+import { cn, time } from "@/lib/utils"
+import { useViewState } from "@/lib/view-state"
 import { EInvoiceBadge } from "../components/EInvoiceBadge"
 import { ReceiptDialog } from "../components/ReceiptDialog"
 import { TaxSettingsForm } from "../components/TaxSettingsForm"
 import { useEInvoices, useEInvoicingStatus } from "../hooks"
-import type { EInvoice } from "../types"
+import { EINVOICE_LABELS, type EInvoice } from "../types"
 
 const OPEN_STATUSES = ["pending", "submitting", "rejected"]
 const HOUR = 60 * 60 * 1000
@@ -30,30 +32,54 @@ function Deadline({ invoice }: { invoice: EInvoice }) {
   )
 }
 
-const columns: ColumnDef<EInvoice>[] = [
+const getColumns = (open: (saleId: string) => void): ColumnDef<EInvoice>[] => [
   {
     header: "Invoice",
-    cell: (i) => <span className="font-medium">{i.invoiceNumber}</span>,
+    value: (i) => i.invoiceNumber,
+    cell: (i) => (
+      <button
+        type="button"
+        className="rounded-sm font-medium outline-none hover:underline hover:underline-offset-3 focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={(e) => {
+          e.stopPropagation()
+          open(i.sale)
+        }}
+      >
+        {i.invoiceNumber}
+      </button>
+    ),
   },
-  { header: "Status", cell: (i) => <EInvoiceBadge status={i.status} /> },
+  {
+    header: "Status",
+    value: (i) => EINVOICE_LABELS[i.status],
+    cell: (i) => <EInvoiceBadge status={i.status} />,
+  },
   {
     header: "Total (ETB)",
+    value: (i) => i.document?.totals.gross,
     cell: (i) => i.document?.totals.gross.toFixed(2) ?? "-",
     className: "text-right",
   },
   {
     header: "VAT",
+    value: (i) => i.document?.totals.vat,
     cell: (i) => i.document?.totals.vat.toFixed(2) ?? "-",
     className: "hidden text-right sm:table-cell",
   },
-  { header: "Deadline", cell: (i) => <Deadline invoice={i} /> },
+  {
+    header: "Deadline",
+    value: (i) => (isOpen(i) ? time(i.dueAt) : undefined),
+    cell: (i) => <Deadline invoice={i} />,
+  },
   {
     header: "Store",
+    value: (i) => i.store?.name,
     cell: (i) => i.store?.name ?? "-",
     className: "hidden md:table-cell",
   },
   {
     header: "Date",
+    value: (i) => time(i.issuedAt),
     cell: (i) => new Date(i.issuedAt).toLocaleString(),
     className: "hidden md:table-cell",
   },
@@ -62,8 +88,14 @@ const columns: ColumnDef<EInvoice>[] = [
 export function EInvoicesPage() {
   const { data: session } = useAuthSession()
   const { data: status } = useEInvoicingStatus()
-  const { data: invoices, isLoading, error } = useEInvoices(!!status?.enabled)
-  const [onlyOpen, setOnlyOpen] = useState(false)
+  const {
+    data: invoices,
+    isLoading,
+    error,
+    refetch,
+  } = useEInvoices(!!status?.enabled)
+  const [shown, setShown] = useViewState("shown", "all")
+  const onlyOpen = shown === "open"
   const [saleId, setSaleId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -71,48 +103,44 @@ export function EInvoicesPage() {
   const rows = (invoices ?? []).filter((i) => !onlyOpen || isOpen(i))
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium">
-            Tax invoices
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {openCount
-              ? `${openCount} not registered yet`
-              : "Everything is registered"}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            aria-pressed={onlyOpen}
-            onClick={() => setOnlyOpen((v) => !v)}
-          >
-            {onlyOpen ? "Show all" : "Show unregistered"}
-          </Button>
-          {session?.role === "admin" ? (
-            <Button onClick={() => setSettingsOpen(true)}>Tax settings</Button>
-          ) : null}
-        </div>
-      </div>
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title="Tax invoices"
+        description={
+          openCount
+            ? `${openCount} not registered yet`
+            : "Everything is registered"
+        }
+      >
+        <Button
+          variant="outline"
+          aria-pressed={onlyOpen}
+          onClick={() => setShown(onlyOpen ? "all" : "open")}
+        >
+          {onlyOpen ? "Show all" : "Show unregistered"}
+        </Button>
+        {session?.role === "admin" ? (
+          <Button onClick={() => setSettingsOpen(true)}>Tax settings</Button>
+        ) : null}
+      </PageHeader>
       {status?.isTest ? (
         <p className="rounded-lg border bg-card px-3 py-2 text-sm text-subtle-foreground">
           Test mode. Nothing is sent to the Ministry of Revenues, and these
           receipts are not valid.
         </p>
       ) : null}
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error.message}
-        </p>
-      ) : null}
       <DataTable
         data={rows}
-        columns={columns}
+        columns={getColumns(setSaleId)}
         keyExtractor={(i) => i._id}
         loading={isLoading}
-        emptyMessage="No tax invoices."
+        error={error}
+        onRetry={refetch}
+        search="Search invoice, store or status"
+        filterKey={shown}
+        emptyMessage={
+          onlyOpen ? "Everything is registered" : "No tax invoices yet"
+        }
         onRowClick={(i) => setSaleId(i.sale)}
       />
       <ReceiptDialog

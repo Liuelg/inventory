@@ -12,6 +12,7 @@ import Sale from "../models/Sale.js";
 import InvoiceCounter from "../models/InvoiceCounter.js";
 import CurrencyRate from "../models/CurrencyRate.js";
 import { DEMO_PASSWORD } from "./config.js";
+import { seedErpData } from "./seed-erp.js";
 import { currentCompany } from "../tenancy/context.js";
 import { companyConnection } from "../tenancy/model.js";
 
@@ -158,6 +159,11 @@ export async function seedDemoData({ newCompany = false, password: plainPassword
 
   const admin = { _id: oid(), name: "Demo Admin", email: "admin@demo.com", role: "admin", is_active: true, password, ...stamp(accountDate) };
   const stockUser = { _id: oid(), name: "Sam Stock", email: "stock@demo.com", role: "stock", is_active: true, password, ...stamp(accountDate) };
+
+  const erpUsers = [
+    { name: "Hana HR", email: "hr@demo.com", role: "hr" },
+    { name: "Fikru Finance", email: "finance@demo.com", role: "finance" },
+  ].map((user) => ({ _id: oid(), ...user, is_active: true, password, ...stamp(accountDate) }));
 
   const stores = STORES.map((s) => ({ ...s, _id: oid(), salesUserId: oid(), items: [] }));
   const salesUsers = stores.map((s) => ({
@@ -372,7 +378,7 @@ export async function seedDemoData({ newCompany = false, password: plainPassword
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
 
-  await insertDocs(User, [...(newCompany ? [] : [admin]), stockUser, ...salesUsers]);
+  await insertDocs(User, [...(newCompany ? [] : [admin]), stockUser, ...erpUsers, ...salesUsers]);
   await insertDocs(Category, categories);
   await insertDocs(SubCategory, subCategories);
   await insertDocs(Products, products);
@@ -400,13 +406,16 @@ export async function seedDemoData({ newCompany = false, password: plainPassword
     { base: "USD", rates: RATES, date: today, ...stamp(today) },
   ]);
 
+  const erp = await seedErpData(now);
+
   return {
-    users: 2 + salesUsers.length,
+    users: 2 + erpUsers.length + salesUsers.length,
     products: products.length,
     stores: stores.length,
     stockReceipts: stockReceipts.length,
     stockouts: stockouts.length,
     sales: sales.length,
+    ...erp,
   };
 }
 

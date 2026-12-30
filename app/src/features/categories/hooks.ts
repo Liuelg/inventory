@@ -31,6 +31,7 @@ export function useUpdateCategory() {
 export function useDeleteCategory() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { refused: "The category was not deleted" },
     mutationFn: (id: string) => categoryApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
   });

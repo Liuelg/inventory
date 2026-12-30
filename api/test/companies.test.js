@@ -146,7 +146,7 @@ test("companies", options, async (t) => {
     const db = mongoose.connection.useDb(`${mongoose.connection.name}_${acmeId}`).db
     const unique = async (name) =>
       (await db.collection(name).indexes()).filter((i) => i.unique).map((i) => Object.keys(i.key)[0]).sort()
-    assert.deepEqual(await unique("users"), ["email", "phone"])
+    assert.deepEqual(await unique("users"), ["email", "employee", "phone"])
     assert.deepEqual(await unique("sales"), ["clientRef", "invoiceNumber"])
     assert.deepEqual(await unique("stores"), ["code"])
     assert.deepEqual(await unique("products"), ["code", "pedsItemId"])
@@ -239,9 +239,13 @@ test("companies", options, async (t) => {
   })
 
   await t.test("accounts created by an admin stay in that company", async () => {
-    const created = await call(acme, "POST", "/auth/register", {
-      name: "Acme Stock", email: "stock@acme.com", password: PASSWORD, role: "stock",
+    const { body: employee } = await call(acme, "POST", "/hr/employees", {
+      name: "Acme Stock", email: "stock@acme.com", role: "stock", startDate: "2026-01-01", baseSalary: 1,
     })
+    // Another company's employee doesn't exist here
+    const account = { employee: employee._id, password: PASSWORD }
+    assert.equal((await call(sina, "POST", "/auth/register", account)).status, 404)
+    const created = await call(acme, "POST", "/auth/register", account)
     assert.equal(created.status, 200)
     assert.equal((await login("ACME", "stock@acme.com")).status, 200)
     assert.equal((await login("SINA", "stock@acme.com")).status, 401)
