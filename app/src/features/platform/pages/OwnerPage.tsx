@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
-import { AuthLayout } from "@/layout/auth-layout"
+import { AuthLayout, AuthStep } from "@/layout/auth-layout"
 import { APP_NAME } from "@/lib/demo"
 import { clearOwnerToken, getOwnerToken, OwnerSignedOutError } from "../api"
 import { CompanyList } from "../components/CompanyList"
@@ -37,10 +37,11 @@ function OwnerHome({ onSignOut }: { onSignOut: () => void }) {
   if (error instanceof OwnerSignedOutError) {
     return (
       <AuthLayout>
-        <div className="flex flex-col items-center gap-4 text-sm">
-          <p>Your session has ended</p>
-          <Button onClick={onSignOut}>Sign in again</Button>
-        </div>
+        <AuthStep title="Your session has ended">
+          <Button size="lg" className="w-full" onClick={onSignOut}>
+            Sign in again
+          </Button>
+        </AuthStep>
       </AuthLayout>
     )
   }

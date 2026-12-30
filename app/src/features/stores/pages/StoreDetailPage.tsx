@@ -21,7 +21,7 @@ import {
 } from "@/components/erp"
 import { DeleteDialog } from "@/components/inventory"
 import { money } from "@/lib/erp-format"
-import { ProductImageCell } from "@/components/ProductImageCell"
+import { ProductCode, ProductImageCell } from "@/components/ProductImageCell"
 import {
   formatInventoryItemLabel,
   getPriceCurrency,
@@ -33,6 +33,7 @@ type UnifiedRow = {
   productId: string
   image: string | null
   name: string
+  code?: string
   category: string
   quantity: number
   price: number
@@ -46,6 +47,7 @@ function buildUnifiedRows(products: StoreRemainingProduct[]): UnifiedRow[] {
       storeItemId: p.storeItemId,
       productId: p.product._id,
       image: p.product.image || null,
+      code: p.product.code,
       name: formatInventoryItemLabel(
         p.product.name,
         p.price,
@@ -125,14 +127,17 @@ export function StoreDetailPage() {
   const remainingColumns: ColumnDef<UnifiedRow>[] = [
     {
       header: "Product",
-      value: (r) => r.name,
+      value: (r) => [r.name, r.code].filter(Boolean).join(" "),
       cell: (r) => (
         <div className="flex items-center gap-3">
           <ProductImageCell
             image={r.image || undefined}
             altName={r.name || "Product image"}
           />
-          <span className="font-medium">{r.name}</span>
+          <span className="flex flex-col">
+            <span className="font-medium">{r.name}</span>
+            <ProductCode code={r.code} />
+          </span>
         </div>
       ),
     },

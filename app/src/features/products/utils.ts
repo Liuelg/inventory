@@ -6,6 +6,17 @@ export function getProductImageUrl(path?: string): string | undefined {
   return `${API_BASE}${path}`
 }
 
+/** Whether a product is meant by what was typed: part of its name or code */
+export function matchesProduct(
+  product: { name: string; code?: string },
+  query: string
+): boolean {
+  const q = query.trim().toLowerCase()
+  return [product.name, product.code].some((text) =>
+    text?.toLowerCase().includes(q)
+  )
+}
+
 export function getProductPrices(
   product: { price?: { amount?: number; currency?: string } | null; prices?: Array<{ amount?: number; currency?: string }> | null }
 ): Array<{ amount?: number; currency?: string }> {

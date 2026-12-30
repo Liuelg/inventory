@@ -200,7 +200,7 @@ router.get("/store/:storeId", async (req, res, next) => {
     const storeId = req.params.storeId
 
     const store = await Store.findById(storeId)
-      .populate("items.item_id", "name image category price prices")
+      .populate("items.item_id", "name code image category price prices")
       .populate("items.group", "name image")
       .populate("manager_id", "name email")
 
@@ -260,6 +260,7 @@ router.get("/store/:storeId", async (req, res, next) => {
           product: {
             _id: product?._id?.toString?.() || "—",
             name: product?.name || "—",
+            code: product?.code,
             category: catId ? categoryMap.get(catId) || catId : "—",
             image: product?.image || null,
           },

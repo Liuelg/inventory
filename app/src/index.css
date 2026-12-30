@@ -286,22 +286,38 @@ h1 {
   box-shadow: var(--edge-light), var(--shadow-part);
 }
 
-/* The sign-in: a dark hill under a faint glow, and a far train's windows */
+/* The sign-in: far hills under a faint glow, and a late train passing below */
 @utility horizon {
   position: relative;
   isolation: isolate;
+  overflow: clip;
   background-image: linear-gradient(
-    transparent 35%,
-    var(--horizon) calc(100% - 7rem),
-    var(--sidebar) calc(100% - 7rem)
+    transparent 30%,
+    var(--horizon) calc(100% - 6rem),
+    var(--sidebar) calc(100% - 6rem)
   );
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 6rem;
+    height: 11rem;
+    --far: color-mix(in oklab, var(--horizon) 55%, var(--sidebar));
+    --near: color-mix(in oklab, var(--horizon) 20%, var(--sidebar));
+    background-image:
+      radial-gradient(48% 52% at 12% 100%, var(--near) 99.5%, transparent),
+      radial-gradient(64% 36% at 66% 100%, var(--near) 99.5%, transparent),
+      radial-gradient(52% 94% at 88% 100%, var(--far) 99.5%, transparent),
+      radial-gradient(46% 72% at 36% 100%, var(--far) 99.5%, transparent);
+  }
 
   &::after {
     content: "";
     position: absolute;
     z-index: -1;
     right: 12%;
-    bottom: 5.75rem;
+    bottom: 4.75rem;
     width: 10rem;
     height: 2px;
     background-image: repeating-linear-gradient(
@@ -311,6 +327,18 @@ h1 {
     );
     box-shadow: 0 0 24px 2px color-mix(in oklab, var(--brand) 35%, transparent);
     opacity: 0.75;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      animation: train-arrives 3.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+  }
+}
+
+@keyframes train-arrives {
+  from {
+    transform: translateX(-90vw);
   }
 }
 

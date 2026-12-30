@@ -26,6 +26,7 @@ import { FinanceOverviewPage } from "@/features/finance/pages/FinanceOverviewPag
 import { FinanceEntriesPage } from "@/features/finance/pages/FinanceEntriesPage.tsx"
 import { ConcessionPage } from "@/features/finance/pages/ConcessionPage.tsx"
 import { FinancialReportPage } from "@/features/business-reports/pages/FinancialReportPage.tsx"
+import { MoneyReportPage } from "@/features/business-reports/pages/MoneyReportPage.tsx"
 import { EmployeeReportPage } from "@/features/business-reports/pages/EmployeeReportPage.tsx"
 import { PayrollReportPage } from "@/features/business-reports/pages/PayrollReportPage.tsx"
 import { AppRouter } from "@/layout/app-router.tsx"
@@ -133,6 +134,16 @@ const ERP_ROUTES = [
     path: "/business-reports/financial",
     roles: FINANCE,
     page: <FinancialReportPage />,
+  },
+  {
+    path: "/business-reports/income",
+    roles: FINANCE,
+    page: <MoneyReportPage key="income" kind="income" />,
+  },
+  {
+    path: "/business-reports/expenses",
+    roles: FINANCE,
+    page: <MoneyReportPage key="expense" kind="expense" />,
   },
   {
     path: "/business-reports/employees",

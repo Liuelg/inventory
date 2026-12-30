@@ -47,6 +47,12 @@ export function ProductTable({
       ),
     },
     {
+      header: "Code",
+      value: (product) => product.code,
+      cell: (product) => product.code || "–",
+      className: "whitespace-nowrap",
+    },
+    {
       header: "Category",
       value: (product) =>
         typeof product.category === "string"

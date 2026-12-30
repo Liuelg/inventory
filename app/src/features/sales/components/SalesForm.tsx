@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from "react"
 import { ErrorText, Field, SelectField } from "@/components/erp"
 import { FormButtons, RemoveLine } from "@/components/inventory"
-import { ProductThumb } from "@/components/ProductImageCell"
+import { ProductCode, ProductThumb } from "@/components/ProductImageCell"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,7 +15,11 @@ import {
 import { Check, ChevronDown, ImagePlus, Plus, Search, X } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
-import { getProductImageUrl, getPriceCurrency } from "@/features/products/utils"
+import {
+  getPriceCurrency,
+  getProductImageUrl,
+  matchesProduct,
+} from "@/features/products/utils"
 import { useStore, useStores } from "@/features/stores/hooks"
 import { useCreateSale, useUpdateSale } from "../hooks"
 import { useEInvoicingStatus } from "@/features/einvoices/hooks"
@@ -217,6 +221,7 @@ type StoreVariant = {
   key: string
   productId: string
   name: string
+  code?: string
   image?: string
   price: number
   currency?: string
@@ -241,9 +246,7 @@ function VariantSearchSelect({
   const selectedVariant = variants.find((v) => v.key === value)
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return variants
-    return variants.filter((v) => v.name.toLowerCase().includes(q))
+    return variants.filter((v) => matchesProduct(v, query))
   }, [variants, query])
 
   useEffect(() => {
@@ -307,7 +310,7 @@ function VariantSearchSelect({
             <Input
               type="text"
               aria-label="Search products"
-              placeholder="Search products"
+              placeholder="Search name or code"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="border-0 bg-transparent px-0 text-sm focus-visible:ring-0 dark:bg-transparent"
@@ -344,6 +347,9 @@ function VariantSearchSelect({
                     <span className="min-w-0 flex-1 break-words">
                       {v.name} ({v.price}
                       {v.currency ? ` ${v.currency}` : ""})
+                      <span className="block">
+                        <ProductCode code={v.code} />
+                      </span>
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {v.quantity} left
@@ -488,6 +494,7 @@ export function SalesForm({
         key,
         productId,
         name: product.name,
+        code: product.code,
         image: product.image,
         price,
         currency: getPriceCurrency(product, price),
@@ -508,6 +515,7 @@ export function SalesForm({
             key,
             productId,
             name: product.name,
+            code: product.code,
             image: product.image,
             price,
             currency: getPriceCurrency(product, price),

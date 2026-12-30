@@ -142,6 +142,31 @@ test("companies", options, async (t) => {
     assert.equal((await call(acme, "GET", "/auth/me")).body.user.name, "Acme Admin")
   })
 
+  await t.test("a product code belongs to one product of a company", async () => {
+    const add = (token, body) => call(token, "POST", "/products", body)
+    const bag = (await add(acme, { name: "Coded bag", code: " BAG-01 " })).body
+    assert.equal(bag.code, "BAG-01")
+    const taken = await add(acme, { name: "Coded belt", code: "bag-01" })
+    assert.equal(taken.status, 409)
+    assert.match(taken.body.message, /Coded bag/)
+    // Any number of products can go without a code
+    const belt = (await add(acme, { name: "Coded belt", code: "" })).body
+    const hat = await add(acme, { name: "Coded hat" })
+    assert.deepEqual([belt.code, hat.status], [undefined, 201])
+
+    const edit = (id, body) => call(acme, "PATCH", `/products/${id}`, body)
+    assert.equal((await edit(belt._id, { code: "BAG-01" })).status, 409)
+    assert.equal((await edit(bag._id, { code: "bag-01" })).status, 200) // its own code
+    assert.equal((await edit(bag._id, { code: "" })).status, 200)
+    assert.equal((await edit(belt._id, { code: "BAG-01" })).status, 200)
+    assert.equal((await call(acme, "GET", `/products/${bag._id}`)).body.code, undefined)
+
+    const elsewhere = await add(sina, { name: "Coded bag", code: "BAG-01" })
+    assert.equal(elsewhere.status, 201)
+    for (const id of [bag._id, belt._id, hat.body._id]) await call(acme, "DELETE", `/products/${id}`)
+    await call(sina, "DELETE", `/products/${elsewhere.body._id}`)
+  })
+
   await t.test("a new company gets its unique indexes", async () => {
     const db = mongoose.connection.useDb(`${mongoose.connection.name}_${acmeId}`).db
     const unique = async (name) =>

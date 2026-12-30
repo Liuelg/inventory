@@ -51,6 +51,7 @@ export type StoreRemainingProduct = {
   product: {
     _id: string
     name: string
+    code?: string
     category: string
     image?: string | null
     price?: { amount?: number; currency?: string }

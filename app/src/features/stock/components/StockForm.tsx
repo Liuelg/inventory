@@ -1,3 +1,4 @@
+import { ProductCode } from "@/components/ProductImageCell"
 import { useState, useRef, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,7 +21,7 @@ import {
 
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
-import { getProductImageUrl, formatProductLabel, getProductPrices } from "@/features/products/utils"
+import { getProductImageUrl, formatProductLabel, getProductPrices, matchesProduct } from "@/features/products/utils"
 import type { Product } from "@/features/products/types"
 import { useCreateStock, useStocks, useUpdateStock } from "../hooks"
 import type { Stock, StockPayload, StockItem } from "../types"
@@ -151,7 +152,7 @@ function getGroupId(
   return group._id ?? null
 }
 
-type DropdownItem = { type: "product"; id: string; name: string; image?: string; price?: Product["price"] }
+type DropdownItem = { type: "product"; id: string; name: string; code?: string; image?: string; price?: Product["price"] }
 
 function ProductSearchSelect({
   products,
@@ -173,15 +174,14 @@ function ProductSearchSelect({
       type: "product" as const,
       id: p._id,
       name: p.name,
+      code: p.code,
       image: p.image,
       price: p.price,
     }))
   }, [products])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return allItems
-    return allItems.filter((p) => p.name.toLowerCase().includes(q))
+    return allItems.filter((p) => matchesProduct(p, query))
   }, [allItems, query])
 
   useEffect(() => {
@@ -228,7 +228,7 @@ function ProductSearchSelect({
             <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <Input
               type="text"
-              placeholder="Search products or groups"
+              placeholder="Search name or code"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0 px-0"
@@ -260,6 +260,7 @@ function ProductSearchSelect({
                       <div className="h-6 w-6 rounded bg-muted shrink-0" />
                     )}
                     <span className="flex-1 truncate text-left">{formatProductLabel(item)}</span>
+                    <ProductCode code={item.code} />
                     {isSelected ? <Check className="h-4 w-4 shrink-0" /> : null}
                   </button>
                 )

@@ -81,6 +81,7 @@ function useResults(query: string): { results: Result[]; isLoading: boolean } {
       icon: Package,
       to: "/products",
       view: { name: p.name },
+      text: p.code,
     })),
     ...(runs.data ?? []).map((r) => ({
       label: formatPeriod(r.period),

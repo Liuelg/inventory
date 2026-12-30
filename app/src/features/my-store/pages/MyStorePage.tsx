@@ -6,7 +6,7 @@ import { useStore } from "@/features/stores/hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { money } from "@/lib/erp-format"
 import { cn } from "@/lib/utils"
-import { ProductImageCell } from "@/components/ProductImageCell"
+import { ProductCode, ProductImageCell } from "@/components/ProductImageCell"
 import {
   formatInventoryItemLabel,
   getPriceCurrency,
@@ -16,6 +16,7 @@ type PopulatedStoreItem = {
   item_id: {
     _id: string
     name: string
+    code?: string
     category?: string | { name: string } | null
     price?: { amount: number; currency: string }
     prices?: Array<{ amount?: number; currency?: string }>
@@ -70,14 +71,18 @@ export function MyStorePage() {
   const columns: ColumnDef<PopulatedStoreItem>[] = [
     {
       header: "Product",
-      value: getName,
+      value: (item) =>
+        [getName(item), item.item_id?.code].filter(Boolean).join(" "),
       cell: (item) => (
         <div className="flex items-center gap-3">
           <ProductImageCell
             image={item.item_id?.image || undefined}
             altName={item.item_id?.name || "Product image"}
           />
-          <span className="font-medium">{getName(item)}</span>
+          <span className="flex flex-col">
+            <span className="font-medium">{getName(item)}</span>
+            <ProductCode code={item.item_id?.code} />
+          </span>
         </div>
       ),
     },

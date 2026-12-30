@@ -75,6 +75,7 @@ export function generateReportExcel(report: ReportData) {
           Store: t.storeName,
           "Sales Person": t.salesName || "—",
           Product: formatProductLabel(item.product.name, item.product.price),
+          Code: item.product.code ?? "",
           Quantity: item.quantity,
           Value: item.value,
           EUR: item.eur ?? 0,
@@ -121,7 +122,7 @@ export function generateReportExcel(report: ReportData) {
     // ---------------------------------------------------------
     // SHEET 1c: By Sales Person — what each person sold
     // ---------------------------------------------------------
-    const salesPersonMap = new Map<string, Map<string, { quantity: number; value: number; price?: number }>>()
+    const salesPersonMap = new Map<string, Map<string, { code?: string; quantity: number; value: number; price?: number }>>()
     for (const t of report.transactions) {
       const person = t.salesName || "—"
       if (!salesPersonMap.has(person)) {
@@ -130,7 +131,7 @@ export function generateReportExcel(report: ReportData) {
       const productMap = salesPersonMap.get(person)!
       for (const item of t.items) {
         const key = item.product.name
-        const existing = productMap.get(key) || { quantity: 0, value: 0, price: item.product.price }
+        const existing = productMap.get(key) || { code: item.product.code, quantity: 0, value: 0, price: item.product.price }
         existing.quantity += item.quantity || 0
         existing.value += item.value || 0
         productMap.set(key, existing)
@@ -143,6 +144,7 @@ export function generateReportExcel(report: ReportData) {
         salesPersonRows.push({
           "Sales Person": person,
           Product: formatProductLabel(productName, data.price),
+          Code: data.code ?? "",
           Quantity: data.quantity,
           Value: data.value,
         })
@@ -172,6 +174,7 @@ export function generateReportExcel(report: ReportData) {
           Date: r.date ? new Date(r.date).toLocaleDateString() : "—",
           Store: r.storeName,
           Product: formatProductLabel(item.product.name, item.product.price),
+          Code: item.product.code ?? "",
           Quantity: item.quantity,
           "Unit Price": item.price,
           Value: item.value,
@@ -199,6 +202,7 @@ export function generateReportExcel(report: ReportData) {
     // Fallback for remaining products or if no detailed records available
     const detailRows = report.breakdown.map((item) => ({
       Product: formatProductLabel(item.product.name, item.product.price),
+      Code: item.product.code ?? "",
       Quantity: item.quantity,
       Value: item.value,
     }))
@@ -243,6 +247,7 @@ export function generateReportExcel(report: ReportData) {
   if (hasBreakdown) {
     const productData = report.breakdown.map((item) => ({
       Product: formatProductLabel(item.product.name, item.product.price),
+      Code: item.product.code ?? "",
       Quantity: item.quantity,
       Value: item.value,
     }))

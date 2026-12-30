@@ -36,6 +36,7 @@ type PriceRow = {
 
 type ProductFormState = {
   name: string
+  code: string
   description: string
   category: string
   subCategory: string
@@ -51,6 +52,7 @@ const emptyPriceRow: PriceRow = { amount: "", currency: "USD" }
 
 const initialState: ProductFormState = {
   name: "",
+  code: "",
   description: "",
   category: "",
   subCategory: "",
@@ -94,6 +96,7 @@ function getInitialState(editing?: Product | null): ProductFormState {
 
   return {
     name: editing.name ?? "",
+    code: editing.code ?? "",
     description: editing.description ?? "",
     category: getId(editing.category),
     subCategory: getId(editing.subCategory),
@@ -115,6 +118,8 @@ function toPayload(form: ProductFormState, isAdmin: boolean): ProductPayload {
 
   const payload: ProductPayload = {
     name: form.name.trim(),
+    // Sent when empty too, so a code can be taken away
+    code: form.code.trim(),
     description: form.description.trim() || undefined,
     category: form.category.trim() || undefined,
     subCategory: form.subCategory.trim() || undefined,
@@ -248,12 +253,22 @@ export function ProductForm({
           <DialogTitle>{editing ? "Edit product" : "Add product"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Field
-            label="Name"
-            autoFocus={!editing}
-            value={form.name}
-            onChange={(e) => setField("name", e.target.value)}
-          />
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Field
+              label="Name"
+              autoFocus={!editing}
+              value={form.name}
+              onChange={(e) => setField("name", e.target.value)}
+            />
+            <Field
+              label="Product code"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={50}
+              value={form.code}
+              onChange={(e) => setField("code", e.target.value)}
+            />
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField

@@ -25,6 +25,12 @@ const columns: ColumnDef<ReportBreakdownItem>[] = [
     cell: (item) => <span className="font-medium">{label(item)}</span>,
   },
   {
+    header: "Code",
+    value: (item) => item.product.code,
+    cell: (item) => item.product.code || "–",
+    className: "whitespace-nowrap",
+  },
+  {
     header: "Quantity",
     value: (item) => item.quantity,
     cell: (item) => item.quantity,
@@ -41,7 +47,7 @@ export function ReportBreakdownTable({ data }: Props) {
       )}
       columns={columns}
       keyExtractor={({ product }) => `${product._id}-${product.price ?? 0}`}
-      search="Search products"
+      search="Search name or code"
       emptyMessage="No products in these dates"
       fixedHeader
     />

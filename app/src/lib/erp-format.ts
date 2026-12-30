@@ -30,7 +30,7 @@ export function formatDay(day?: string) {
 
 /** A moment as "Nov 5, 2026" where the person is; `withTime` adds the time. */
 export function formatMoment(moment?: string | null, withTime = false) {
-  if (!moment) return "–"
+  if (!moment) return "â€“"
   return new Date(moment).toLocaleString("en-US", {
     year: "numeric",
     month: "short",
@@ -54,7 +54,16 @@ export function exportSheets(
 ) {
   const book = XLSX.utils.book_new()
   for (const [name, rows] of Object.entries(sheets)) {
-    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), name)
+    const sheet = XLSX.utils.json_to_sheet(rows)
+    // Otherwise every column opens equally narrow, with its text cut off
+    sheet["!cols"] = Object.keys(rows[0] ?? {}).map((key) => ({
+      wch: Math.min(
+        50,
+        2 +
+          Math.max(key.length, ...rows.map((r) => String(r[key] ?? "").length))
+      ),
+    }))
+    XLSX.utils.book_append_sheet(book, sheet, name)
   }
   const data = XLSX.write(book, { bookType: "xlsx", type: "array" })
   void saveFile(new Blob([data]), fileName)

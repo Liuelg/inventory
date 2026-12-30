@@ -1,6 +1,8 @@
 import type { LucideIcon } from "lucide-react"
 import {
   ArrowUpFromLine,
+  BanknoteArrowDown,
+  BanknoteArrowUp,
   BarChart3,
   Box,
   Building2,
@@ -145,6 +147,14 @@ export const ERP_MODULES: ErpModule[] = [
         "finance",
       ]),
       item("Financial", "/business-reports/financial", Scale, [
+        "admin",
+        "finance",
+      ]),
+      item("Income", "/business-reports/income", BanknoteArrowDown, [
+        "admin",
+        "finance",
+      ]),
+      item("Expenses", "/business-reports/expenses", BanknoteArrowUp, [
         "admin",
         "finance",
       ]),

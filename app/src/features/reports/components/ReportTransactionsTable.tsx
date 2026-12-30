@@ -48,6 +48,12 @@ const columns: ColumnDef<Row>[] = [
   },
   { header: "Product", value: label, cell: label },
   {
+    header: "Code",
+    value: (r) => r.item.product.code,
+    cell: (r) => r.item.product.code || "–",
+    className: "whitespace-nowrap",
+  },
+  {
     header: "Quantity",
     value: (r) => r.item.quantity,
     cell: (r) => r.item.quantity,

@@ -78,3 +78,10 @@ export function ProductImageCell({
     </>
   )
 }
+
+/** The company's own code of a product, small, beside or under its name. */
+export function ProductCode({ code }: { code?: string }) {
+  return code ? (
+    <span className="text-xs font-normal text-muted-foreground">{code}</span>
+  ) : null
+}

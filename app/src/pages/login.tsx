@@ -1,20 +1,25 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { yupResolver } from "@hookform/resolvers/yup"
 import { useForm, type SubmitHandler } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
-
-import { Button } from "@/components/ui/button.tsx"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card.tsx"
+  ChevronRight,
+  LayoutGrid,
+  LoaderCircle,
+  Package,
+  ReceiptText,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react"
+
+import { PasswordInput } from "@/components/PasswordInput"
+import { Button } from "@/components/ui/button.tsx"
 import { Input } from "@/components/ui/input.tsx"
 import { Label } from "@/components/ui/label.tsx"
 import { useQueryClient } from "@tanstack/react-query"
+import { ERP_MODULES, getModulesForRole } from "@/hooks/useSidebar"
+import { AuthStep } from "@/layout/auth-layout"
 import { isNative } from "@/lib/native.ts"
 import {
   findCompany,
@@ -35,6 +40,7 @@ import {
   DEMO_PASSWORD,
   IS_DEMO,
 } from "@/lib/demo.ts"
+import { cn } from "@/lib/utils"
 
 export function LoginPage() {
   const [company, setCompany] = useState<Company | null>(() =>
@@ -76,54 +82,75 @@ function CompanyStep({ onFound }: { onFound: (company: Company) => void }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">Your company</CardTitle>
-        <CardDescription>
-          Enter the code your administrator gave you
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardContent className="flex flex-col gap-4 py-6">
-          {serverError ? (
-            <p className="text-destructive text-sm" role="alert">
-              {serverError}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="company-code">Company code</Label>
-            <Input
-              id="company-code"
-              type="text"
-              autoComplete="organization"
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              autoFocus
-              className="font-sans uppercase"
-              aria-invalid={Boolean(errors.code)}
-              {...register("code")}
-            />
-            {errors.code ? (
-              <p className="text-destructive text-sm" role="alert">
-                {errors.code.message}
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" pending={isSubmitting}>
-            {isSubmitting ? "Checking…" : "Continue"}
+    <AuthStep
+      title="Which company are you with?"
+      note={<p>Your administrator gave you its code</p>}
+    >
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="flex flex-col gap-5"
+      >
+        <Refusal message={serverError} />
+        <Field id="company-code" label="Company code" error={errors.code}>
+          <Input
+            id="company-code"
+            type="text"
+            autoComplete="organization"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            autoFocus
+            className="uppercase"
+            aria-invalid={Boolean(errors.code)}
+            aria-describedby={errors.code ? "company-code-error" : undefined}
+            {...register("code")}
+          />
+        </Field>
+        <Button type="submit" size="lg" pending={isSubmitting}>
+          {isSubmitting ? "Checking…" : "Continue"}
+        </Button>
+        {/* The phone app has no address bar to open /owner with */}
+        {isNative ? (
+          <Button asChild variant="link" size="sm">
+            <Link to="/owner">Owner sign in</Link>
           </Button>
-          {/* The phone app has no address bar to open /owner with */}
-          {isNative ? (
-            <Button asChild variant="link" size="sm">
-              <Link to="/owner">Owner sign in</Link>
-            </Button>
-          ) : null}
-        </CardFooter>
+        ) : null}
       </form>
-    </Card>
+    </AuthStep>
+  )
+}
+
+function Refusal({ message }: { message: string | null }) {
+  return message ? (
+    <p className="text-sm text-destructive" role="alert">
+      {message}
+    </p>
+  ) : null
+}
+
+/** Its input names the error with aria-describedby="<id>-error" */
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string
+  label: string
+  error?: { message?: string }
+  children: ReactNode
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive" role="alert">
+          {error.message}
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -137,6 +164,7 @@ function AccountStep({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [serverError, setServerError] = useState<string | null>(null)
+  const [withPassword, setWithPassword] = useState(!IS_DEMO)
 
   const {
     register,
@@ -150,7 +178,7 @@ function AccountStep({
     },
   })
 
-  const onSubmit: SubmitHandler<LoginFormValues> = async (data) => {
+  const signIn: SubmitHandler<LoginFormValues> = async (data) => {
     try {
       setServerError(null)
       const user = await login({
@@ -171,105 +199,191 @@ function AccountStep({
   }
 
   return (
-    <Card>
-      <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">
-          Sign in to {company.name}
-        </CardTitle>
-        <CardDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span>Use your email or phone number</span>
-          {IS_DEMO ? null : (
+    <AuthStep
+      title={withPassword ? company.name : "Pick a role and look around"}
+      note={
+        IS_DEMO ? (
+          <p>
+            Change anything you like. It is all sample data and starts over
+            every night.
+          </p>
+        ) : (
+          <>
+            <p>Sign in with your email or phone number</p>
             <Button
               type="button"
               variant="link"
-              size="sm"
               className="h-auto p-0"
               onClick={onChangeCompany}
             >
               Change company
             </Button>
-          )}
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardContent className="flex flex-col gap-4 py-6">
-          {IS_DEMO ? (
-            <div className="bg-muted/50 flex flex-col gap-2 rounded-md border p-3">
-              <p className="text-sm font-medium">
-                Demo: sign in with one click
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Sample data only, reset every day
-              </p>
-              <div className="flex flex-col gap-2">
-                {DEMO_ACCOUNTS.map((account) => (
-                  <Button
-                    key={account.identifier}
-                    type="button"
-                    variant="outline"
-                    className="h-auto justify-start py-2 text-left"
-                    disabled={isSubmitting}
-                    onClick={() =>
-                      onSubmit({
-                        identifier: account.identifier,
-                        password: DEMO_PASSWORD,
-                      })
-                    }
-                  >
-                    <span className="flex flex-col">
-                      <span>{account.role}</span>
-                      <span className="text-muted-foreground text-xs font-normal">
-                        {account.description}
-                      </span>
-                    </span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {serverError ? (
-            <p className="text-destructive text-sm" role="alert">
-              {serverError}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="login-identifier">Email or phone</Label>
-            <Input
+          </>
+        )
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <Refusal message={serverError} />
+        {withPassword ? (
+          <form
+            onSubmit={handleSubmit(signIn)}
+            noValidate
+            className="flex flex-col gap-5"
+          >
+            <Field
               id="login-identifier"
-              type="text"
-              autoComplete="username"
-              placeholder="you@example.com or +2519..."
-              aria-invalid={Boolean(errors.identifier)}
-              {...register("identifier")}
-            />
-            {errors.identifier ? (
-              <p className="text-destructive text-sm" role="alert">
-                {errors.identifier.message}
-              </p>
-            ) : null}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="login-password">Password</Label>
-            <Input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              aria-invalid={Boolean(errors.password)}
-              {...register("password")}
-            />
-            {errors.password ? (
-              <p className="text-destructive text-sm" role="alert">
-                {errors.password.message}
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-4 border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" pending={isSubmitting}>
-            {isSubmitting ? "Signing in…" : "Sign in"}
+              label="Email or phone"
+              error={errors.identifier}
+            >
+              <Input
+                id="login-identifier"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                aria-invalid={Boolean(errors.identifier)}
+                aria-describedby={
+                  errors.identifier ? "login-identifier-error" : undefined
+                }
+                {...register("identifier")}
+              />
+            </Field>
+            <Field id="login-password" label="Password" error={errors.password}>
+              <PasswordInput
+                id="login-password"
+                autoComplete="current-password"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? "login-password-error" : undefined
+                }
+                {...register("password")}
+              />
+            </Field>
+            <Button type="submit" size="lg" pending={isSubmitting}>
+              {isSubmitting ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+        ) : (
+          <DemoRoles
+            onChoose={(identifier) =>
+              signIn({ identifier, password: DEMO_PASSWORD })
+            }
+          />
+        )}
+        {IS_DEMO ? (
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto self-center p-0 text-muted-foreground"
+            onClick={() => {
+              setServerError(null)
+              setWithPassword(!withPassword)
+            }}
+          >
+            {withPassword ? "Back to the roles" : "Use an account instead"}
           </Button>
-        </CardFooter>
-      </form>
-    </Card>
+        ) : null}
+      </div>
+    </AuthStep>
+  )
+}
+
+const ROLE_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
+  Admin: { icon: LayoutGrid, color: "currentColor" },
+  Stock: { icon: Package, color: "var(--module-inventory)" },
+  Sales: { icon: ReceiptText, color: "var(--module-reports)" },
+  HR: { icon: UsersRound, color: "var(--module-hr)" },
+  Finance: { icon: Wallet, color: "var(--module-finance)" },
+}
+
+/** What a role finds inside, from the menu itself so the two always agree. */
+function opens(role: string) {
+  const modules = getModulesForRole(role.toLowerCase())
+  if (modules.length === ERP_MODULES.length) return "Every module"
+  const names =
+    modules.length > 1
+      ? modules.map((m) => m.title)
+      : // Tax invoices only show where they are switched on
+        modules[0].items
+          .filter((i) => i.to !== "/tax-invoices")
+          .map((i) => i.title)
+  return names.join(", ")
+}
+
+/** The demo has no passwords to remember: a visitor only picks a role. */
+function DemoRoles({
+  onChoose,
+}: {
+  onChoose: (identifier: string) => unknown
+}) {
+  const [chosen, setChosen] = useState<string | null>(null)
+
+  const choose = async (identifier: string) => {
+    setChosen(identifier)
+    await onChoose(identifier)
+    setChosen(null)
+  }
+
+  return (
+    <ul className="flex flex-col gap-1">
+      {DEMO_ACCOUNTS.map(({ role, identifier }, i) => {
+        const { icon: Icon, color } = ROLE_LOOK[role]
+        const isChosen = chosen === identifier
+        const Mark = isChosen ? LoaderCircle : ChevronRight
+        // The first one sees everything, so it is the lit one
+        const isLit = i === 0
+        return (
+          <li key={identifier} className={cn(isLit && "mb-2")}>
+            <button
+              type="button"
+              disabled={chosen !== null}
+              aria-busy={isChosen}
+              onClick={() => choose(identifier)}
+              className={cn(
+                "group flex min-h-16 w-full items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                isLit
+                  ? "bg-primary part-lit text-primary-foreground hover:bg-primary/90"
+                  : "hover:bg-accent",
+                chosen !== null && !isChosen && "opacity-50"
+              )}
+            >
+              <span
+                aria-hidden
+                style={{ color }}
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                  !isLit && "part"
+                )}
+              >
+                <Icon className="size-5" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-medium">{role}</span>
+                <span
+                  className={cn(
+                    "block text-sm",
+                    !isLit && "text-muted-foreground"
+                  )}
+                >
+                  {opens(role)}
+                </span>
+              </span>
+              <Mark
+                aria-hidden
+                strokeWidth={1.5}
+                className={cn(
+                  "size-5 shrink-0",
+                  !isLit && "text-muted-foreground",
+                  isChosen
+                    ? "animate-spin"
+                    : "transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                )}
+              />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

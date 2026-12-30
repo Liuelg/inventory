@@ -94,7 +94,7 @@ router.get("/", async (req, res, next) => {
 
       if (effectiveStore && isValidObjectId(effectiveStore)) {
         // Filter remaining products by a specific store
-        const storeDoc = await Store.findById(effectiveStore).populate("items.item_id", "name category")
+        const storeDoc = await Store.findById(effectiveStore).populate("items.item_id", "name code category")
 
         if (!storeDoc) {
           return res.status(404).json({ success: false, message: "Store not found" })
@@ -114,11 +114,12 @@ router.get("/", async (req, res, next) => {
 
           const productId = item.item_id?._id?.toString?.() || item.item_id?.toString?.()
           const productName = item.item_id?.name || "Unknown Product"
+          const code = item.item_id?.code
 
           if (productId) {
             const key = `${productId}|${price}`
             const existing = productMap.get(key) || {
-              product: { _id: productId, name: productName, price },
+              product: { _id: productId, name: productName, code, price },
               quantity: 0,
               value: 0,
             }
@@ -130,8 +131,8 @@ router.get("/", async (req, res, next) => {
       } else {
         // No store filter — calculate true remaining central inventory
         // Remaining = total received - total sent out (accepted stockouts)
-        const stocks = await Stock.find().populate("items.item_id", "name category")
-        const acceptedStockouts = await Stockout.find({ status: "accepted" }).populate("items.item_id", "name category")
+        const stocks = await Stock.find().populate("items.item_id", "name code category")
+        const acceptedStockouts = await Stockout.find({ status: "accepted" }).populate("items.item_id", "name code category")
 
         // Map: productId|price -> { received, sentOut, productName }
         const calcMap = new Map()
@@ -145,6 +146,7 @@ router.get("/", async (req, res, next) => {
             const key = `${productId}|${price}`
             const existing = calcMap.get(key) || {
               productName: item.item_id?.name || "Unknown Product",
+              code: item.item_id?.code,
               received: 0,
               sentOut: 0,
             }
@@ -179,7 +181,7 @@ router.get("/", async (req, res, next) => {
           totalValue += itemValue
 
           productMap.set(key, {
-            product: { _id: productId, name: data.productName, price },
+            product: { _id: productId, name: data.productName, code: data.code, price },
             quantity: remaining,
             value: itemValue,
           })
@@ -233,7 +235,7 @@ router.get("/", async (req, res, next) => {
       .populate("store", "name address")
       // processedBy only exists on sales; strictPopulate:false skips it for other types
       .populate({ path: "processedBy", select: "name", strictPopulate: false })
-      .populate("items.item_id", "name category")
+      .populate("items.item_id", "name code category")
       .sort({ [dateField]: -1 })
 
     const isSales = type === 'sales'
@@ -290,10 +292,11 @@ router.get("/", async (req, res, next) => {
 
         const productId = item.item_id?._id?.toString?.() || item.item_id?.toString?.()
         const productName = item.item_id?.name || "Unknown Product"
+        const code = item.item_id?.code
 
         if (productId) {
           const existing = productMap.get(productId) || {
-            product: { _id: productId, name: productName },
+            product: { _id: productId, name: productName, code },
             quantity: 0,
             value: 0,
           }
@@ -304,7 +307,7 @@ router.get("/", async (req, res, next) => {
 
         if (isSales) {
           transactionItems.push({
-            product: { _id: productId || "—", name: productName, price: item.price || 0 },
+            product: { _id: productId || "—", name: productName, code, price: item.price || 0 },
             quantity: qty,
             value: itemValueUSD,
             eur: item.eur || 0,
@@ -346,12 +349,13 @@ router.get("/", async (req, res, next) => {
       const recordItems = (record.items || []).map((item) => {
         const productId = item.item_id?._id?.toString?.() || item.item_id?.toString?.() || "—"
         const productName = item.item_id?.name || "Unknown Product"
+        const code = item.item_id?.code
         const qty = item.quantity || 0
         const itemValueUSD = isSales
           ? computeItemValueUSD(item, recordRates)
           : qty * (item.price || 0)
         return {
-          product: { _id: productId, name: productName, price: item.price || 0 },
+          product: { _id: productId, name: productName, code, price: item.price || 0 },
           quantity: qty,
           price: item.price || 0,
           value: itemValueUSD,

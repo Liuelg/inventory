@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { ErrorText, Field, FilterSelect, SelectField } from "@/components/erp"
 import { FormButtons, RemoveLine } from "@/components/inventory"
-import { ProductThumb } from "@/components/ProductImageCell"
+import { ProductCode, ProductThumb } from "@/components/ProductImageCell"
 import { cn } from "@/lib/utils"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button.tsx"
@@ -291,6 +291,7 @@ export function StockoutForm({
                           >
                             <ProductThumb image={p.image} className="size-6" />
                             {p.name}
+                            <ProductCode code={p.code} />
                           </SelectItem>
                         ))}
                       </SelectContent>

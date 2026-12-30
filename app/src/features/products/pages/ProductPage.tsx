@@ -10,6 +10,7 @@ import { useProducts } from "../hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { useSubCategories } from "@/features/sub-categories/hooks"
 import type { Product } from "../types"
+import { matchesProduct } from "../utils"
 
 function getCategoryId(product: Product): string {
   if (!product.category) return ""
@@ -53,8 +54,7 @@ export function ProductPage() {
     let result = products
 
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase()
-      result = result.filter((p) => p.name.toLowerCase().includes(q))
+      result = result.filter((p) => matchesProduct(p, searchQuery))
     }
 
     if (selectedCategory && selectedCategory !== "all") {
@@ -105,8 +105,8 @@ export function ProductPage() {
           />
           <Input
             type="search"
-            aria-label="Search products by name"
-            placeholder="Search products"
+            aria-label="Search products by name or code"
+            placeholder="Search name or code"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 text-sm"
