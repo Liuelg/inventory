@@ -590,3 +590,4 @@ A public demo runs from `docker-compose.demo.yml` with `DEMO_MODE=true` (backend
 - For production VPS deployment, see `DEPLOY.md` which covers Ubuntu + Nginx + PM2 + MongoDB Atlas + Let's Encrypt.
 - `api/ecosystem.config.cjs` is the PM2 process configuration for production.
 - `app/.env.production` sets `VITE_API_URL=/api` for same-domain deployment behind Nginx.
+- `docker-compose.erp.yml` runs branch `erp` as a second, fully separate copy on the live server (port 8090, folder `~/inventory-erp`). See `ERP-PREVIEW.md`.
