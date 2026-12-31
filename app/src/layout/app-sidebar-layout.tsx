@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Link, Outlet, useNavigate } from "react-router-dom"
 
+import { ThemeSwitch } from "@/components/ThemeSwitch.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import {
   Dialog,
@@ -43,6 +44,7 @@ import { useCurrentModule, useSidebarNavItems } from "@/hooks/useSidebar.ts"
 import { useStore } from "@/features/stores/hooks"
 import { changePassword, clearAuthSession } from "@/lib/auth.ts"
 import { APP_NAME, IS_DEMO } from "@/lib/demo.ts"
+import { isNative } from "@/lib/native.ts"
 import { queryClient } from "@/lib/query-client.ts"
 import { KeyRound, LogOutIcon, UserIcon } from "lucide-react"
 
@@ -382,6 +384,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <SiteSearch />
+            {isNative ? null : <ThemeSwitch className="mx-1.5" />}
             <UserMenu />
           </div>
         </header>

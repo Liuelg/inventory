@@ -522,6 +522,13 @@ html[data-flow="out"] {
   animation-duration: 180ms;
 }
 
+/* The theme switch opens the new colors as a circle (ThemeSwitch.tsx) */
+html[data-theme-wipe]::view-transition-old(root),
+html[data-theme-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 ::view-transition-old(page) {
   animation: page-leave 110ms ease-in both;
 }
