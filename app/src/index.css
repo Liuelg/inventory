@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · genre: atmospheric · theme: Ribbon (by request) · ribbon: two-in-the-morning, dawn in light mode · shape: app screen · redesign: restyle · signature: the lit horizon behind the sign-in */
+/* Hallmark · v2.0.0 · genre: atmospheric · theme: Ribbon at night, Coral by day (both by request) · shape: app screen · redesign: restyle · signature: the lit horizon behind the sign-in */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -71,64 +71,68 @@
 
 :root {
     color-scheme: light;
-    /* Ribbon, dawn: warm off-white, one teal signal */
-    --background: oklch(98.2% 0.008 82);
-    --foreground: oklch(18% 0.006 80);
-    --card: oklch(99.6% 0.004 85);
-    --card-foreground: oklch(18% 0.006 80);
-    --popover: oklch(99.6% 0.004 85);
-    --popover-foreground: oklch(18% 0.006 80);
-    --primary: oklch(44% 0.075 190);
-    --primary-foreground: oklch(98% 0.006 85);
-    --secondary: oklch(94.4% 0.012 82);
-    --secondary-foreground: oklch(18% 0.006 80);
-    --muted: oklch(94.4% 0.012 82);
-    --muted-foreground: oklch(47% 0.012 80);
-    --subtle-foreground: oklch(36% 0.01 80);
-    --accent: oklch(94.4% 0.012 82);
-    --accent-foreground: oklch(18% 0.006 80);
-    --brand: oklch(44% 0.075 190);
-    --brand-foreground: oklch(98% 0.006 85);
-    --destructive: oklch(51% 0.17 27);
-    --positive: oklch(46% 0.09 155);
-    --border: oklch(86% 0.012 82 / 0.8);
-    --input: oklch(80% 0.013 82);
-    --ring: oklch(52% 0.09 190);
-    --chart-1: oklch(44% 0.075 190);
-    --chart-2: oklch(66% 0.07 80);
-    --chart-3: oklch(50% 0.1 25);
-    --chart-4: oklch(58% 0.07 150);
-    --chart-5: oklch(60% 0.012 80);
-    --chart-grid: oklch(18% 0.006 80 / 0.08);
-    --module-inventory: oklch(47% 0.09 250);
-    --module-hr: oklch(47% 0.09 158);
-    --module-attendance: oklch(47% 0.09 290);
-    --module-payroll: oklch(47% 0.09 68);
+    /* Coral: cotton paper on a warm grey desk, ink controls, one coral signal */
+    --background: oklch(97% 0.006 55);
+    --foreground: oklch(21% 0.012 38);
+    --card: oklch(98.8% 0.0045 80);
+    --card-foreground: oklch(23% 0.012 38);
+    --popover: oklch(98.8% 0.0045 80);
+    --popover-foreground: oklch(23% 0.012 38);
+    --primary: oklch(22% 0.011 40);
+    --primary-foreground: oklch(96.5% 0.006 70);
+    --secondary: oklch(94.5% 0.007 55);
+    --secondary-foreground: oklch(21% 0.012 38);
+    --muted: oklch(93.5% 0.008 55);
+    --muted-foreground: oklch(47% 0.013 45);
+    --subtle-foreground: oklch(36% 0.013 42);
+    --accent: oklch(93.5% 0.008 55);
+    --accent-foreground: oklch(21% 0.012 38);
+    --brand: oklch(54% 0.165 29);
+    --brand-foreground: oklch(98.8% 0.0045 80);
+    /* Deeper and cooler than the coral, so an error never looks like a link */
+    --destructive: oklch(44% 0.175 14);
+    --positive: oklch(45% 0.09 155);
+    --border: oklch(85% 0.009 55 / 0.85);
+    --input: oklch(77% 0.011 55);
+    --ring: oklch(54% 0.17 30);
+    --chart-1: oklch(63% 0.15 30);
+    --chart-2: oklch(34% 0.02 40);
+    --chart-3: oklch(72% 0.08 75);
+    --chart-4: oklch(55% 0.065 165);
+    --chart-5: oklch(62% 0.012 55);
+    --chart-grid: oklch(21% 0.012 38 / 0.08);
+    --module-inventory: oklch(47% 0.08 250);
+    --module-hr: oklch(47% 0.08 158);
+    --module-attendance: oklch(47% 0.08 295);
+    --module-payroll: oklch(47% 0.08 68);
     --module-finance: oklch(47% 0.09 12);
-    --module-reports: oklch(47% 0.09 215);
-    --module-administration: oklch(47% 0.012 80);
-    --radius: 0.875rem;
-    --sidebar: oklch(95.8% 0.011 82);
-    --sidebar-foreground: oklch(36% 0.01 80);
-    --sidebar-primary: oklch(44% 0.075 190);
-    --sidebar-primary-foreground: oklch(98% 0.006 85);
-    --sidebar-accent: oklch(91.6% 0.014 82);
-    --sidebar-accent-foreground: oklch(18% 0.006 80);
-    --sidebar-border: oklch(86% 0.012 82 / 0.7);
-    --sidebar-ring: oklch(52% 0.09 190);
-    --part-hi: oklch(99.4% 0.004 85);
-    --part-lo: oklch(94.6% 0.011 82);
-    --panel-hi: oklch(99.8% 0.003 85);
-    --panel-lo: oklch(98.6% 0.007 82);
-    --metal-hi: oklch(100% 0 0);
-    --metal-lo: oklch(87% 0.01 85);
-    --bed: oklch(97% 0.009 82);
-    --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.7);
-    --lit-edge: inset 0 1px 0 oklch(100% 0 0 / 0.22);
-    --shadow-part: 0 1px 0 oklch(20% 0.01 80 / 0.14), 0 6px 12px -6px oklch(20% 0.01 80 / 0.22);
-    --shadow-panel: 0 24px 48px -20px oklch(20% 0.02 80 / 0.18);
-    --shadow-bed: inset 0 1px 3px oklch(20% 0.01 80 / 0.1);
-    --horizon: oklch(93% 0.022 190);
+    --module-reports: oklch(47% 0.08 215);
+    --module-administration: oklch(47% 0.013 45);
+    --radius: 0.5rem;
+    --radius-control: 0.5rem;
+    --title-weight: 600;
+    --sidebar: oklch(94.3% 0.008 64);
+    --sidebar-foreground: oklch(29% 0.013 40);
+    --sidebar-primary: oklch(54% 0.165 29);
+    --sidebar-primary-foreground: oklch(98.8% 0.0045 80);
+    --sidebar-accent: oklch(90.5% 0.01 55);
+    --sidebar-accent-foreground: oklch(21% 0.012 38);
+    --sidebar-border: oklch(85% 0.009 55 / 0.8);
+    --sidebar-ring: oklch(54% 0.17 30);
+    --part-hi: oklch(99.4% 0.004 80);
+    --part-lo: oklch(97.4% 0.006 70);
+    --panel-hi: oklch(99.2% 0.004 80);
+    --panel-lo: oklch(98.2% 0.005 75);
+    --metal-hi: oklch(99.6% 0.003 80);
+    --metal-lo: oklch(90% 0.009 60);
+    --bed: oklch(98.2% 0.005 70);
+    /* Daylight from the left, so every shadow falls to the right */
+    --edge-light: inset 0 1px 0 oklch(100% 0.005 80 / 0.9), inset 0 -1px 0 oklch(32% 0.03 50 / 0.05);
+    --lit-edge: inset 0 1px 0 oklch(100% 0.005 80 / 0.16);
+    --shadow-part: 0 1px 0 oklch(32% 0.03 50 / 0.1), 4px 4px 8px -5px oklch(32% 0.03 50 / 0.3);
+    --shadow-panel: 14px 16px 36px -16px oklch(32% 0.03 50 / 0.28);
+    --shadow-bed: inset 1px 1.5px 2px oklch(32% 0.03 50 / 0.1);
+    --horizon: oklch(94.3% 0.008 64);
 }
 
 .dark {
@@ -190,6 +194,9 @@
     --shadow-panel: 0 24px 48px -20px oklch(0% 0 0 / 0.6);
     --shadow-bed: inset 0 1px 3px oklch(0% 0 0 / 0.55);
     --horizon: oklch(24% 0.05 250);
+    --radius: 0.875rem;
+    --radius-control: 999px;
+    --title-weight: 400;
 }
 
 @layer base {
@@ -232,9 +239,9 @@
   }
 }
 
-/* Page titles are quiet: large, light and tightly set */
+/* Page titles are large and tightly set: light at night, firm by day */
 h1 {
-  font-weight: 400;
+  font-weight: var(--title-weight);
   letter-spacing: -0.03em;
 }
 
@@ -333,6 +340,21 @@ h1 {
     &::after {
       animation: train-arrives 3.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
+  }
+}
+
+/* By day the sign-in is a desk, lit from the left, without hills or train */
+html:not(.dark) .horizon {
+  background-image: radial-gradient(
+    90% 120% at 0% 30%,
+    var(--card),
+    transparent 62%
+  );
+  background-color: var(--horizon);
+
+  &::before,
+  &::after {
+    content: none;
   }
 }
 
