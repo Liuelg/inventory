@@ -1,7 +1,6 @@
-import { t } from "@/lib/i18n"
-import { formatDate } from "@/lib/date"
-import { useCallback, useState } from "react"
-import { PageHeader } from "@/components/PageHeader"
+import { useState } from "react"
+import { PageHeader, Stats } from "@/components/erp"
+import { formatMoment } from "@/lib/erp-format"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
@@ -9,27 +8,17 @@ import { ReportFilters } from "../components/ReportFilters"
 import { ReportSummaryCards } from "../components/ReportSummaryCards"
 import { ReportBreakdownTable } from "../components/ReportBreakdownTable"
 import { ReportTransactionsTable } from "../components/ReportTransactionsTable"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { useReport } from "../hooks"
-import { generateReportExcel } from "../utils"
-import type { ReportParams } from "../types"
+import { generateReportExcel, lastDay } from "../utils"
+import type { ReportParams, ReportType } from "../types"
 import { FileSpreadsheet } from "lucide-react"
+import { t } from "@/lib/i18n"
 
-const REPORT_TITLES: Record<string, string> = {
+const TITLES: Record<ReportType, string> = {
   sales: t("Sales"),
   goodIns: t("Stock in"),
   stockouts: t("Stockouts"),
   remaining: t("Remaining products"),
-}
-
-/** "2026-12-27", read as a local day */
-function formatLocalDay(value?: string) {
-  if (!value) return ""
-  return formatDate(`${value}T00:00:00`, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })
 }
 
 export function ReportsPage() {
@@ -42,17 +31,9 @@ export function ReportsPage() {
   }
 
   const loading = isLoading || isFetching
-  const isMobile = useIsMobile()
-  // On a phone the form fills the screen, so bring the result into view
-  const scrollToReport = useCallback(
-    (element: HTMLDivElement | null) => {
-      if (isMobile) element?.scrollIntoView({ behavior: "smooth" })
-    },
-    [isMobile]
-  )
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="page-grid gap-y-5">
       <PageHeader
         title={t("Reports")}
         description={t(
@@ -62,90 +43,91 @@ export function ReportsPage() {
 
       <ReportFilters onGenerate={handleGenerate} isLoading={loading} />
 
-      {report && (
-        <div
-          ref={scrollToReport}
-          className="flex scroll-mt-4 items-center justify-between gap-3"
-        >
-          <h2 className="text-base font-medium">
-            {REPORT_TITLES[report.type]}
-            <span className="block text-sm font-normal text-muted-foreground">
+      {report ? (
+        <div className="page-row items-end gap-y-3">
+          <div className="@2xl:col-span-8">
+            <h2 className="text-base font-medium">{TITLES[report.type]}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {report.type === "remaining"
-                ? t("As of {0}", formatLocalDay(params?.endDate))
-                : params?.startDate === params?.endDate
-                  ? formatLocalDay(params?.startDate)
-                  : `${formatLocalDay(params?.startDate)} – ${formatLocalDay(params?.endDate)}`}
-            </span>
-          </h2>
+                ? t("As of {0}", formatMoment(report.start))
+                : [
+                    ...new Set([
+                      formatMoment(report.start),
+                      formatMoment(lastDay(report.end).toISOString()),
+                    ]),
+                  ].join(" to ")}
+            </p>
+          </div>
           <Button
             variant="outline"
-            size="sm"
+            className="justify-self-start @2xl:col-span-4 @2xl:justify-self-end"
             onClick={() => generateReportExcel(report)}
           >
-            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            <FileSpreadsheet data-icon="inline-start" />
             {t("Export to Excel")}
           </Button>
         </div>
-      )}
+      ) : null}
 
       {loading && params ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-          <Skeleton className="h-64 w-full" />
+        <div className="page-row gap-y-5">
+          <Stats
+            loading
+            items={[t("Records"), t("Items"), t("Total value")].map(
+              (label) => ({
+                label,
+                value: "",
+              })
+            )}
+          />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       ) : report ? (
-        <div className="flex flex-col gap-4">
+        <div className="page-row gap-y-5">
           <ReportSummaryCards
             summary={report.summary}
             currency={report.currency}
           />
-
-          <div>
-            {report.type === "remaining" ? (
-              <ReportBreakdownTable
-                data={report.breakdown}
-                currency={report.currency}
-              />
-            ) : (
-              <Tabs defaultValue="product">
-                <TabsList>
-                  <TabsTrigger value="product">{t("By product")}</TabsTrigger>
-                  {report.type === "sales" && (
-                    <TabsTrigger value="transaction">
-                      {t("By sale")}
-                    </TabsTrigger>
-                  )}
-                </TabsList>
-                <TabsContent value="product" className="pt-2">
-                  <ReportBreakdownTable
-                    data={report.breakdown}
-                    currency={report.currency}
-                  />
-                </TabsContent>
-
-                {report.type === "sales" && (
-                  <TabsContent value="transaction" className="pt-2">
-                    <ReportTransactionsTable
-                      data={report.transactions}
-                      currency={report.currency}
-                    />
-                  </TabsContent>
-                )}
-              </Tabs>
-            )}
-          </div>
+          {report.type === "sales" ? (
+            <Tabs defaultValue="product" className="gap-4">
+              <TabsList className="group-data-horizontal/tabs:h-10">
+                <TabsTrigger value="product" className="px-3">
+                  {t("By product")}
+                </TabsTrigger>
+                <TabsTrigger value="transaction" className="px-3">
+                  {t("By transaction")}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="product">
+                <ReportBreakdownTable
+                  data={report.breakdown}
+                  currency={report.currency}
+                />
+              </TabsContent>
+              <TabsContent value="transaction">
+                <ReportTransactionsTable
+                  data={report.transactions}
+                  currency={report.currency}
+                />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <ReportBreakdownTable
+              data={report.breakdown}
+              currency={report.currency}
+            />
+          )}
         </div>
       ) : null}
 
-      {!params && !loading && (
-        <p className="rounded-xl border border-dashed border-input px-6 py-10 text-center text-sm text-muted-foreground">
-          {t("Your report appears here")}
-        </p>
-      )}
+      {!params && !loading ? (
+        <div className="py-16 text-center">
+          <h2 className="text-base font-medium">{t("No report yet")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("Choose what to report on and the dates, then generate it")}
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }

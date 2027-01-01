@@ -49,6 +49,7 @@ export function useDeleteStock() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The stock entry was not deleted" },
     mutationFn: (id: string) => stockApi.delete(id),
     onSuccess: () => invalidateStockRelated(qc),
   })

@@ -1,9 +1,11 @@
 import { useState } from "react"
+import { PageHeader } from "@/components/erp"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import { ProductGroupTable } from "../components/ProductGroupTable"
 import { ProductGroupForm } from "../components/ProductGroupForm"
 import type { ProductGroup } from "../types"
+import { t } from "@/lib/i18n"
 
 export function ProductGroupPage() {
   const [formOpen, setFormOpen] = useState(false)
@@ -20,14 +22,13 @@ export function ProductGroupPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[28px] leading-tight font-medium">Product groups</h1>
+    <div className="page-grid gap-y-5">
+      <PageHeader title={t("Product groups")}>
         <Button onClick={() => setFormOpen(true)}>
-          <Plus className="mr-1 h-4 w-4" />
-          Add group
+          <Plus data-icon="inline-start" />
+          {t("Add group")}
         </Button>
-      </div>
+      </PageHeader>
 
       <ProductGroupTable onEdit={handleEdit} />
 

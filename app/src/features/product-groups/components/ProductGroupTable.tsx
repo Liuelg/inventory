@@ -1,6 +1,6 @@
+import { plural } from "@/lib/format"
 import { useState } from "react"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
-import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,10 +17,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Pencil, Trash2, Eye } from "lucide-react"
+import { Eye, Pencil, Trash2 } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session"
 import { useDeleteProductGroup, useProductGroups } from "../hooks"
 import type { ProductGroup, ProductGroupItem } from "../types"
+import { t } from "@/lib/i18n"
 
 interface ProductGroupTableProps {
   onEdit: (group: ProductGroup) => void
@@ -41,28 +42,26 @@ function ProductDetailRow({ item }: { item: ProductGroupItem }) {
       : { _id: item.product as string }
 
   return (
-    <div className="flex items-center gap-3 py-2 border-b last:border-b-0">
+    <div className="flex items-center gap-3 border-b py-2 last:border-b-0">
       {product.image ? (
         <img
           src={product.image}
-          alt={product.name ?? "Product"}
-          className="h-10 w-10 rounded-md object-cover border shrink-0"
+          alt={product.name ?? t("Product")}
+          className="h-10 w-10 shrink-0 rounded-md border object-cover"
         />
       ) : (
-        <div className="h-10 w-10 rounded-md border bg-muted shrink-0" />
+        <div className="h-10 w-10 shrink-0 rounded-md border bg-muted" />
       )}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">
-          {product.name || "Unnamed product"}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">
+          {product.name || t("Unnamed product")}
         </p>
         <p className="text-xs text-muted-foreground">
           {getName(product.category)}
-          {product.subCategory ? (
-            <> &rsaquo; {getName(product.subCategory)}</>
-          ) : null}
+          {product.subCategory ? <> › {getName(product.subCategory)}</> : null}
         </p>
       </div>
-      <span className="text-sm font-medium text-muted-foreground shrink-0">
+      <span className="shrink-0 text-sm font-medium text-muted-foreground">
         x{item.quantity}
       </span>
     </div>
@@ -70,7 +69,7 @@ function ProductDetailRow({ item }: { item: ProductGroupItem }) {
 }
 
 export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
-  const { data: groups, isLoading } = useProductGroups()
+  const { data: groups, isLoading, error, refetch } = useProductGroups()
   const { data: session } = useAuthSession()
   const isAdmin = session?.role === "admin"
   const remove = useDeleteProductGroup()
@@ -80,7 +79,7 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
 
   const columns: ColumnDef<ProductGroup>[] = [
     {
-      header: "Image",
+      header: t("Image"),
       className: "w-[72px]",
       cell: (group) =>
         group.image ? (
@@ -92,7 +91,7 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
             <img
               src={group.image}
               alt={group.name}
-              className="h-10 w-10 rounded-md object-cover border"
+              className="h-10 w-10 rounded-md border object-cover"
             />
           </button>
         ) : (
@@ -100,63 +99,32 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
         ),
     },
     {
-      header: "Name",
-      cell: (group) => (
-        <span className="font-medium">{group.name || "-"}</span>
-      ),
+      header: t("Name"),
+      value: (group) => group.name,
+      cell: (group) => <span className="font-medium">{group.name || "-"}</span>,
     },
     {
-      header: "Category",
+      header: t("Category"),
+      value: (group) =>
+        typeof group.category === "string"
+          ? group.category
+          : group.category?.name,
       cell: (group) =>
         typeof group.category === "string"
           ? group.category || "-"
           : group.category?.name || "-",
     },
     {
-      header: "Products",
+      header: t("Products"),
+      value: (group) => group.items?.length ?? 0,
       cell: (group) => (
         <button
           type="button"
           onClick={() => setDetailGroup(group)}
           className="text-sm text-primary hover:underline"
         >
-          {group.items?.length || 0} product
-          {group.items?.length === 1 ? "" : "s"}
+          {plural(group.items?.length || 0, "product")}
         </button>
-      ),
-    },
-    {
-      header: "Actions",
-      className: "w-[140px] text-right",
-      cell: (group) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setDetailGroup(group)}
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onEdit(group)}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          {isAdmin && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-destructive"
-              onClick={() => setDeleteId(group._id)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
       ),
     },
   ]
@@ -166,31 +134,53 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
       <DataTable
         data={groups ?? []}
         columns={columns}
+        actions={(group) => [
+          {
+            label: t("View details"),
+            icon: Eye,
+            onSelect: () => setDetailGroup(group),
+          },
+          { label: t("Edit"), icon: Pencil, onSelect: () => onEdit(group) },
+          ...(isAdmin
+            ? [
+                {
+                  label: t("Delete"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: () => setDeleteId(group._id),
+                },
+              ]
+            : []),
+        ]}
+        rowName={(group) => group.name}
         keyExtractor={(group) => group._id}
         loading={isLoading}
-        emptyMessage="No product groups found."
+        error={error}
+        onRetry={refetch}
+        search={t("Search product groups")}
+        emptyMessage={t("No product groups yet")}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Are you sure?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action permanently deletes this product group.
+              {t("This action permanently deletes this product group.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteId(null)}>
-              Cancel
+              {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
+              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)
               }}
             >
-              Delete
+              {t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -198,15 +188,15 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
 
       {/* Image preview */}
       <Dialog open={!!previewGroup} onOpenChange={() => setPreviewGroup(null)}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
+        <DialogContent className="max-w-3xl overflow-hidden p-0">
           <DialogTitle className="sr-only">
-            {previewGroup?.name ?? "Product group image"}
+            {previewGroup?.name ?? t("Product group image")}
           </DialogTitle>
           {previewGroup?.image ? (
             <img
               src={previewGroup.image}
               alt={previewGroup.name}
-              className="w-full h-auto max-h-[80vh] object-contain"
+              className="h-auto max-h-[80vh] w-full object-contain"
             />
           ) : null}
         </DialogContent>
@@ -214,17 +204,17 @@ export function ProductGroupTable({ onEdit }: ProductGroupTableProps) {
 
       {/* Product detail */}
       <Dialog open={!!detailGroup} onOpenChange={() => setDetailGroup(null)}>
-        <DialogContent className="max-w-md max-h-[80vh] overflow-auto">
+        <DialogContent className="max-h-[80vh] max-w-md overflow-auto">
           <DialogHeader>
-            <DialogTitle>{detailGroup?.name ?? "Product Group"}</DialogTitle>
+            <DialogTitle>{detailGroup?.name ?? t("Product Group")}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-1 mt-2">
+          <div className="mt-2 flex flex-col gap-1">
             {detailGroup?.items.map((item, idx) => (
               <ProductDetailRow key={idx} item={item} />
             ))}
             {(!detailGroup?.items || detailGroup.items.length === 0) && (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No products in this group.
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                {t("No products in this group.")}
               </p>
             )}
           </div>

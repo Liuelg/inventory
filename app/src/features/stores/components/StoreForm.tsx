@@ -1,26 +1,18 @@
+import { ErrorText, Field, SelectField, SwitchField } from "@/components/erp"
+import { FormButtons } from "@/components/inventory"
+import { cn } from "@/lib/utils"
 import { useState } from "react"
-import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useCreateStore, useUpdateStore, useTestPedsConnection } from "../hooks"
 import type { Store, StorePayload } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
-import { Loader2, CheckCircle2, XCircle } from "lucide-react"
+import { CheckCircle2, XCircle } from "lucide-react"
 import { t } from "@/lib/i18n"
 
 interface StoreFormProps {
@@ -31,11 +23,11 @@ interface StoreFormProps {
 }
 
 const CURRENCY_OPTIONS: { value: CurrencyCode; label: string }[] = [
-  { value: "usd", label: "USD ($)" },
+  { value: "usd", label: t("USD ($)") },
   { value: "birr", label: t("Birr (Br)") },
-  { value: "eur", label: "EUR (€)" },
+  { value: "eur", label: t("EUR (€)") },
   { value: "visa", label: t("Visa ($)") },
-  { value: "gbp", label: "GBP (£)" },
+  { value: "gbp", label: t("GBP (£)") },
 ]
 
 type StoreFormState = {
@@ -165,8 +157,8 @@ export function StoreForm({
         setTestResult({
           type: "success",
           message: data.connected
-            ? t("Connected — {0}", data.message)
-            : t("PEDS responded but connection failed — {0}", data.message),
+            ? t("Connected. {0}", data.message)
+            : t("PEDS answered, but the connection failed. {0}", data.message),
         })
       },
       onError: (err) => {
@@ -174,7 +166,9 @@ export function StoreForm({
           type: "error",
           message:
             err.message ||
-            t("Failed to reach PEDS. Check the Base URL and credentials."),
+            t(
+              "PEDS could not be reached. Check the address, username and password."
+            ),
         })
       },
     })
@@ -184,204 +178,145 @@ export function StoreForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90vh] overflow-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>
             {editing ? t("Edit store") : t("Add store")}
           </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? t("Update the store details.")
-              : t("Fill in the details for the new store.")}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="store-name">{t("Name")}</Label>
-            <Input
-              id="store-name"
-              placeholder={t("Store name")}
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+            <Field
+              label={t("Name")}
+              autoFocus={!editing}
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
             />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="store-code">{t("Branch code")}</Label>
-            <Input
-              id="store-code"
-              placeholder={t("e.g. MB")}
+            <Field
+              label={t("Code")}
+              placeholder="MB"
               maxLength={4}
               value={form.code}
               onChange={(e) => setField("code", e.target.value)}
             />
           </div>
+          <Field
+            label={t("Address")}
+            value={form.address}
+            onChange={(e) => setField("address", e.target.value)}
+          />
 
-          <div className="grid gap-2">
-            <Label htmlFor="store-address">{t("Address")}</Label>
-            <Input
-              id="store-address"
-              placeholder={t("Store address")}
-              value={form.address}
-              onChange={(e) => setField("address", e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="store-currency">{t("Default currency")}</Label>
-            <Select
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={t("Default currency")}
               value={form.defaultCurrency}
-              onValueChange={(v) =>
-                setField("defaultCurrency", v as CurrencyCode)
-              }
-            >
-              <SelectTrigger id="store-currency">
-                <SelectValue placeholder={t("Select currency")} />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {editing ? (
-            <div className="grid gap-2">
-              <Label htmlFor="store-manager-name">{t("Manager")}</Label>
-              <Input
-                id="store-manager-name"
+              onChange={(v) => setField("defaultCurrency", v as CurrencyCode)}
+              options={CURRENCY_OPTIONS}
+            />
+            {editing ? (
+              <Field
+                label={t("Manager")}
                 value={getManagerName(editing)}
                 disabled
-                className="bg-muted"
               />
-            </div>
-          ) : null}
-
-          <div className="mt-2 border-t pt-4">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={form.pedsEnabled}
-                onChange={(e) => setField("pedsEnabled", e.target.checked)}
-                className="h-4 w-4"
-              />
-              {t("Connect to a PEDS till")}
-            </label>
+            ) : null}
           </div>
 
-          {form.pedsEnabled && (
-            <div className="flex flex-col gap-3 rounded-md border p-3">
-              <div className="grid gap-2">
-                <Label htmlFor="peds-base-url">{t("PEDS Base URL")}</Label>
-                <Input
-                  id="peds-base-url"
-                  placeholder="http://192.168.1.50:2010"
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
+            <SwitchField
+              label={t("Send sales to the PEDS POS")}
+              checked={form.pedsEnabled}
+              onChange={(isOn) => setField("pedsEnabled", isOn)}
+            />
+            {form.pedsEnabled ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("PEDS address")}
+                  className="sm:col-span-2"
+                  placeholder={t("http://192.168.1.50:2010")}
                   value={form.pedsBaseUrl}
                   onChange={(e) => setField("pedsBaseUrl", e.target.value)}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-pos-id">POS ID</Label>
-                  <Input
-                    id="peds-pos-id"
-                    placeholder="POS-001"
-                    value={form.pedsPosId}
-                    onChange={(e) => setField("pedsPosId", e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-machine-id">{t("Machine ID")}</Label>
-                  <Input
-                    id="peds-machine-id"
-                    placeholder="AAD0001230"
-                    value={form.pedsMachineId}
-                    onChange={(e) => setField("pedsMachineId", e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-username">{t("Username")}</Label>
-                  <Input
-                    id="peds-username"
-                    placeholder="PEDSAPI"
-                    value={form.pedsUsername}
-                    onChange={(e) => setField("pedsUsername", e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="peds-password">{t("Password")}</Label>
-                  <Input
-                    id="peds-password"
-                    type="password"
-                    placeholder="••••••"
-                    value={form.pedsPassword}
-                    onChange={(e) => setField("pedsPassword", e.target.value)}
-                  />
-                </div>
-              </div>
+                <Field
+                  label={t("POS ID")}
+                  placeholder={t("POS-001")}
+                  value={form.pedsPosId}
+                  onChange={(e) => setField("pedsPosId", e.target.value)}
+                />
+                <Field
+                  label={t("Machine ID")}
+                  placeholder={t("AAD0001230")}
+                  value={form.pedsMachineId}
+                  onChange={(e) => setField("pedsMachineId", e.target.value)}
+                />
+                <Field
+                  label={t("Username")}
+                  placeholder={t("PEDSAPI")}
+                  autoComplete="off"
+                  value={form.pedsUsername}
+                  onChange={(e) => setField("pedsUsername", e.target.value)}
+                />
+                <Field
+                  label={t("Password")}
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.pedsPassword}
+                  onChange={(e) => setField("pedsPassword", e.target.value)}
+                />
 
-              {editing && (
-                <div className="flex flex-col gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-fit"
-                    disabled={testPeds.isPending || !form.pedsBaseUrl.trim()}
-                    onClick={handleTestConnection}
-                  >
-                    {testPeds.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    {t("Test connection")}
-                  </Button>
-                  {testResult && (
-                    <div
-                      className={`flex items-center gap-2 text-sm ${
-                        testResult.type === "success"
-                          ? "text-primary"
-                          : "text-destructive"
-                      }`}
+                {editing ? (
+                  <div className="flex flex-col items-start gap-2 sm:col-span-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      pending={testPeds.isPending}
+                      disabled={testPeds.isPending || !form.pedsBaseUrl.trim()}
+                      onClick={handleTestConnection}
                     >
-                      {testResult.type === "success" ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      ) : (
-                        <XCircle className="h-4 w-4 shrink-0" />
-                      )}
-                      {testResult.message}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                      {t("Test the connection")}
+                    </Button>
+                    {testResult ? (
+                      <p
+                        role="status"
+                        className={cn(
+                          "flex items-start gap-2 text-sm",
+                          testResult.type === "success"
+                            ? "text-positive"
+                            : "text-destructive"
+                        )}
+                      >
+                        {testResult.type === "success" ? (
+                          <CheckCircle2
+                            aria-hidden
+                            strokeWidth={1.5}
+                            className="mt-0.5 size-4 shrink-0"
+                          />
+                        ) : (
+                          <XCircle
+                            aria-hidden
+                            strokeWidth={1.5}
+                            className="mt-0.5 size-4 shrink-0"
+                          />
+                        )}
+                        {testResult.message}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
 
-          <FormActions>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending
-                ? t("Saving…")
-                : editing
-                  ? t("Save changes")
-                  : t("Add store")}
-            </Button>
-          </FormActions>
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? t("Save") : t("Add store")}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

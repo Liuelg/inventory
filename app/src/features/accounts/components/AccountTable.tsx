@@ -1,6 +1,7 @@
-import { StatusLabel } from "@/components/StatusLabel"
+import { Trash2 } from "lucide-react"
+import { RowLink } from "@/components/erp"
+import { Switch } from "@/components/ui/switch"
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,89 +15,94 @@ import {
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useAccounts, useDeleteAccount, useUpdateAccount } from "../hooks"
-import type { AccountUser } from "../types"
-import { Trash2, UserCheck, UserX } from "lucide-react"
+import { ROLE_LABELS, type AccountUser } from "../types"
+import { LinkForm } from "./LinkForm"
 import { t } from "@/lib/i18n"
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: t("Admin"),
-  sales: t("Sales"),
-  stock: t("Stockroom"),
-}
+const roleOf = (u: AccountUser) => ROLE_LABELS[u.role] ?? u.role
+const storeOf = (u: AccountUser) =>
+  typeof u.store === "object" ? u.store?.name : undefined
 
 export function AccountTable() {
-  const { data: accounts, isLoading } = useAccounts()
+  const { data: accounts, isLoading, error, refetch } = useAccounts()
   const { data: session } = useAuthSession()
   const update = useUpdateAccount()
   const remove = useDeleteAccount()
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [linking, setLinking] = useState<AccountUser | null>(null)
 
-  function toggleActive(user: AccountUser) {
-    if (user._id === session?.id) return
-    update.mutate({
-      id: user._id,
-      payload: { is_active: !user.is_active },
-    })
-  }
+  const canSignIn = (u: AccountUser) => (
+    <Switch
+      aria-label={t("{0} can sign in", u.name)}
+      checked={u.is_active !== false}
+      disabled={u._id === session?.id || update.isPending}
+      onCheckedChange={(is_active) =>
+        update.mutate({ id: u._id, payload: { is_active } })
+      }
+    />
+  )
 
   const columns: ColumnDef<AccountUser>[] = [
     {
-      header: t("Name"),
-      cell: (u) => <span className="font-medium">{u.name}</span>,
-    },
-    { header: t("Email"), cell: (u) => u.email || "-" },
-    { header: t("Role"), cell: (u) => ROLE_LABELS[u.role] ?? u.role },
-    {
-      header: t("Phone"),
-      cell: (u) => u.phone || "-",
-    },
-    {
-      header: t("Store"),
-      cell: (u) =>
-        typeof u.store === "object" && u.store ? u.store.name : "-",
-    },
-    {
-      header: t("Status"),
-      className: "w-[100px]",
+      header: t("Employee"),
+      value: (u) => [u.name, u.employee?.employeeNo].filter(Boolean).join(" "),
       cell: (u) => (
-        <StatusLabel tone={u.is_active !== false ? "positive" : "neutral"}>
-          {u.is_active !== false ? t("Active") : t("Inactive")}
-        </StatusLabel>
+        <span className="flex flex-col">
+          {u.employee ? (
+            <span>
+              <RowLink to={`/hr/employees/${u.employee._id}`}>{u.name}</RowLink>
+            </span>
+          ) : (
+            <span className="font-medium">{u.name}</span>
+          )}
+          {u.employee || u.role === "admin" ? (
+            <span className="text-xs text-muted-foreground">
+              {u.employee?.employeeNo ?? t("Not linked")}
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={t("Link {0} to an employee", u.name)}
+              className="self-start rounded-sm text-xs underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => setLinking(u)}
+            >
+              {t("Link to employee")}
+            </button>
+          )}
+        </span>
       ),
     },
     {
-      header: t("Actions"),
-      className: "w-[180px] text-right",
-      cell: (u) => {
-        const isSelf = u._id === session?.id
-        const isActive = u.is_active !== false
-        return (
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isSelf || update.isPending}
-              onClick={() => toggleActive(u)}
-              className={
-                isActive
-                  ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  : undefined
-              }
-            >
-              {isActive ? t("Deactivate") : t("Activate")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isSelf || remove.isPending}
-              onClick={() => setDeleteId(u._id)}
-              className="text-destructive hover:bg-destructive/10"
-            >
-              {t("Delete")}
-            </Button>
-          </div>
-        )
-      },
+      header: t("Signs in with"),
+      value: (u) => [u.email, u.phone].filter(Boolean).join(" "),
+      cell: (u) => (
+        <span className="flex flex-col">
+          {u.email ? <span>{u.email}</span> : null}
+          {u.phone ? <span>{u.phone}</span> : null}
+        </span>
+      ),
+    },
+    {
+      header: t("Role"),
+      value: (u) => [roleOf(u), storeOf(u)].filter(Boolean).join(" "),
+      cell: (u) => (
+        <span className="flex flex-col">
+          <span>{roleOf(u)}</span>
+          {storeOf(u) ? (
+            <span className="text-xs text-muted-foreground">{storeOf(u)}</span>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      header: t("Status"),
+      value: (u) => (u.is_active !== false ? t("Active") : t("Inactive")),
+      cell: (u) => (
+        <span className="flex items-center gap-2.5">
+          {canSignIn(u)}
+          {u.is_active !== false ? t("Active") : t("Inactive")}
+        </span>
+      ),
     },
   ]
 
@@ -105,47 +111,41 @@ export function AccountTable() {
       <DataTable
         data={accounts ?? []}
         columns={columns}
+        actions={(u) => [
+          {
+            label: t("Delete"),
+            icon: Trash2,
+            destructive: true,
+            disabled: u._id === session?.id || remove.isPending,
+            onSelect: () => setDeleteId(u._id),
+          },
+        ]}
+        mobileRow={(u) => ({
+          title: u.name,
+          detail: [roleOf(u), storeOf(u), u.email || u.phone]
+            .filter(Boolean)
+            .join(" · "),
+          note: u.is_active === false ? t("Inactive") : undefined,
+          control: canSignIn(u),
+        })}
+        rowName={(u) => u.name}
         keyExtractor={(u) => u._id}
         loading={isLoading}
+        error={error}
+        onRetry={refetch}
+        search={t("Search accounts")}
+        pinFirst
         emptyMessage={t("No accounts yet")}
-        mobileRow={(u) => {
-          const isSelf = u._id === session?.id
-          const isActive = u.is_active !== false
-          const store = typeof u.store === "object" ? u.store?.name : undefined
-          return {
-            name: u.name,
-            title: u.name,
-            detail: [ROLE_LABELS[u.role] ?? u.role, store, u.email || u.phone]
-              .filter(Boolean)
-              .join(" · "),
-            note: isActive ? undefined : (
-              <StatusLabel tone="neutral">{t("Inactive")}</StatusLabel>
-            ),
-            actions: isSelf
-              ? undefined
-              : [
-                  {
-                    label: isActive ? t("Deactivate") : t("Activate"),
-                    icon: isActive ? UserX : UserCheck,
-                    disabled: update.isPending,
-                    onSelect: () => toggleActive(u),
-                  },
-                  {
-                    label: t("Delete"),
-                    icon: Trash2,
-                    destructive: true,
-                    disabled: remove.isPending,
-                    onSelect: () => setDeleteId(u._id),
-                  },
-                ],
-          }
-        }}
       />
+
+      {linking ? (
+        <LinkForm account={linking} onClose={() => setLinking(null)} />
+      ) : null}
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("Delete this account?")}</AlertDialogTitle>
+            <AlertDialogTitle>{t("Are you sure?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t(
                 "This action permanently deletes this user account. This cannot be undone."
@@ -157,7 +157,7 @@ export function AccountTable() {
               {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
+              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
               onClick={() => {
                 if (deleteId) remove.mutate(deleteId)
                 setDeleteId(null)

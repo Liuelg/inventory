@@ -8,6 +8,7 @@ import {
   MenuIcon,
   Moon,
   Sun,
+  type LucideIcon,
 } from "lucide-react"
 
 import { useTheme } from "@/components/theme-provider.tsx"
@@ -19,25 +20,13 @@ import {
 } from "@/components/ui/sheet.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useLogout } from "@/hooks/use-logout.ts"
-import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
+import { usePhoneNav } from "@/hooks/useSidebar.ts"
 import { ChangePasswordDialog } from "@/layout/change-password-dialog.tsx"
 import { cn } from "@/lib/utils"
 import { language, LANGUAGES, setLanguage, t } from "@/lib/i18n"
 
-// Most used first; everything else is behind "More"
-const PRIORITY = [
-  "/",
-  "/my-store",
-  "/sales",
-  "/stockouts",
-  "/products",
-  "/good-ins",
-  "/reports",
-  "/category",
-]
-
 const itemClass =
-  "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] outline-none transition-colors focus-visible:bg-sidebar-accent active:bg-sidebar-accent"
+  "relative flex min-h-15 min-w-0 flex-1 flex-col items-center gap-1 px-1 pt-2.5 pb-1 text-center text-[11px] leading-tight outline-none transition-colors focus-visible:bg-sidebar-accent active:bg-sidebar-accent"
 
 const menuItemClass =
   "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] outline-none transition-colors focus-visible:bg-muted active:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
@@ -55,13 +44,10 @@ export function BottomNav({
   const { theme, setTheme } = useTheme()
   const logout = useLogout()
 
-  const items = useSidebarNavItems()
-  const primary = PRIORITY.flatMap(
-    (to) => items.find((item) => item.to === to) ?? []
-  ).slice(0, 4)
-  const rest = items.filter((item) => !primary.includes(item))
+  const { primary, rest, title, modules } = usePhoneNav()
   const inMenu = menuOpen || rest.some((item) => item.isActive)
   const isDark = theme !== "light"
+  const close = () => setMenuOpen(false)
 
   return (
     <nav
@@ -82,10 +68,13 @@ export function BottomNav({
         >
           {isActive ? <ActiveMark /> : null}
           <Icon
-            className={cn("size-5", isActive && "text-sidebar-primary")}
+            className={cn(
+              "size-5 shrink-0",
+              isActive && "text-sidebar-primary"
+            )}
             strokeWidth={1.5}
           />
-          {title}
+          <span className="line-clamp-2">{title}</span>
         </Link>
       ))}
       <button
@@ -99,7 +88,7 @@ export function BottomNav({
       >
         {inMenu ? <ActiveMark /> : null}
         <MenuIcon
-          className={cn("size-5", inMenu && "text-sidebar-primary")}
+          className={cn("size-5 shrink-0", inMenu && "text-sidebar-primary")}
           strokeWidth={1.5}
         />
         {t("More")}
@@ -116,26 +105,17 @@ export function BottomNav({
               {[companyName, context].filter(Boolean).join(" · ")}
             </SheetDescription>
           </div>
-          {rest.length > 0 ? (
-            <ul className="border-t border-border py-2">
-              {rest.map(({ to, title, icon: Icon, isActive }) => (
-                <li key={to}>
-                  <Link
-                    to={to}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      menuItemClass,
-                      isActive && "bg-muted [&_svg]:text-brand"
-                    )}
-                  >
-                    <Icon strokeWidth={1.5} />
-                    {title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <MenuSection
+            title={modules.length > 0 ? title : undefined}
+            links={rest}
+            onPick={close}
+          />
+          <MenuSection
+            title={t("Modules")}
+            links={modules}
+            onPick={close}
+            twoColumns
+          />
           <ul className="border-t border-border pt-2">
             <li>
               <button
@@ -159,7 +139,7 @@ export function BottomNav({
                 type="button"
                 className={menuItemClass}
                 onClick={() => {
-                  setMenuOpen(false)
+                  close()
                   setPasswordOpen(true)
                 }}
               >
@@ -184,7 +164,54 @@ export function BottomNav({
   )
 }
 
-/** The saddle stitch that marks "now" elsewhere marks where you are here */
+function MenuSection({
+  title,
+  links,
+  onPick,
+  twoColumns,
+}: {
+  title?: string
+  twoColumns?: boolean
+  links: {
+    to: string
+    title: string
+    icon: LucideIcon
+    isActive: boolean
+    color?: string
+  }[]
+  onPick: () => void
+}) {
+  if (links.length === 0) return null
+  return (
+    <section className="border-t border-border py-2">
+      {title ? (
+        <h3 className="px-3 pt-1 pb-1.5 font-sans text-[13px] text-muted-foreground">
+          {title}
+        </h3>
+      ) : null}
+      <ul className={cn(twoColumns && "grid grid-cols-2")}>
+        {links.map(({ to, title, icon: Icon, isActive, color }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              onClick={onPick}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                menuItemClass,
+                isActive && "bg-muted [&_svg]:text-brand"
+              )}
+            >
+              <Icon strokeWidth={1.5} style={color ? { color } : undefined} />
+              {title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The stitch that marks "now" elsewhere marks where you are here */
 function ActiveMark() {
   return <span aria-hidden className="absolute top-0 stitch w-[26px]" />
 }
@@ -208,7 +235,7 @@ function LanguageChoice() {
               aria-pressed={selected}
               onClick={() => setLanguage(code)}
               className={cn(
-                "flex h-12 items-center justify-between gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex h-12 items-center justify-between gap-2 rounded-(--radius-control) border px-4 text-[15px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 selected
                   ? "border-brand bg-brand/10"
                   : "border-transparent bg-muted text-muted-foreground active:bg-muted/60"

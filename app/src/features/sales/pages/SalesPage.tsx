@@ -1,20 +1,17 @@
 import { useState, useMemo } from "react"
-import { PageHeader } from "@/components/PageHeader"
 import { SalesTable } from "../components/SalesTable"
 import { SalesForm } from "../components/SalesForm"
 import { CurrencySelector } from "../components/CurrencySelector"
+import { Field, PageHeader, SelectField } from "@/components/erp"
 import { Button } from "@/components/ui/button"
-import { DateInput } from "@/components/ui/date-input"
-import { Label } from "@/components/ui/label"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { ListFilter, X, Download } from "lucide-react"
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Plus, ListFilter, X, Download } from "lucide-react"
 import { useCurrencyRates } from "@/features/currency/hooks"
+import { useViewState } from "@/lib/view-state"
 import { useSales } from "../hooks"
 import { ReceiptDialog } from "@/features/einvoices/components/ReceiptDialog"
 import { useProducts } from "@/features/products/hooks"
@@ -56,11 +53,10 @@ export function SalesPage() {
   const { data: ratesData } = useCurrencyRates()
 
   // Filters
-  const [showFilters, setShowFilters] = useState(false)
-  const [salesPerson, setSalesPerson] = useState<string>("all")
-  const [startDate, setStartDate] = useState<string>("")
-  const [endDate, setEndDate] = useState<string>("")
-  const [product, setProduct] = useState<string>("all")
+  const [salesPerson, setSalesPerson] = useViewState("person", "all")
+  const [startDate, setStartDate] = useViewState("from", "")
+  const [endDate, setEndDate] = useViewState("to", "")
+  const [product, setProduct] = useViewState("product", "all")
 
   const activeFilterCount = useMemo(() => {
     let count = 0
@@ -71,7 +67,7 @@ export function SalesPage() {
     return count
   }, [salesPerson, startDate, endDate, product])
 
-  const { data: sales, isLoading } = useSales()
+  const { data: sales, isLoading, error, refetch } = useSales()
   const { data: products } = useProducts()
 
   const rates = ratesData?.data?.rates ?? DEFAULT_RATES
@@ -150,121 +146,112 @@ export function SalesPage() {
     exportSalesToExcel(filteredSales, displayCurrency, rates, productFilter)
   }
 
-  return (
-    <div className="page-fill w-full min-w-0 gap-4">
-      <PageHeader
-        title={t("Sales")}
-        description={t("Sales and invoices")}
-        action={{ label: t("New sale"), onClick: openAdd }}
-      >
-        <div className="flex w-full items-center gap-2 md:w-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters((v) => !v)}
-            className="shrink-0"
-          >
-            <ListFilter strokeWidth={1.5} />
+  const toolbar = (
+    <>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" className="h-10">
+            <ListFilter data-icon="inline-start" />
             {t("Filters")}
-            {activeFilterCount > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-brand px-1 font-mono text-[11px] text-brand-foreground">
+            {activeFilterCount > 0 ? (
+              <span className="text-[13px] text-muted-foreground tabular-nums">
                 {activeFilterCount}
               </span>
-            )}
+            ) : null}
           </Button>
-          <CurrencySelector
-            value={displayCurrency}
-            onChange={setDisplayCurrency}
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={t("Filters")}
+          className="grid w-96 grid-cols-2 gap-4"
+        >
+          <SelectField
+            label={t("Sales person")}
+            className="col-span-2"
+            value={salesPerson}
+            onChange={setSalesPerson}
+            options={[
+              { value: "all", label: t("All sales people") },
+              ...salesPersons.map((name) => ({ value: name, label: name })),
+            ]}
           />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            disabled={filteredSales.length === 0}
-            aria-label={t("Export to Excel")}
-            className="max-md:w-10 max-md:px-0"
-          >
-            <Download strokeWidth={1.5} />
-            <span className="max-md:hidden">{t("Export")}</span>
-          </Button>
-        </div>
+          <SelectField
+            label={t("Product")}
+            className="col-span-2"
+            value={product}
+            onChange={setProduct}
+            options={[
+              { value: "all", label: t("All products") },
+              ...(products ?? []).map((p) => ({ value: p._id, label: p.name })),
+            ]}
+          />
+          <Field
+            label={t("From")}
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+          <Field
+            label={t("To")}
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </PopoverContent>
+      </Popover>
+      {activeFilterCount > 0 ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-10"
+          aria-label={t("Clear filters")}
+          onClick={() => {
+            setSalesPerson("all")
+            setStartDate("")
+            setEndDate("")
+            setProduct("all")
+          }}
+        >
+          <X />
+        </Button>
+      ) : null}
+      <div className="order-last ml-auto">
+        <CurrencySelector
+          value={displayCurrency}
+          onChange={setDisplayCurrency}
+        />
+      </div>
+    </>
+  )
+
+  return (
+    <div className="page-grid page-fill grid-rows-[auto_minmax(18rem,1fr)] gap-y-5">
+      <PageHeader
+        title={t("Sales")}
+        description={t("Every sale and its invoice")}
+      >
+        <Button
+          variant="outline"
+          onClick={handleExport}
+          disabled={filteredSales.length === 0}
+        >
+          <Download data-icon="inline-start" />
+          {t("Export")}
+        </Button>
+        <Button onClick={openAdd}>
+          <Plus data-icon="inline-start" />
+          {t("Add sale")}
+        </Button>
       </PageHeader>
 
-      {showFilters && (
-        <div className="grid shrink-0 grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 md:flex md:flex-row md:items-end">
-          <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
-            <Label className="text-xs text-muted-foreground">
-              {t("Sales person")}
-            </Label>
-            <Select value={salesPerson} onValueChange={setSalesPerson}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("All sales persons")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("All")}</SelectItem>
-                {salesPersons.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
-            <Label className="text-xs text-muted-foreground">{t("From")}</Label>
-            <DateInput value={startDate} onChange={setStartDate} />
-          </div>
-
-          <div className="grid w-full min-w-0 gap-1.5 md:w-[160px]">
-            <Label className="text-xs text-muted-foreground">{t("To")}</Label>
-            <DateInput value={endDate} onChange={setEndDate} />
-          </div>
-
-          <div className="col-span-2 grid w-full gap-1.5 md:w-[200px]">
-            <Label className="text-xs text-muted-foreground">
-              {t("Product")}
-            </Label>
-            <Select value={product} onValueChange={setProduct}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("All products")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("All")}</SelectItem>
-                {products?.map((p) => (
-                  <SelectItem key={p._id} value={p._id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {activeFilterCount > 0 && (
-            <div className="col-span-2 flex items-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSalesPerson("all")
-                  setStartDate("")
-                  setEndDate("")
-                  setProduct("all")
-                }}
-              >
-                <X className="mr-1 h-4 w-4" />
-                {t("Clear")}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
       <SalesTable
+        toolbar={toolbar}
         sales={filteredSales}
         lineItems={lineItems}
         isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
+        filterKey={[salesPerson, startDate, endDate, product].join()}
+        isFiltered={activeFilterCount > 0}
         onEdit={openEdit}
         onReceipt={setReceiptSaleId}
         displayCurrency={displayCurrency}

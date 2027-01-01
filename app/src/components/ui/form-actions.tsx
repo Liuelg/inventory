@@ -22,7 +22,7 @@ export function FormActions({
       )}
     >
       {summary}
-      <div className="flex justify-end gap-2 max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-fr">
+      <div className="flex justify-end gap-2 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col">
         {children}
       </div>
     </div>

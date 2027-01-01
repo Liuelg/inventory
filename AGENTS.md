@@ -238,7 +238,7 @@ npm run format            # prettier --write "**/*.{ts,tsx}"
 npm run typecheck         # tsc --noEmit
 ```
 
-**Note:** The backend has tests for e-invoicing and company separation only (`npm test` in `api/`, with `TEST_MONGO_URI`). The frontend has none.
+**Note:** The backend has tests for e-invoicing, company separation, HR, payroll and finance only (`npm test` in `api/`, with `TEST_MONGO_URI`). The frontend has none.
 
 ---
 
@@ -284,7 +284,7 @@ All routes are mounted in `api/src/app.js`. Every route except `/api/auth` and `
 |--------|-----------|-------------------|
 | `/api/platform` | `routes/platform.js` | `POST /login`, `GET /companies`, `POST /companies`, `PATCH /companies/:id` (platform owner only) |
 | `/api/auth` | `routes/auth.js` | `POST /company`, `POST /register`, `POST /login`, `POST /change-password`, `GET /me` |
-| `/api/users` | `routes/users.js` | `POST`, `GET`, `PATCH /:id`, `DELETE /:id` |
+| `/api/users` | `routes/users.js` | `GET`, `PATCH /:id`, `POST /:id/link`, `DELETE /:id` |
 | `/api/products` | `routes/product.js` | `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` |
 | `/api/sales` | `routes/sales.js` | `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` |
 | `/api/goodIns` | `routes/goodIn.js` | `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` |
@@ -314,9 +314,10 @@ All routes are mounted in `api/src/app.js`. Every route except `/api/auth` and `
 - `email` (String, required, unique)
 - `phone` (String, unique, sparse)
 - `password` (String, required) — hashed with bcrypt (salt rounds 10)
-- `role` (String, enum: `['admin', 'sales', 'stock']`, default: `'stock'`)
+- `role` (String, enum: `['admin', 'sales', 'stock', 'hr', 'finance']`, default: `'stock'`)
 - `is_active` (Boolean)
 - `store` (ObjectId ref Store)
+- `employee` (ObjectId ref Employee, unique, sparse)
 - Timestamps enabled
 
 ### Products
@@ -408,7 +409,8 @@ React Router v7 (`BrowserRouter`) is used. Route definitions live in `app/src/Ap
 
 | Route | Layout | Roles | Component |
 |-------|--------|-------|-----------|
-| `/` | AppSidebarLayout | `admin` | `Home` (Dashboard) |
+| `/` | AppSidebarLayout | `admin`, `hr`, `finance` | `ErpHome` (module home) |
+| `/dashboard` | AppSidebarLayout | `admin` | `Home` (Dashboard) |
 | `/accounts` | AppSidebarLayout | `admin` | `AccountsPage` |
 | `/category` | AppSidebarLayout | `admin`, `stock` | `CategoryPage` |
 | `/products` | AppSidebarLayout | `admin`, `stock` | `ProductPage` |
@@ -510,7 +512,7 @@ features/<name>/
 
 1. **Missing Input Validation** — No middleware (e.g., Joi, Zod, express-validator) validates request bodies on the backend before they reach Mongoose. Validation relies solely on schema-level rules and ad-hoc checks in route handlers.
 2. **ESLint Configuration Uses Browser Globals for Backend** — `api/eslint.config.mjs` sets `globals: globals.browser` for a Node.js backend. It should use `globals.node` instead.
-3. **Few Tests** — Only e-invoicing and company separation are covered (`api/test/`).
+3. **Few Tests** — Only e-invoicing, company separation, HR, payroll and finance are covered (`api/test/`).
 4. **No CI/CD** — No GitHub Actions, pre-commit hooks, or deployment pipelines are configured.
 5. **No automated backups** — MongoDB backups are not configured (see `DEPLOY.md` for a manual cron-based backup strategy).
 6. **Password length mismatch** — The frontend signup form (`auth-schemas.ts`) requires passwords of at least 8 characters, but the backend register endpoint (`routes/auth.js`) only enforces a minimum of 6 characters.
@@ -527,6 +529,46 @@ features/<name>/
 - **CORS is configurable** on the backend (`app.use(cors(corsOptions))`) via the `CORS_ORIGIN` environment variable. In production, both frontend and backend are served from the same domain via Nginx, so CORS is typically not needed.
 - The `/api/auth/register` endpoint is protected by `authMiddleware` and restricts account creation to admins only.
 - The `seed-admin.js` script creates a default admin with a hardcoded password (`admin12345`). This password should be changed immediately after first login.
+
+---
+
+## ERP Modules
+
+The website is an ERP with six modules plus Administration (staff accounts, admin only), defined in `app/src/hooks/useSidebar.ts` (`ERP_MODULES`: title, color, pages and the roles that open each page). `/` is the module home (`pages/ErpHome.tsx`) for `admin`, `hr` and `finance`; the inventory dashboard moved to `/dashboard`. `sales` and `stock` accounts only have Inventory & Sales and skip the home.
+
+| Module | Frontend | API | Roles |
+|--------|----------|-----|-------|
+| Inventory & Sales | the original features | the original routes | admin, sales, stock |
+| HR | `features/hr/` | `/api/hr` | admin, hr (finance reads) |
+| Attendance | `features/attendance/` | none yet: waiting for a fingerprint device | admin, hr |
+| Payroll | `features/payroll/` | `/api/payroll` | admin, hr, finance; only admin and finance approve, pay and change tax settings |
+| Finance | `features/finance/` | `/api/finance` | admin, finance |
+| Reports | `features/business-reports/` | uses the others | admin, finance |
+| Administration | `features/accounts/` | `/api/users` | admin |
+
+- Pay is worked out in `api/src/services/payroll.js` (pure functions, `test/payroll.test.js`). Ethiopian tax and pension are the defaults; each company can edit them. A run goes draft → approved → paid, and its lines are copies, so later changes to an employee don't alter it.
+- An account is always for an employee (`POST /api/auth/register` with `employee`). Its name, email, phone, role and store come from the employee and follow later changes there (`services/accounts.js`). Once an account exists only an admin may change the role. Marking the employee as left switches the account off; `authMiddleware` refuses inactive and deleted accounts and reads the current role on every request. Only a company's first admin, and accounts from before HR, have no employee; the latter are linked with `POST /api/users/:id/link`.
+- Contract documents are kept in the company's database (`EmployeeDocument`), read by admin and HR only. Never put private files in `uploads/`: nginx serves that folder to anyone.
+- A new expense needs its receipt (PDF, JPG or PNG), sent in the same request; the file is in `ExpenseReceipt`. Demo mode takes no files, so it asks for none.
+- Amounts are in birr. Calendar dates are `YYYY-MM-DD` strings and months `YYYY-MM`, never `Date`, so time zones can't move them.
+- Finance counts a payroll on the day it is paid and converts sales with the rate saved on each sale. Cost of goods is not known to the system.
+- The Income and Expenses reports are one page, `MoneyReportPage`. Income includes sales and expenses include paid payrolls, so their totals agree with the Financial report.
+- The airport's Concession and MAG document (`/finance/concession`) is worked out in `features/finance/concession.ts`; the inputs and that month's terms are saved in `ConcessionReport`. The Word file is the airport's own layout with `{{names}}` in it (`features/finance/assets/`), so its wording, "INCENTICE" included, is kept on purpose.
+- The look is two Hallmark themes in `index.css`: Ribbon at night (`.dark`, the default) and Coral in light mode, which has firmer titles and 8px buttons (`--title-weight`, `--radius-control`). Use the tokens and the surfaces `panel`, `part` (raised control), `part-lit` (primary button), `bed` (inputs) and `panel-raised` (dialogs, menus), never literal colors. Headings and leading figures are `font-heading` (Instrument Sans); the rest, table figures included, is Figtree with `tabular-nums`.
+- The theme is changed with `ThemeSwitch` (`app/src/components/ThemeSwitch.tsx`), in the top bar and on the sign-in pages, on the website only.
+- Every table is `DataTable` (`app/src/components/Table.tsx`). A column with `value` can be sorted, and its text is searched when the table has `search`; dates go in as numbers (`time()` from `lib/utils.ts`). Pass `error` and `onRetry`, and `filterKey` when filters sit outside the table. Controls that belong on the line of the search field go in `toolbar`; several filters go in a `Popover` behind one Filters button, as on the Sales page, so the rows keep the height. Lists remember their state with `useViewState`, in the browser's history entry rather than the address, because searches hold names and phone numbers.
+- What can be done with a row goes in `actions` of `DataTable` (with `rowName`), not in a column: it becomes the icon buttons, the right-click menu, and the action sheet on phones. Something that is on or off is a `SwitchField`, long forms fold with `FormSection`, and icon buttons show their `aria-label` as a tooltip.
+- The top bar has breadcrumbs (`layout/breadcrumbs.tsx`; a detail page gives its name with `useNamePage`) and the site search (`layout/site-search.tsx`, Ctrl K), which only finds what the role can open.
+- The Inventory & Sales pages add `app/src/components/inventory.tsx` on top of `erp.tsx`: `DeleteDialog`, `Details` and `ProductLines` for detail pop-ups, `FormButtons`, `RemoveLine`. A product's picture is a `ProductThumb`. Moments are shown with `formatMoment`, calendar dates with `formatDay`.
+- A product's `code` is the company's own: optional, unique within the company whatever its case, and sent to PEDS as `ItemCode`. Without one the field is missing, never empty, because of its unique sparse index. Search products with `matchesProduct`, and show the code with `ProductCode`.
+- Every page is laid out on 12 columns (`index.css`): its root is `page-grid`, and rows or panels inside are `page-row`, which use the same columns. What is in them takes all 12 unless it has a `col-span`. Set only `gap-y` on them, and change spans with container sizes (`@2xl:`, `@5xl:`), because the sidebar changes how wide a page is. Dialogs and table columns are not on the grid.
+- Every step of signing in (staff, demo, owner) is an `AuthStep` inside `AuthLayout` (`layout/auth-layout.tsx`): a large title over the `horizon`, and one panel beside it. A password field is a `PasswordInput`.
+- On a phone (under 768px, and in the Android app) every table with `mobileRow` is a `MobileList`: `title`, `detail`, `value` and `note` per row, `mobileGroup` for headings such as days. `actions`, `menuActions` and `rowName` are shared with the table. Give every new table a `mobileRow`.
+- Phone navigation is `layout/bottom-nav.tsx`, fed by `usePhoneNav()`: Home, the main pages of the open module, and More (the rest, the other modules, theme, language, password). An admin's Home on a phone is `PhoneHome`: one screen, no graph, no box around the revenue.
+- Dialogs are sheets from the bottom on phones; their buttons go in `FormActions`, which stays in view.
+- Every text on screen goes through `t()` from `lib/i18n`, with the Amharic in `lib/i18n/am.ts` (the English text is the key). Amharic uses the Ethiopian calendar, also in `<Input type="date">`; payroll months stay Gregorian. Saved values (categories, statuses) stay English and are translated when shown. Excel files, receipts, payslips and the airport document stay English. Don't use a translated text as a React key.
+- A phone's web view can't print or open tabs: files go to the share sheet with `saveFile` (`lib/native.ts`).
+- New pages use the building blocks in `app/src/components/erp.tsx`; new routes use `api/src/routes/helpers.js` and `requireRole`.
 
 ---
 
@@ -557,3 +599,4 @@ A public demo runs from `docker-compose.demo.yml` with `DEMO_MODE=true` (backend
 - For production VPS deployment, see `DEPLOY.md` which covers Ubuntu + Nginx + PM2 + MongoDB Atlas + Let's Encrypt.
 - `api/ecosystem.config.cjs` is the PM2 process configuration for production.
 - `app/.env.production` sets `VITE_API_URL=/api` for same-domain deployment behind Nginx.
+- `docker-compose.erp.yml` runs branch `erp` as a second, fully separate copy on the live server (port 8090, folder `~/inventory-erp`). See `ERP-PREVIEW.md`.

@@ -1,16 +1,24 @@
+/* Hallmark · v2.0.0 · genre: atmospheric · theme: Ribbon at night, Coral by day (both by request) · shape: app screen · redesign: restyle · signature: the lit horizon behind the sign-in */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/figtree";
 @import "@fontsource-variable/noto-sans-ethiopic";
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  --page-gap: 0.5rem;
+
+  @variant sm {
+    --page-gap: 1rem;
+  }
+}
+
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', 'Noto Sans Ethiopic Variable', sans-serif;
-    --font-mono: 'Geist Mono Variable', 'Noto Sans Ethiopic Variable', ui-monospace, monospace;
+    --font-heading: 'Instrument Sans Variable', 'Noto Sans Ethiopic Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Figtree Variable', 'Noto Sans Ethiopic Variable', ui-sans-serif, system-ui, sans-serif;
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-positive: var(--positive);
@@ -64,84 +72,132 @@
 
 :root {
     color-scheme: light;
-    /* Warm graphite ramp, cognac leather accent */
-    --background: #f8f7f5;
-    --foreground: #1c1a17;
-    --card: #ffffff;
-    --card-foreground: #1c1a17;
-    --popover: #ffffff;
-    --popover-foreground: #1c1a17;
-    --primary: #1c1a17;
-    --primary-foreground: #fbfaf8;
-    --secondary: #f1efeb;
-    --secondary-foreground: #1c1a17;
-    --muted: #f1efeb;
-    --muted-foreground: #6f6a63;
-    --subtle-foreground: #57534c;
-    --accent: #f1efeb;
-    --accent-foreground: #1c1a17;
-    --brand: #9a5524;
-    --brand-foreground: #ffffff;
-    --destructive: #c8332f;
-    --positive: #2f7d4f;
-    --border: rgba(28, 26, 23, 0.09);
-    --input: rgba(28, 26, 23, 0.14);
-    --ring: #b8692f;
-    --chart-1: #b8692f;
-    --chart-2: #c9ab7c;
-    --chart-3: #8e4440;
-    --chart-4: #4f7d5c;
-    --chart-5: #7a7e86;
-    --chart-grid: rgba(28, 26, 23, 0.07);
-    --radius: 0.625rem;
-    --sidebar: #f1efeb;
-    --sidebar-foreground: #3f3b36;
-    --sidebar-primary: #9a5524;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e6e3dd;
-    --sidebar-accent-foreground: #1c1a17;
-    --sidebar-border: rgba(28, 26, 23, 0.08);
-    --sidebar-ring: #b8692f;
+    /* Coral: cotton paper on a warm grey desk, ink controls, one coral signal */
+    --background: oklch(97% 0.006 55);
+    --foreground: oklch(21% 0.012 38);
+    --card: oklch(98.8% 0.0045 80);
+    --card-foreground: oklch(23% 0.012 38);
+    --popover: oklch(98.8% 0.0045 80);
+    --popover-foreground: oklch(23% 0.012 38);
+    --primary: oklch(22% 0.011 40);
+    --primary-foreground: oklch(96.5% 0.006 70);
+    --secondary: oklch(94.5% 0.007 55);
+    --secondary-foreground: oklch(21% 0.012 38);
+    --muted: oklch(93.5% 0.008 55);
+    --muted-foreground: oklch(47% 0.013 45);
+    --subtle-foreground: oklch(36% 0.013 42);
+    --accent: oklch(93.5% 0.008 55);
+    --accent-foreground: oklch(21% 0.012 38);
+    --brand: oklch(54% 0.165 29);
+    --brand-foreground: oklch(98.8% 0.0045 80);
+    /* Deeper and cooler than the coral, so an error never looks like a link */
+    --destructive: oklch(44% 0.175 14);
+    --positive: oklch(45% 0.09 155);
+    --border: oklch(85% 0.009 55 / 0.85);
+    --input: oklch(77% 0.011 55);
+    --ring: oklch(54% 0.17 30);
+    --chart-1: oklch(63% 0.15 30);
+    --chart-2: oklch(34% 0.02 40);
+    --chart-3: oklch(72% 0.08 75);
+    --chart-4: oklch(55% 0.065 165);
+    --chart-5: oklch(62% 0.012 55);
+    --chart-grid: oklch(21% 0.012 38 / 0.08);
+    --module-inventory: oklch(47% 0.08 250);
+    --module-hr: oklch(47% 0.08 158);
+    --module-attendance: oklch(47% 0.08 295);
+    --module-payroll: oklch(47% 0.08 68);
+    --module-finance: oklch(47% 0.09 12);
+    --module-reports: oklch(47% 0.08 215);
+    --module-administration: oklch(47% 0.013 45);
+    --radius: 0.5rem;
+    --radius-control: 0.5rem;
+    --title-weight: 600;
+    --sidebar: oklch(94.3% 0.008 64);
+    --sidebar-foreground: oklch(29% 0.013 40);
+    --sidebar-primary: oklch(54% 0.165 29);
+    --sidebar-primary-foreground: oklch(98.8% 0.0045 80);
+    --sidebar-accent: oklch(90.5% 0.01 55);
+    --sidebar-accent-foreground: oklch(21% 0.012 38);
+    --sidebar-border: oklch(85% 0.009 55 / 0.8);
+    --sidebar-ring: oklch(54% 0.17 30);
+    --part-hi: oklch(99.4% 0.004 80);
+    --part-lo: oklch(97.4% 0.006 70);
+    --panel-hi: oklch(99.2% 0.004 80);
+    --panel-lo: oklch(98.2% 0.005 75);
+    --metal-hi: oklch(99.6% 0.003 80);
+    --metal-lo: oklch(90% 0.009 60);
+    --bed: oklch(98.2% 0.005 70);
+    /* Daylight from the left, so every shadow falls to the right */
+    --edge-light: inset 0 1px 0 oklch(100% 0.005 80 / 0.9), inset 0 -1px 0 oklch(32% 0.03 50 / 0.05);
+    --lit-edge: inset 0 1px 0 oklch(100% 0.005 80 / 0.16);
+    --shadow-part: 0 1px 0 oklch(32% 0.03 50 / 0.1), 4px 4px 8px -5px oklch(32% 0.03 50 / 0.3);
+    --shadow-panel: 14px 16px 36px -16px oklch(32% 0.03 50 / 0.28);
+    --shadow-bed: inset 1px 1.5px 2px oklch(32% 0.03 50 / 0.1);
+    --horizon: oklch(94.3% 0.008 64);
 }
 
 .dark {
     color-scheme: dark;
-    --background: #161615;
-    --foreground: #edebe6;
-    --card: #1b1b19;
-    --card-foreground: #edebe6;
-    --popover: #21201e;
-    --popover-foreground: #edebe6;
-    --primary: #edebe6;
-    --primary-foreground: #161615;
-    --secondary: #252422;
-    --secondary-foreground: #edebe6;
-    --muted: #252422;
-    --muted-foreground: #8d8982;
-    --subtle-foreground: #a9a59e;
-    --accent: #252422;
-    --accent-foreground: #edebe6;
-    --brand: #d58f52;
-    --brand-foreground: #161615;
-    --destructive: #e5484d;
-    --positive: #4cc38a;
-    --border: rgba(237, 235, 230, 0.08);
-    --input: rgba(237, 235, 230, 0.12);
-    --ring: #d58f52;
-    --chart-1: #d58f52;
-    --chart-2: #d9c39c;
-    --chart-3: #b8605a;
-    --chart-4: #6f9a7a;
-    --chart-5: #8b8f97;
-    --chart-grid: rgba(237, 235, 230, 0.06);
-    --sidebar: #111110;
-    --sidebar-foreground: #a9a59e;
-    --sidebar-primary: #d58f52;
-    --sidebar-primary-foreground: #161615;
-    --sidebar-accent: #21201e;
-    --sidebar-accent-foreground: #edebe6;
-    --sidebar-border: rgba(237, 235, 230, 0.06);
-    --sidebar-ring: #d58f52;
+    /* Ribbon, two in the morning: blue-black, one amber signal */
+    --background: oklch(13.2% 0.022 258);
+    --foreground: oklch(93.5% 0.012 85);
+    --card: oklch(16.4% 0.022 258);
+    --card-foreground: oklch(93.5% 0.012 85);
+    --popover: oklch(19.5% 0.022 258);
+    --popover-foreground: oklch(93.5% 0.012 85);
+    --primary: oklch(82% 0.095 68);
+    --primary-foreground: oklch(20% 0.03 62);
+    --secondary: oklch(23% 0.022 258);
+    --secondary-foreground: oklch(93.5% 0.012 85);
+    --muted: oklch(23% 0.022 258);
+    --muted-foreground: oklch(72% 0.02 255);
+    --subtle-foreground: oklch(82% 0.014 85);
+    --accent: oklch(23% 0.022 258);
+    --accent-foreground: oklch(93.5% 0.012 85);
+    --brand: oklch(82% 0.095 68);
+    --brand-foreground: oklch(20% 0.03 62);
+    --destructive: oklch(70% 0.16 25);
+    --positive: oklch(77% 0.1 160);
+    --border: oklch(31% 0.02 258 / 0.75);
+    --input: oklch(36% 0.02 258);
+    --ring: oklch(82% 0.095 68);
+    --chart-1: oklch(82% 0.095 68);
+    --chart-2: oklch(74% 0.05 245);
+    --chart-3: oklch(66% 0.1 20);
+    --chart-4: oklch(70% 0.07 160);
+    --chart-5: oklch(60% 0.02 255);
+    --chart-grid: oklch(93.5% 0.012 85 / 0.07);
+    --module-inventory: oklch(78% 0.085 250);
+    --module-hr: oklch(78% 0.085 158);
+    --module-attendance: oklch(78% 0.085 290);
+    --module-payroll: oklch(78% 0.085 68);
+    --module-finance: oklch(78% 0.085 12);
+    --module-reports: oklch(78% 0.085 215);
+    --module-administration: oklch(76% 0.02 255);
+    --sidebar: oklch(10.5% 0.02 258);
+    --sidebar-foreground: oklch(76% 0.018 255);
+    --sidebar-primary: oklch(82% 0.095 68);
+    --sidebar-primary-foreground: oklch(20% 0.03 62);
+    --sidebar-accent: oklch(20% 0.022 258);
+    --sidebar-accent-foreground: oklch(93.5% 0.012 85);
+    --sidebar-border: oklch(31% 0.02 258 / 0.6);
+    --sidebar-ring: oklch(82% 0.095 68);
+    --part-hi: oklch(25% 0.022 258);
+    --part-lo: oklch(19.5% 0.022 258);
+    --panel-hi: oklch(18.2% 0.022 258);
+    --panel-lo: oklch(15% 0.022 258);
+    --metal-hi: oklch(62% 0.012 255);
+    --metal-lo: oklch(38% 0.014 255);
+    --bed: oklch(10.8% 0.02 258);
+    --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07);
+    --lit-edge: inset 0 1px 0 oklch(100% 0 0 / 0.5);
+    --shadow-part: 0 1px 0 oklch(0% 0 0 / 0.5), 0 6px 12px -6px oklch(0% 0 0 / 0.6);
+    --shadow-panel: 0 24px 48px -20px oklch(0% 0 0 / 0.6);
+    --shadow-bed: inset 0 1px 3px oklch(0% 0 0 / 0.55);
+    --horizon: oklch(24% 0.05 250);
+    --radius: 0.875rem;
+    --radius-control: 999px;
+    --title-weight: 400;
 }
 
 @layer base {
@@ -157,10 +213,21 @@
     @apply bg-background text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
-    font-feature-settings: "cv11", "ss01";
+    }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 30%, transparent);
+    }
+  input,
+  textarea {
+    caret-color: var(--brand);
     }
   .app-content h1 {
     color: var(--foreground);
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
   html {
     @apply font-sans;
@@ -172,6 +239,136 @@
   }
   input[type="number"] {
     -moz-appearance: textfield;
+  }
+}
+
+/* Page titles are large and tightly set: light at night, firm by day */
+h1 {
+  font-weight: var(--title-weight);
+  letter-spacing: -0.03em;
+}
+
+/* Ethiopic letters are wider and taller, and run into each other when tight */
+:lang(am) :is(h1, h2, h3, .tracking-tight) {
+  letter-spacing: 0;
+}
+
+/*
+ * Surfaces lit from above. --surface repeats the gradient for [data-pressed],
+ * whose ring is a background too and would otherwise replace it.
+ */
+@property --surface {
+  syntax: "*";
+  inherits: false;
+}
+
+/* A raised control */
+@utility part {
+  --surface: linear-gradient(var(--part-hi), var(--part-lo));
+  background-image: var(--surface);
+  box-shadow: var(--edge-light), var(--shadow-part);
+}
+
+/* The one lit control: its color comes from bg-primary */
+@utility part-lit {
+  --surface: linear-gradient(
+    color-mix(in oklab, white 18%, transparent),
+    transparent 60%
+  );
+  background-image: var(--surface);
+  box-shadow: var(--lit-edge), var(--shadow-part);
+}
+
+@utility panel {
+  --surface: linear-gradient(var(--panel-hi), var(--panel-lo));
+  background-image: var(--surface);
+  box-shadow: var(--edge-light);
+}
+
+/* A panel above the page: dialogs and menus */
+@utility panel-raised {
+  box-shadow: var(--edge-light), var(--shadow-panel);
+}
+
+/* Something sunk into a panel, to type in */
+@utility bed {
+  background-color: var(--bed);
+  box-shadow: var(--shadow-bed);
+}
+
+@utility metal {
+  background-image: linear-gradient(var(--metal-hi), var(--metal-lo));
+  box-shadow: var(--edge-light), var(--shadow-part);
+}
+
+/* The sign-in: far hills under a faint glow, and a late train passing below */
+@utility horizon {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-image: linear-gradient(
+    transparent 30%,
+    var(--horizon) calc(100% - 6rem),
+    var(--sidebar) calc(100% - 6rem)
+  );
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 6rem;
+    height: 11rem;
+    --far: color-mix(in oklab, var(--horizon) 55%, var(--sidebar));
+    --near: color-mix(in oklab, var(--horizon) 20%, var(--sidebar));
+    background-image:
+      radial-gradient(48% 52% at 12% 100%, var(--near) 99.5%, transparent),
+      radial-gradient(64% 36% at 66% 100%, var(--near) 99.5%, transparent),
+      radial-gradient(52% 94% at 88% 100%, var(--far) 99.5%, transparent),
+      radial-gradient(46% 72% at 36% 100%, var(--far) 99.5%, transparent);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: 12%;
+    bottom: 4.75rem;
+    width: 10rem;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--brand) 0 5px,
+      transparent 5px 9px
+    );
+    box-shadow: 0 0 24px 2px color-mix(in oklab, var(--brand) 35%, transparent);
+    opacity: 0.75;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      animation: train-arrives 3.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+  }
+}
+
+/* By day the sign-in is a desk, lit from the left, without hills or train */
+html:not(.dark) .horizon {
+  background-image: radial-gradient(
+    90% 120% at 0% 30%,
+    var(--card),
+    transparent 62%
+  );
+  background-color: var(--horizon);
+
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+
+@keyframes train-arrives {
+  from {
+    transform: translateX(-90vw);
   }
 }
 
@@ -200,11 +397,38 @@
   }
 }
 
-/* A page that fits the screen, so only its table scrolls. The layout sizes it. */
-@utility page-fill {
-  display: flex;
-  flex-direction: column;
+/*
+ * The 12 columns every page is laid out on. What is in it takes all 12 unless
+ * it has a col-span. Set only gap-y on it: the space between columns is the
+ * same everywhere, or they would not line up.
+ */
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--page-gap);
 
+  :where(& > *) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+/* A row or panel in a page-grid, whose contents use the columns of the page */
+@utility page-row {
+  display: grid;
+  grid-template-columns: subgrid;
+
+  :where(& > *) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+/*
+ * A page-grid that fits the screen, so only its table scrolls. The layout sizes
+ * it; its grid-rows give the leftover height to page-fill-body.
+ */
+@utility page-fill {
   @media (width >= 48rem) {
     flex: 1;
     min-height: 0;
@@ -219,14 +443,12 @@
   }
 }
 
-/* The part of a page-fill page that takes the leftover height */
 @utility page-fill-body {
   display: flex;
   flex-direction: column;
 
   @media (width >= 48rem) {
-    flex: 1;
-    min-height: 18rem;
+    min-height: 0;
   }
 }
 
@@ -236,4 +458,325 @@
   }
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Transitions. Short and once: the page can be used while they run. */
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--enter-x, 0px), var(--enter-y, 8px));
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Replacing another page: let that one clear first */
+.page-enter[data-flowing="true"] {
+  --enter-wait: 80ms;
+}
+
+.page-enter[data-direction="in"] {
+  --enter-x: 20px;
+  --enter-y: 0px;
+}
+
+.page-enter[data-direction="out"] {
+  --enter-x: -20px;
+  --enter-y: 0px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page's sections, or the items of a list marked "stagger" */
+  .page-enter > * > *:not(.stagger),
+  .stagger > *:not(.stagger) {
+    /* Only until it has arrived: a leftover transform would trap popups */
+    animation: section-enter 280ms var(--ease-out) var(--enter-wait, 0ms) backwards;
+  }
+
+  .page-enter > * > :nth-child(2),
+  .stagger > :nth-child(2) {
+    animation-delay: calc(var(--enter-wait, 0ms) + 40ms);
+  }
+
+  .page-enter > * > :nth-child(3),
+  .stagger > :nth-child(3) {
+    animation-delay: calc(var(--enter-wait, 0ms) + 80ms);
+  }
+
+  .page-enter > * > :nth-child(4),
+  .stagger > :nth-child(4) {
+    animation-delay: calc(var(--enter-wait, 0ms) + 120ms);
+  }
+
+  .page-enter > * > :nth-child(n + 5),
+  .stagger > :nth-child(n + 5) {
+    animation-delay: calc(var(--enter-wait, 0ms) + 160ms);
+  }
+
+  /* Below the screen: hidden until scrolled to, then a longer glide */
+  .app-content [data-flow-in="waiting"] {
+    animation-play-state: paused;
+  }
+
+  .app-content [data-flow-in] {
+    --enter-x: 0px;
+    --enter-y: 32px;
+    animation-delay: 0ms;
+    animation-duration: 560ms;
+  }
+
+  .bar-grow {
+    transform-origin: left;
+    animation: bar-grow 520ms var(--ease-out) 120ms backwards;
+  }
+}
+
+/*
+ * From page to page (lib/page-flow.ts). The old page leaves here; the sections
+ * of the next one come in by themselves with the animations above.
+ */
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--leave-x, 0px));
+  }
+}
+
+html[data-flow="in"] {
+  --leave-x: -24px;
+}
+
+html[data-flow="out"] {
+  --leave-x: 24px;
+}
+
+/* A click during the change goes to the page, not to the pictures of it */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* The theme switch opens the new colors as a circle (ThemeSwitch.tsx) */
+html[data-theme-wipe]::view-transition-old(root),
+html[data-theme-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(page) {
+  animation: page-leave 110ms ease-in both;
+}
+
+::view-transition-new(page) {
+  animation: none;
+}
+
+/* Different words in the same place: no stretching, only the move and a fade */
+::view-transition-old(page-title),
+::view-transition-new(page-title) {
+  width: auto;
+  height: 100%;
+  animation-duration: 140ms;
+}
+
+/* A card growing into its page, or a page going back into its card */
+html[data-flow-card]::view-transition-group(page) {
+  overflow: clip;
+  border-radius: var(--radius-xl);
+}
+
+/* Only the panel changes size; what is on it keeps its own */
+html[data-flow-card]::view-transition-old(page),
+html[data-flow-card]::view-transition-new(page) {
+  --leave-x: 0px;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+@keyframes card-clears {
+  from {
+    background-color: var(--flow-card);
+  }
+}
+
+html[data-flow-card]::view-transition-image-pair(page) {
+  animation: card-clears 300ms ease-in both;
+}
+
+html[data-flow="out"][data-flow-card]::view-transition-image-pair(page) {
+  animation-direction: reverse;
+  animation-timing-function: ease-out;
+}
+
+/*
+ * Parallax: depth while scrolling. Only the faint pictures behind the page and
+ * its heading change speed; panels and figures scroll normally, to stay easy to
+ * read. Browsers without scroll timelines show the same page without the depth.
+ */
+@keyframes parallax-back {
+  to {
+    translate: 0 -400px;
+  }
+}
+
+@keyframes parallax-heading {
+  to {
+    translate: 0 16px;
+  }
+}
+
+@keyframes parallax-card {
+  from {
+    translate: 0 48px;
+  }
+  to {
+    translate: 0 -48px;
+  }
+}
+
+@supports (animation-timeline: view()) and (timeline-scope: --page) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-scope {
+      timeline-scope: --page;
+    }
+
+    .app-content {
+      scroll-timeline: --page block;
+    }
+
+    /* 400px for every 1000px scrolled */
+    .parallax-back {
+      animation: parallax-back linear both;
+      animation-timeline: --page;
+      animation-range: 0px 1000px;
+    }
+
+    /* A fifth slower, and never further than the gap to what follows it */
+    .page-enter > :not(.page-fill) > :is(header, h1):first-child {
+      animation:
+        section-enter 280ms var(--ease-out) var(--enter-wait, 0ms) backwards,
+        parallax-heading linear both;
+      animation-timeline: auto, --page;
+      animation-range: normal, 0px 80px;
+    }
+
+    .parallax-card {
+      animation: parallax-card linear both;
+      animation-timeline: view(block);
+    }
+  }
+}
+
+/*
+ * Feedback when something is pressed (lib/press.ts), saved or refused. The ring
+ * is a background, so it keeps to the shape of the button and covers no text.
+ */
+@property --press-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --press-ink {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+[data-pressed] {
+  background-image: radial-gradient(
+    circle at var(--press-x) var(--press-y),
+    color-mix(in oklab, currentColor var(--press-ink), transparent)
+      calc(var(--press-size) * 0.55),
+    transparent var(--press-size)
+  ), var(--surface, none);
+}
+
+@keyframes done-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes done-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes done-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes error-nudge {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.done-tick {
+  stroke-dasharray: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .done-notice {
+    animation:
+      done-in 240ms var(--ease-out),
+      done-out 200ms ease-in 1600ms forwards;
+  }
+
+  .refused-notice {
+    animation: done-in 240ms var(--ease-out);
+  }
+
+  .done-tick {
+    animation: done-draw 280ms ease-out 140ms backwards;
+  }
+
+  .error-nudge {
+    animation: error-nudge 120ms ease-in-out 2;
+  }
+
+  nav a > svg,
+  nav button > svg,
+  input[type="checkbox"] {
+    transition: scale 200ms var(--ease-out);
+  }
+
+  [data-morph-page]:has(h2 a:active) {
+    scale: 0.99;
+  }
+
+  nav :is(a, button):active > svg,
+  input[type="checkbox"]:active {
+    scale: 0.86;
+  }
+
+  [data-slot="select-trigger"] > svg:last-child {
+    transition: rotate 200ms var(--ease-out);
+  }
+
+  [data-slot="select-trigger"][data-state="open"] > svg:last-child {
+    rotate: 180deg;
+  }
 }

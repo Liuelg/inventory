@@ -1,16 +1,13 @@
-import { useMemo, useState } from "react"
-import { Link } from "react-router-dom"
-import { ChevronRight, Search, Truck } from "lucide-react"
-import { StatGrid } from "@/components/StatGrid"
-import { Input } from "@/components/ui/input"
-import { useStockouts } from "@/features/stockouts/hooks"
-import { ITEM_COUNT_LABEL, formatAmount } from "@/lib/format"
-import { PageHeader } from "@/components/PageHeader"
+import { formatAmount } from "@/lib/format"
+import { useMemo } from "react"
+import { NUMBER_CELL, PageHeader, Stats } from "@/components/erp"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useStore } from "@/features/stores/hooks"
 import { useCategories } from "@/features/categories/hooks"
-import { ProductImageCell } from "@/components/ProductImageCell"
+import { money } from "@/lib/erp-format"
+import { cn } from "@/lib/utils"
+import { ProductCode, ProductImageCell } from "@/components/ProductImageCell"
 import {
   formatInventoryItemLabel,
   getPriceCurrency,
@@ -21,6 +18,7 @@ type PopulatedStoreItem = {
   item_id: {
     _id: string
     name: string
+    code?: string
     category?: string | { name: string } | null
     price?: { amount: number; currency: string }
     prices?: Array<{ amount?: number; currency?: string }>
@@ -42,11 +40,10 @@ function getTotalItems(items: PopulatedStoreItem[]) {
 export function MyStorePage() {
   const { data: session } = useAuthSession()
   const storeId = session?.store
-  const { data: store, isLoading } = useStore(storeId || "")
+  const { data: store, isLoading, error, refetch } = useStore(storeId || "")
   const { data: categories } = useCategories()
-  const { data: stockouts } = useStockouts()
-  const pending = stockouts?.filter((s) => s.status === "pending")
-  const [query, setQuery] = useState("")
+
+  const showsStats = !!storeId && !error
 
   const categoryMap = useMemo(() => {
     const map = new Map<string, string>()
@@ -60,131 +57,108 @@ export function MyStorePage() {
       (a.item_id?.name || "").localeCompare(b.item_id?.name || "")
     )
 
-  const search = query.trim().toLowerCase()
-  const visibleItems = items.filter((item) =>
-    item.item_id.name.toLowerCase().includes(search)
-  )
-
-  function getCategoryName(item: PopulatedStoreItem) {
-    const cat = item.item_id?.category
-    if (!cat) return "—"
-    if (typeof cat === "string") return categoryMap.get(cat) || cat
-    return cat.name || "—"
+  const getName = (item: PopulatedStoreItem) =>
+    formatInventoryItemLabel(
+      item.item_id?.name || t("Unknown"),
+      item.price,
+      item.item_id ? getPriceCurrency(item.item_id, item.price) : undefined
+    )
+  const getCategory = (item: PopulatedStoreItem) => {
+    const category = item.item_id?.category
+    return typeof category === "string"
+      ? categoryMap.get(category) || category
+      : category?.name
   }
 
   const columns: ColumnDef<PopulatedStoreItem>[] = [
     {
       header: t("Product"),
+      value: (item) =>
+        [getName(item), item.item_id?.code].filter(Boolean).join(" "),
       cell: (item) => (
         <div className="flex items-center gap-3">
           <ProductImageCell
             image={item.item_id?.image || undefined}
             altName={item.item_id?.name || t("Product image")}
           />
-          <span className="font-medium">
-            {formatInventoryItemLabel(
-              item.item_id?.name || t("Unknown"),
-              item.price,
-              item.item_id
-                ? getPriceCurrency(item.item_id, item.price)
-                : undefined
-            )}
+          <span className="flex flex-col">
+            <span className="font-medium">{getName(item)}</span>
+            <ProductCode code={item.item_id?.code} />
           </span>
         </div>
       ),
     },
     {
       header: t("Category"),
-      cell: getCategoryName,
+      value: getCategory,
+      cell: (item) => getCategory(item) || "–",
     },
     {
       header: t("Quantity"),
+      value: (item) => item.quantity,
       cell: (item) => item.quantity,
-      className: "w-[90px] text-right",
+      className: NUMBER_CELL,
     },
     {
       header: t("Unit price"),
-      cell: (item) => formatAmount(item.price),
-      className: "w-[100px] text-right whitespace-nowrap",
+      value: (item) => item.price,
+      cell: (item) => money(item.price),
+      className: NUMBER_CELL,
     },
     {
       header: t("Value"),
-      cell: (item) => formatAmount(item.quantity * item.price),
-      className: "w-[100px] text-right whitespace-nowrap",
+      value: (item) => item.quantity * item.price,
+      cell: (item) => money(item.quantity * item.price),
+      className: NUMBER_CELL,
     },
   ]
 
   return (
-    <div className="page-fill w-full gap-4">
+    <div
+      className={cn(
+        "page-grid page-fill gap-y-5",
+        showsStats
+          ? "grid-rows-[auto_auto_minmax(18rem,1fr)]"
+          : "grid-rows-[auto_minmax(18rem,1fr)]"
+      )}
+    >
       <PageHeader
         title={t("My store")}
         description={
           store
-            ? store.address
+            ? [store.name, store.address].filter(Boolean).join(", ")
             : storeId
               ? t("Loading store…")
               : t("No store is assigned to your account")
         }
-        keepDescription={!storeId}
       />
 
-      {store ? (
-        <StatGrid
+      {showsStats ? (
+        <Stats
+          loading={isLoading}
           items={[
             {
-              label: t("Stock value"),
-              value: formatAmount(getTotalValue(items)),
+              label: t("Products"),
+              value: items.length.toLocaleString("en-US"),
             },
-            { label: t("Products"), value: formatAmount(items.length) },
-            { label: ITEM_COUNT_LABEL, value: formatAmount(getTotalItems(items)) },
+            {
+              label: t("In stock"),
+              value: getTotalItems(items).toLocaleString("en-US"),
+            },
+            { label: t("Total value"), value: money(getTotalValue(items)) },
           ]}
         />
       ) : null}
 
-      {pending?.length ? (
-        <Link
-          to="/good-ins"
-          className="flex min-h-14 shrink-0 items-center gap-3 rounded-xl bg-brand/12 px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-brand/20"
-        >
-          <Truck className="size-5 shrink-0 text-brand" strokeWidth={1.5} />
-          <span className="flex-1 font-medium">
-            {pending.length === 1
-              ? t("1 delivery is waiting for you to accept")
-              : t(
-                  "{0} deliveries are waiting for you to accept",
-                  pending.length
-                )}
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-        </Link>
-      ) : null}
-
-      {store ? (
-        <div className="relative shrink-0">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label={t("Search this store")}
-            placeholder={t("Search this store")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="pl-9 max-sm:pl-9"
-          />
-        </div>
-      ) : null}
-
       <div className="page-fill-body">
         <DataTable
-          data={visibleItems}
+          data={items}
           columns={columns}
           keyExtractor={(item) => item._id || item.item_id._id}
           loading={isLoading}
-          emptyMessage={
-            query ? t("No products match") : t("No products in stock")
-          }
-          fixedHeader
+          error={error}
+          onRetry={refetch}
           mobileRow={(item) => ({
-            name: item.item_id.name,
             media: (
               <ProductImageCell
                 image={item.item_id.image || undefined}
@@ -192,11 +166,17 @@ export function MyStorePage() {
               />
             ),
             title: item.item_id.name,
-            detail: getCategoryName(item),
+            detail: [item.item_id.code, getCategory(item)]
+              .filter(Boolean)
+              .join(" · "),
             value:
               `${formatAmount(item.price)} ${getPriceCurrency(item.item_id, item.price) ?? ""}`.trim(),
             note: t("{0} left", formatAmount(item.quantity)),
           })}
+          search={t("Search products")}
+          emptyMessage={t("No products in stock")}
+          fixedHeader
+          pinFirst
         />
       </div>
     </div>

@@ -13,7 +13,8 @@ export function useCreateProductGroup() {
   const qc = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: ProductGroupPayload) => productGroupApi.create(payload),
+    mutationFn: (payload: ProductGroupPayload) =>
+      productGroupApi.create(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-groups"] })
       qc.invalidateQueries({ queryKey: ["products"] })
@@ -40,6 +41,7 @@ export function useDeleteProductGroup() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The product group was not deleted" },
     mutationFn: (id: string) => productGroupApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["product-groups"] }),
   })

@@ -1,6 +1,6 @@
+import { ProductCode } from "@/components/ProductImageCell"
 import { useState, useRef, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Trash2, Search, Check } from "lucide-react"
@@ -21,10 +21,16 @@ import {
 
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
-import { getProductImageUrl, formatProductLabel, getProductPrices } from "@/features/products/utils"
+import {
+  getProductImageUrl,
+  formatProductLabel,
+  getProductPrices,
+  matchesProduct,
+} from "@/features/products/utils"
 import type { Product } from "@/features/products/types"
 import { useCreateStock, useStocks, useUpdateStock } from "../hooks"
 import type { Stock, StockPayload, StockItem } from "../types"
+import { t } from "@/lib/i18n"
 
 interface StockFormProps {
   open: boolean
@@ -74,7 +80,7 @@ function getInitialState(editing?: Stock | null): StockFormState {
       ? editing.items.map((i) => ({
           _key: nextKey(),
           item_id:
-            typeof i.item_id === "string" ? i.item_id : i.item_id?._id ?? "",
+            typeof i.item_id === "string" ? i.item_id : (i.item_id?._id ?? ""),
           quantity: String(i.quantity),
           price: String(i.price ?? ""),
         }))
@@ -93,9 +99,22 @@ function getProductImage(
 }
 
 function mergeDuplicateItems(
-  items: { item_id: string; quantity: number; price: number; group?: string | null }[]
-): { item_id: string; quantity: number; price: number; group?: string | null }[] {
-  const map = new Map<string, { item_id: string; quantity: number; price: number; group?: string | null }>()
+  items: {
+    item_id: string
+    quantity: number
+    price: number
+    group?: string | null
+  }[]
+): {
+  item_id: string
+  quantity: number
+  price: number
+  group?: string | null
+}[] {
+  const map = new Map<
+    string,
+    { item_id: string; quantity: number; price: number; group?: string | null }
+  >()
   for (const item of items) {
     const key = `${item.item_id}-${item.price}`
     const existing = map.get(key)
@@ -108,13 +127,8 @@ function mergeDuplicateItems(
   return Array.from(map.values())
 }
 
-function toPayload(
-  form: StockFormState,
-  userId: string,
-): StockPayload {
-  const rawItems = form.items.filter(
-    (i) => i.item_id && Number(i.quantity) > 0
-  )
+function toPayload(form: StockFormState, userId: string): StockPayload {
+  const rawItems = form.items.filter((i) => i.item_id && Number(i.quantity) > 0)
 
   const items = mergeDuplicateItems(
     rawItems.map((i) => ({
@@ -125,10 +139,7 @@ function toPayload(
     }))
   )
 
-  const totalAmount = items.reduce(
-    (sum, i) => sum + i.quantity * i.price,
-    0
-  )
+  const totalAmount = items.reduce((sum, i) => sum + i.quantity * i.price, 0)
 
   return {
     created_by: userId,
@@ -144,15 +155,20 @@ function getItemIdString(item: StockItem): string {
   return item.item_id?._id ?? ""
 }
 
-function getGroupId(
-  group: StockItem["group"]
-): string | null {
+function getGroupId(group: StockItem["group"]): string | null {
   if (!group) return null
   if (typeof group === "string") return group
   return group._id ?? null
 }
 
-type DropdownItem = { type: "product"; id: string; name: string; image?: string; price?: Product["price"] }
+type DropdownItem = {
+  type: "product"
+  id: string
+  name: string
+  code?: string
+  image?: string
+  price?: Product["price"]
+}
 
 function ProductSearchSelect({
   products,
@@ -174,15 +190,14 @@ function ProductSearchSelect({
       type: "product" as const,
       id: p._id,
       name: p.name,
+      code: p.code,
       image: p.image,
       price: p.price,
     }))
   }, [products])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return allItems
-    return allItems.filter((p) => p.name.toLowerCase().includes(q))
+    return allItems.filter((p) => matchesProduct(p, query))
   }, [allItems, query])
 
   useEffect(() => {
@@ -195,7 +210,11 @@ function ProductSearchSelect({
     return () => document.removeEventListener("mousedown", handleDocClick)
   }, [])
 
-  const selectedLabel = selectedProduct ? formatProductLabel(selectedProduct) : (value ? "" : "Select product")
+  const selectedLabel = selectedProduct
+    ? formatProductLabel(selectedProduct)
+    : value
+      ? ""
+      : t("Select product")
   const selectedImage = selectedProduct?.image
 
   return (
@@ -212,9 +231,13 @@ function ProductSearchSelect({
         {selectedProduct ? (
           <div className="flex items-center gap-2 overflow-hidden">
             {selectedImage ? (
-              <img src={getProductImageUrl(selectedImage)} alt="" className="h-5 w-5 rounded object-cover shrink-0" />
+              <img
+                src={getProductImageUrl(selectedImage)}
+                alt=""
+                className="h-5 w-5 shrink-0 rounded object-cover"
+              />
             ) : (
-              <div className="h-5 w-5 rounded bg-muted shrink-0" />
+              <div className="h-5 w-5 shrink-0 rounded bg-muted" />
             )}
             <span className="truncate">{selectedLabel}</span>
           </div>
@@ -226,19 +249,21 @@ function ProductSearchSelect({
       {open && (
         <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
           <div className="flex items-center gap-2 border-b px-2 py-1.5">
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search products or groups"
+              placeholder={t("Search name or code")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0 px-0"
+              className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
               autoFocus
             />
           </div>
           <div className="max-h-60 overflow-auto py-1">
             {filtered.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-muted-foreground">No items found.</p>
+              <p className="px-3 py-2 text-sm text-muted-foreground">
+                {t("No items found.")}
+              </p>
             ) : (
               filtered.map((item) => {
                 const isSelected = item.id === value
@@ -256,11 +281,18 @@ function ProductSearchSelect({
                     }}
                   >
                     {item.image ? (
-                      <img src={getProductImageUrl(item.image)} alt="" className="h-6 w-6 rounded object-cover shrink-0" />
+                      <img
+                        src={getProductImageUrl(item.image)}
+                        alt=""
+                        className="h-6 w-6 shrink-0 rounded object-cover"
+                      />
                     ) : (
-                      <div className="h-6 w-6 rounded bg-muted shrink-0" />
+                      <div className="h-6 w-6 shrink-0 rounded bg-muted" />
                     )}
-                    <span className="flex-1 truncate text-left">{formatProductLabel(item)}</span>
+                    <span className="flex-1 truncate text-left">
+                      {formatProductLabel(item)}
+                    </span>
+                    <ProductCode code={item.code} />
                     {isSelected ? <Check className="h-4 w-4 shrink-0" /> : null}
                   </button>
                 )
@@ -333,10 +365,15 @@ export function StockForm({
       if (!currentRow) return prev
 
       const product = products?.find((p) => p._id === productId)
-      const defaultPrice = getProductPrices(product ?? { price: undefined, prices: undefined })[0]?.amount ?? ""
+      const defaultPrice =
+        getProductPrices(product ?? { price: undefined, prices: undefined })[0]
+          ?.amount ?? ""
 
       const existingRow = prev.items.find(
-        (i) => i._key !== rowKey && i.item_id === productId && i.price === String(defaultPrice)
+        (i) =>
+          i._key !== rowKey &&
+          i.item_id === productId &&
+          i.price === String(defaultPrice)
       )
 
       if (existingRow) {
@@ -360,7 +397,9 @@ export function StockForm({
       }
 
       const items = prev.items.map((item) =>
-        item._key === rowKey ? { ...item, item_id: productId, price: String(defaultPrice) } : item
+        item._key === rowKey
+          ? { ...item, item_id: productId, price: String(defaultPrice) }
+          : item
       )
       return { ...prev, items }
     })
@@ -377,7 +416,9 @@ export function StockForm({
     console.log("Add All Products clicked. products:", products)
     if (!products || products.length === 0) {
       console.warn("No products available to add.")
-      setError("No products available. Please make sure products are loaded.")
+      setError(
+        t("No products available. Please make sure products are loaded.")
+      )
       return
     }
     const qtyNum = Number(bulkQty) > 0 ? Number(bulkQty) : 1
@@ -412,7 +453,9 @@ export function StockForm({
         }
       }
 
-      console.log(`Added ${addedCount} new products, incremented ${incrementedCount} existing. Total items: ${newItems.length}`)
+      console.log(
+        `Added ${addedCount} new products, incremented ${incrementedCount} existing. Total items: ${newItems.length}`
+      )
 
       if (newItems.length === 0) {
         newItems.push(createEmptyItem())
@@ -451,18 +494,25 @@ export function StockForm({
     )
 
     // For each item, check if it already exists in stock
-    const itemsToCreate: { item_id: string; quantity: number; price: number; group?: string | null }[] = []
+    const itemsToCreate: {
+      item_id: string
+      quantity: number
+      price: number
+      group?: string | null
+    }[] = []
     const updatesByStockId = new Map<
       string,
-      { stock: Stock; itemUpdates: Map<string, number>; itemGroups?: Map<string, string | null> }
+      {
+        stock: Stock
+        itemUpdates: Map<string, number>
+        itemGroups?: Map<string, string | null>
+      }
     >()
 
     for (const incoming of formItems) {
       // Find which existing stock entry contains this product
       const existingStock = existingStocks.find((stock) =>
-        stock.items.some(
-          (item) => getItemIdString(item) === incoming.item_id
-        )
+        stock.items.some((item) => getItemIdString(item) === incoming.item_id)
       )
 
       if (existingStock) {
@@ -575,13 +625,13 @@ export function StockForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid item.")
+      setError(t("Please add at least one valid item."))
       return
     }
 
     const userId = session?.id
     if (!userId) {
-      setError("You must be logged in.")
+      setError(t("You must be logged in."))
       return
     }
 
@@ -590,15 +640,14 @@ export function StockForm({
     try {
       if (editing) {
         const payload = toPayload(form, userId)
-        await update.mutateAsync(
-          { id: editing._id, payload },
-        )
+        await update.mutateAsync({ id: editing._id, payload })
       } else {
         await handleCreateWithDedup(userId)
       }
       onSuccess?.()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Something went wrong"
+      const message =
+        err instanceof Error ? err.message : t("Something went wrong")
       setError(message)
     } finally {
       setIsSubmitting(false)
@@ -609,42 +658,50 @@ export function StockForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-[600px] md:max-w-[700px] w-full">
+      <DialogContent className="max-h-[90vh] w-full overflow-auto sm:max-w-[600px] md:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Stock Entry" : "Add Stock Entry"}
+            {editing ? t("Edit Stock Entry") : t("Add Stock Entry")}
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? "Update the stock entry details."
-              : "Record products received from the workshop."}
+              ? t("Update the stock entry details.")
+              : t("Record products received from the workshop.")}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full mt-2">
+        <form
+          onSubmit={handleSubmit}
+          className="mt-2 flex w-full flex-col gap-5"
+        >
           {error ? (
-            <p className="text-destructive text-sm font-medium" role="alert">
+            <p className="text-sm font-medium text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
-          <div className="grid gap-2 max-w-[240px]">
-            <Label htmlFor="stock-date" className="font-medium">Date</Label>
-            <DateInput
+          <div className="grid max-w-[240px] gap-2">
+            <Label htmlFor="stock-date" className="font-medium">
+              {t("Date")}
+            </Label>
+            <Input
+              type="date"
               id="stock-date"
               value={form.date}
-              onChange={(value) => setField("date", value)}
+              onChange={(e) => setField("date", e.target.value)}
             />
           </div>
 
           <div className="space-y-3">
-            <Label className="font-medium text-sm block border-b pb-1.5">Items</Label>
-            
-            <div className="grid gap-3 px-1 text-xs font-medium text-muted-foreground hidden sm:grid grid-cols-[48px_1fr_120px_100px_40px]">
-              <div>Image</div>
-              <div>Product</div>
-              <div>Price</div>
-              <div>Qty</div>
+            <Label className="block border-b pb-1.5 text-sm font-medium">
+              {t("Items")}
+            </Label>
+
+            <div className="grid hidden grid-cols-[48px_1fr_120px_100px_40px] gap-3 px-1 text-xs font-medium text-muted-foreground sm:grid">
+              <div>{t("Image")}</div>
+              <div>{t("Product")}</div>
+              <div>{t("Price")}</div>
+              <div>{t("Qty")}</div>
               <div></div>
             </div>
 
@@ -656,11 +713,12 @@ export function StockForm({
                 return (
                   <div
                     key={item._key}
-                    className="grid grid-cols-1 gap-3 items-center border p-3 rounded-lg sm:border-0 sm:p-0 sm:rounded-none sm:grid-cols-[48px_1fr_120px_100px_40px]"
+                    className="grid grid-cols-1 items-center gap-3 rounded-lg border p-3 sm:grid-cols-[48px_1fr_120px_100px_40px] sm:rounded-none sm:border-0 sm:p-0"
                   >
                     <div className="flex items-center justify-center">
-                      <div className="h-10 w-10 rounded-md border bg-muted overflow-hidden">
-                        {item.item_id && getProductImage(products, item.item_id) ? (
+                      <div className="h-10 w-10 overflow-hidden rounded-md border bg-muted">
+                        {item.item_id &&
+                        getProductImage(products, item.item_id) ? (
                           <img
                             src={getProductImage(products, item.item_id)}
                             alt=""
@@ -670,7 +728,9 @@ export function StockForm({
                       </div>
                     </div>
                     <div className="grid gap-1">
-                      <span className="text-xs font-medium text-muted-foreground sm:hidden">Product</span>
+                      <span className="text-xs font-medium text-muted-foreground sm:hidden">
+                        {t("Product")}
+                      </span>
                       <ProductSearchSelect
                         products={products ?? []}
                         value={item.item_id}
@@ -679,14 +739,18 @@ export function StockForm({
                     </div>
 
                     <div className="grid gap-1">
-                      <span className="text-xs font-medium text-muted-foreground sm:hidden">Price</span>
+                      <span className="text-xs font-medium text-muted-foreground sm:hidden">
+                        {t("Price")}
+                      </span>
                       {priceOptions.length > 1 ? (
                         <Select
                           value={item.price}
-                          onValueChange={(v) => setItemField(item._key, "price", v)}
+                          onValueChange={(v) =>
+                            setItemField(item._key, "price", v)
+                          }
                         >
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select price" />
+                            <SelectValue placeholder={t("Select price")} />
                           </SelectTrigger>
                           <SelectContent>
                             {priceOptions.map((p, idx) => (
@@ -715,7 +779,7 @@ export function StockForm({
                         htmlFor={`stock-qty-${item._key}`}
                         className="text-xs font-medium text-muted-foreground sm:hidden"
                       >
-                        Qty
+                        {t("Qty")}
                       </label>
                       <Input
                         id={`stock-qty-${item._key}`}
@@ -747,18 +811,20 @@ export function StockForm({
               })}
             </div>
 
-            <div className="flex flex-wrap gap-2 mt-1 items-end">
+            <div className="mt-1 flex flex-wrap items-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={addItem}
               >
-                + Add Item
+                {t("+ Add Item")}
               </Button>
               <div className="flex items-center gap-2">
                 <div className="grid gap-1">
-                  <Label className="text-[10px] text-muted-foreground">Qty per product</Label>
+                  <Label className="text-[10px] text-muted-foreground">
+                    {t("Qty per product")}
+                  </Label>
                   <Input
                     type="number"
                     min="1"
@@ -775,51 +841,61 @@ export function StockForm({
                   disabled={!products || products.length === 0}
                   title={
                     !products
-                      ? "Products are still loading…"
+                      ? t("Products are still loading…")
                       : products.length === 0
-                      ? "No products found in the catalog."
-                      : `Add all ${products.length} products with qty ${bulkQty || 1}`
+                        ? t("No products found in the catalog.")
+                        : t(
+                            "Add all {0} products with qty {1}",
+                            products.length,
+                            bulkQty || 1
+                          )
                   }
                 >
-                  Add All Products
-                  {products ? ` (${products.length})` : ""}
+                  {t(
+                    "Add All Products{0}",
+                    products ? ` (${products.length})` : ""
+                  )}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 border-t pt-4">
+          <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
             <div className="grid gap-2">
-              <Label htmlFor="stock-description" className="font-medium">Description</Label>
+              <Label htmlFor="stock-description" className="font-medium">
+                {t("Description")}
+              </Label>
               <Input
                 id="stock-description"
-                placeholder="What this stock entry is about"
+                placeholder={t("What this stock entry is about")}
                 value={form.description}
                 onChange={(e) => setField("description", e.target.value)}
               />
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="stock-note" className="font-medium">Note</Label>
+              <Label htmlFor="stock-note" className="font-medium">
+                {t("Note")}
+              </Label>
               <Input
                 id="stock-note"
-                placeholder="Optional notes or context"
+                placeholder={t("Optional notes or context")}
                 value={form.note}
                 onChange={(e) => setField("note", e.target.value)}
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t mt-2">
+          <div className="mt-2 flex justify-end gap-2 border-t pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
-              {editing ? "Update" : "Create Entry"}
+            <Button type="submit" pending={pending}>
+              {editing ? t("Update") : t("Create Entry")}
             </Button>
           </div>
         </form>

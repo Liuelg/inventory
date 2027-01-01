@@ -18,20 +18,11 @@ if (IS_DEMO) document.title = "Leather Co. Inventory (Demo)"
 
 export const DEMO_PASSWORD = "demo1234"
 
+/** The first one sees every module, so it is offered first */
 export const DEMO_ACCOUNTS = [
-  {
-    role: "Admin",
-    identifier: "admin@demo.com",
-    description: "Dashboard, reports, stores and users",
-  },
-  {
-    role: "Stock",
-    identifier: "stock@demo.com",
-    description: "Products, central stock and transfers",
-  },
-  {
-    role: "Sales",
-    identifier: "sales.downtown@demo.com",
-    description: "A store's shelf, sales and incoming stock",
-  },
+  { role: "Admin", identifier: "admin@demo.com" },
+  { role: "Stock", identifier: "stock@demo.com" },
+  { role: "Sales", identifier: "sales.downtown@demo.com" },
+  { role: "HR", identifier: "hr@demo.com" },
+  { role: "Finance", identifier: "finance@demo.com" },
 ] as const

@@ -1,9 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from "react"
-import { FormActions } from "@/components/ui/form-actions"
+import { ErrorText, Field, SelectField } from "@/components/erp"
+import { FormButtons, RemoveLine } from "@/components/inventory"
+import { ProductCode, ProductThumb } from "@/components/ProductImageCell"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -11,21 +12,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, Check, ImagePlus, Minus, Plus, Trash2, X } from "lucide-react"
-import { formatAmount } from "@/lib/format"
+import { Check, ChevronDown, ImagePlus, Plus, Search, X } from "lucide-react"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
 import { useProducts } from "@/features/products/hooks"
-import { getProductImageUrl, getPriceCurrency } from "@/features/products/utils"
+import {
+  getPriceCurrency,
+  getProductImageUrl,
+  matchesProduct,
+} from "@/features/products/utils"
 import { useStore, useStores } from "@/features/stores/hooks"
 import { useCreateSale, useUpdateSale } from "../hooks"
 import { useEInvoicingStatus } from "@/features/einvoices/hooks"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import type { Sale, SalePayload } from "../types"
 import type { Product } from "@/features/products/types"
 import { t } from "@/lib/i18n"
@@ -57,71 +54,6 @@ type SaleFormState = {
   customerName: string
   customerTin: string
   items: SaleItemForm[]
-}
-
-const PAID_CURRENCIES = [
-  { field: "birr", label: t("Birr") },
-  { field: "usd", label: "USD" },
-  { field: "eur", label: "EUR" },
-  { field: "visa", label: t("USD Visa") },
-  { field: "gbp", label: "GBP" },
-] as const
-
-function QuantityStepper({
-  value,
-  max,
-  onChange,
-}: {
-  value: string
-  max?: number
-  onChange: (value: string) => void
-}) {
-  const count = Number(value) || 0
-  const stepClass =
-    "flex size-11 items-center justify-center outline-none transition-colors focus-visible:bg-muted active:bg-muted disabled:opacity-40"
-  return (
-    <div className="grid gap-2">
-      <span className="text-[13px] font-medium">
-        {t("Quantity")}
-        {max != null ? (
-          <span className="font-normal text-muted-foreground">
-            {" "}
-            {t("of {0}", max)}
-          </span>
-        ) : null}
-      </span>
-      <div className="flex w-fit items-center overflow-hidden rounded-lg border border-input dark:bg-input/30">
-        <button
-          type="button"
-          aria-label={t("One fewer")}
-          disabled={count <= 1}
-          onClick={() => onChange(String(count - 1))}
-          className={stepClass}
-        >
-          <Minus className="size-4" />
-        </button>
-        <input
-          type="number"
-          min="1"
-          max={max}
-          inputMode="numeric"
-          aria-label={t("Quantity")}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-12 bg-transparent text-center font-mono text-base tabular-nums outline-none focus-visible:bg-muted"
-        />
-        <button
-          type="button"
-          aria-label={t("One more")}
-          disabled={max != null && count >= max}
-          onClick={() => onChange(String(count + 1))}
-          className={stepClass}
-        >
-          <Plus className="size-4" />
-        </button>
-      </div>
-    </div>
-  )
 }
 
 const emptyItem: SaleItemForm = {
@@ -290,6 +222,7 @@ type StoreVariant = {
   key: string
   productId: string
   name: string
+  code?: string
   image?: string
   price: number
   currency?: string
@@ -297,10 +230,12 @@ type StoreVariant = {
 }
 
 function VariantSearchSelect({
+  label,
   variants,
   value,
   onChange,
 }: {
+  label: string
   variants: StoreVariant[]
   value: string
   onChange: (key: string) => void
@@ -312,9 +247,7 @@ function VariantSearchSelect({
   const selectedVariant = variants.find((v) => v.key === value)
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return variants
-    return variants.filter((v) => v.name.toLowerCase().includes(q))
+    return variants.filter((v) => matchesProduct(v, query))
   }, [variants, query])
 
   useEffect(() => {
@@ -329,57 +262,68 @@ function VariantSearchSelect({
 
   const selectedLabel = selectedVariant
     ? `${selectedVariant.name} (${selectedVariant.price}${selectedVariant.currency ? " " + selectedVariant.currency : ""})`
-    : value
-      ? t("Select product")
-      : t("Select product")
-  const selectedImage = selectedVariant?.image
+    : t("Choose a product")
 
   return (
     <div ref={containerRef} className="relative">
-      <Button
+      <button
         type="button"
-        variant="outline"
-        className="w-full justify-start font-normal"
+        aria-label={`${label}, ${selectedLabel}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-input px-2.5 text-left text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
         onClick={() => {
           setOpen((v) => !v)
           if (!open) setQuery("")
         }}
       >
         {selectedVariant ? (
-          <div className="flex items-center gap-2 overflow-hidden">
-            {selectedImage ? (
-              <img
-                src={getProductImageUrl(selectedImage)}
-                alt=""
-                className="h-5 w-5 shrink-0 rounded object-cover"
-              />
-            ) : (
-              <div className="h-5 w-5 shrink-0 rounded bg-muted" />
-            )}
-            <span className="truncate">{selectedLabel}</span>
-          </div>
-        ) : (
-          <span className="text-muted-foreground">{selectedLabel}</span>
-        )}
-      </Button>
+          <ProductThumb image={selectedVariant.image} className="size-6" />
+        ) : null}
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            !selectedVariant && "text-muted-foreground"
+          )}
+        >
+          {selectedLabel}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
-          <div className="flex items-center gap-2 border-b px-2 py-1.5">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div
+          // The form scrolls, so the list can open below what is in view
+          ref={(list) => {
+            list?.scrollIntoView({ block: "nearest" })
+          }}
+          className="absolute z-50 mt-1 w-full scroll-mb-4 rounded-lg bg-popover shadow-md ring-1 ring-foreground/10"
+        >
+          <div className="flex items-center gap-2 border-b border-border px-3">
+            <Search
+              aria-hidden
+              strokeWidth={1.5}
+              className="size-4 shrink-0 text-muted-foreground"
+            />
             <Input
               type="text"
-              placeholder={t("Search products")}
+              aria-label={t("Search products")}
+              placeholder={t("Search name or code")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+              className="border-0 bg-transparent px-0 text-sm focus-visible:ring-0 dark:bg-transparent"
               autoFocus
             />
           </div>
-          <div className="max-h-60 overflow-auto py-1">
+          <div role="listbox" className="max-h-60 overflow-auto p-1">
             {filtered.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-muted-foreground">
-                {t("No products found.")}
+              <p className="px-2 py-3 text-sm text-muted-foreground">
+                {variants.length === 0
+                  ? t("This store has no products")
+                  : t("No products match")}
               </p>
             ) : (
               filtered.map((v) => {
@@ -388,32 +332,32 @@ function VariantSearchSelect({
                   <button
                     key={v.key}
                     type="button"
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground ${
-                      isSelected ? "bg-accent text-accent-foreground" : ""
-                    }`}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={cn(
+                      "flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent",
+                      isSelected && "bg-accent"
+                    )}
                     onClick={() => {
                       onChange(v.key)
                       setOpen(false)
                       setQuery("")
                     }}
                   >
-                    {v.image ? (
-                      <img
-                        src={getProductImageUrl(v.image)}
-                        alt=""
-                        className="h-6 w-6 shrink-0 rounded object-cover"
-                      />
-                    ) : (
-                      <div className="h-6 w-6 shrink-0 rounded bg-muted" />
-                    )}
-                    <span className="flex-1 truncate text-left">
+                    <ProductThumb image={v.image} className="size-6" />
+                    <span className="min-w-0 flex-1 break-words">
                       {v.name} ({v.price}
-                      {v.currency ? " " + v.currency : ""})
+                      {v.currency ? ` ${v.currency}` : ""})
+                      <span className="block">
+                        <ProductCode code={v.code} />
+                      </span>
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {t("({0} in stock)", v.quantity)}
+                      {t("{0} left", v.quantity)}
                     </span>
-                    {isSelected ? <Check className="h-4 w-4 shrink-0" /> : null}
+                    {isSelected ? (
+                      <Check aria-hidden className="size-4 shrink-0" />
+                    ) : null}
                   </button>
                 )
               })
@@ -421,6 +365,47 @@ function VariantSearchSelect({
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/* On a phone each item takes three lines: the product, then the amounts */
+const ROW =
+  "grid grid-cols-6 gap-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_repeat(5,4.25rem)_2.5rem]"
+
+/** `phone` puts what is used most first where the fields wrap */
+const CURRENCY_FIELDS = [
+  { key: "eur", label: "EUR", phone: "max-sm:order-4" },
+  { key: "usd", label: "USD", phone: "max-sm:order-3" },
+  { key: "birr", label: t("Birr"), phone: "max-sm:order-2" },
+  { key: "visa", label: t("USD Visa"), phone: "max-sm:order-5" },
+  { key: "gbp", label: "GBP", phone: "max-sm:order-6" },
+] as const
+
+/** One figure of an item. Its label shows only on a phone; else it's on top. */
+function Amount({
+  label,
+  name,
+  className,
+  onChange,
+  ...props
+}: {
+  label: string
+  name: string
+  onChange: (value: string) => void
+} & Omit<React.ComponentProps<typeof Input>, "onChange">) {
+  return (
+    <div className={cn("grid min-w-0 gap-1 max-sm:col-span-2", className)}>
+      <span aria-hidden className="text-xs text-muted-foreground sm:hidden">
+        {label}
+      </span>
+      <Input
+        type="number"
+        aria-label={`${name}, ${label}`}
+        className="px-2 font-sans text-base tabular-nums sm:text-[13px]"
+        onChange={(e) => onChange(e.target.value)}
+        {...props}
+      />
     </div>
   )
 }
@@ -510,6 +495,7 @@ export function SalesForm({
         key,
         productId,
         name: product.name,
+        code: product.code,
         image: product.image,
         price,
         currency: getPriceCurrency(product, price),
@@ -530,6 +516,7 @@ export function SalesForm({
             key,
             productId,
             name: product.name,
+            code: product.code,
             image: product.image,
             price,
             currency: getPriceCurrency(product, price),
@@ -649,7 +636,7 @@ export function SalesForm({
     if (!editing && !activeStoreId) {
       setError(
         isAdmin
-          ? t("Please select a store.")
+          ? t("Choose a store")
           : t("Your account is not assigned to a store. Contact an admin.")
       )
       return
@@ -658,7 +645,7 @@ export function SalesForm({
       (i) => i.item_id && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError(t("Please add at least one valid item."))
+      setError(t("Add at least one item with a quantity"))
       return
     }
 
@@ -674,10 +661,7 @@ export function SalesForm({
         const productName =
           products?.find((p) => p._id === item.item_id)?.name || item.item_id
         setError(
-          t(
-            "{0}: at least one of the five price fields (EUR, USD, BIRR, VISA, GBP) must be filled.",
-            productName
-          )
+          t("{0}: fill in what was paid, in at least one currency", productName)
         )
         return
       }
@@ -694,7 +678,7 @@ export function SalesForm({
           const productName = variant?.name || item.item_id
           setError(
             t(
-              "{0}: requested {1} but only {2} available in store.",
+              "{0}: {1} asked for, but the store has only {2}",
               productName,
               requested,
               available
@@ -707,12 +691,12 @@ export function SalesForm({
 
     const customerTin = form.customerTin.trim()
     if (registersTax && customerTin && !/^\d{10}$/.test(customerTin)) {
-      setError(t("The customer's TIN must be 10 digits."))
+      setError(t("The customer's TIN must be 10 digits"))
       return
     }
 
     if (!session?.id) {
-      setError(t("You must be logged in."))
+      setError(t("You are signed out. Sign in again."))
       return
     }
 
@@ -753,403 +737,216 @@ export function SalesForm({
   }
 
   const isPending = create.isPending || update.isPending
-  const paid = PAID_CURRENCIES.flatMap(({ field, label }) => {
-    const total = form.items.reduce(
-      (sum, i) => sum + (Number(i[field]) || 0),
-      0
-    )
-    return total > 0 ? `${formatAmount(total)} ${label}` : []
-  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full overflow-auto sm:max-w-[900px]">
+      <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{editing ? t("Edit sale") : t("New sale")}</DialogTitle>
+          <DialogTitle>{editing ? t("Edit sale") : t("Add sale")}</DialogTitle>
           <DialogDescription>
-            {editing
-              ? t("Change what was recorded")
-              : t("The invoice number is added when you save")}
+            {t("Fill in what was paid in each currency")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="grid gap-2">
-            <Label>{t("Store")}</Label>
-            {editing ? (
-              <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
-                {activeStoreName}
-              </div>
-            ) : isAdmin ? (
-              <Select
+          <div className="grid gap-4 sm:grid-cols-2">
+            {!editing && isAdmin ? (
+              <SelectField
+                label={t("Store")}
+                placeholder={t("Choose a store")}
                 value={selectedStoreId}
-                onValueChange={setSelectedStoreId}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Select a store")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {allStores?.map((s) => (
-                    <SelectItem key={s._id} value={s._id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
-                {activeStoreName}
-              </div>
-            )}
-          </div>
-
-          {editing && (
-            <div className="grid gap-2">
-              <Label htmlFor="sale-date">{t("Sale date")}</Label>
-              <DateInput
-                id="sale-date"
-                value={form.date}
-                onChange={(value) => setField("date", value)}
+                onChange={setSelectedStoreId}
+                options={(allStores ?? []).map((s) => ({
+                  value: s._id,
+                  label: s.name,
+                }))}
               />
-            </div>
-          )}
-
-          <div className="grid gap-2">
-            <Label htmlFor="sale-remarks">{t("Remarks")}</Label>
-            <Input
-              id="sale-remarks"
-              placeholder={t("Optional")}
+            ) : (
+              <Field label={t("Store")} value={activeStoreName} disabled />
+            )}
+            {editing ? (
+              <Field
+                label={t("Sale date")}
+                type="date"
+                value={form.date}
+                onChange={(e) => setField("date", e.target.value)}
+              />
+            ) : null}
+            <Field
+              label={t("Remarks (optional)")}
+              className={editing ? "sm:col-span-2" : undefined}
               value={form.remarks}
               onChange={(e) => setField("remarks", e.target.value)}
             />
-          </div>
-
-          {registersTax ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="customer-name">
-                  {t("Customer name (optional)")}
-                </Label>
-                <Input
-                  id="customer-name"
+            {registersTax ? (
+              <>
+                <Field
+                  label={t("Customer name (optional)")}
                   value={form.customerName}
                   onChange={(e) => setField("customerName", e.target.value)}
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="customer-tin">
-                  {t("Customer TIN (optional)")}
-                </Label>
-                <Input
-                  id="customer-tin"
+                <Field
+                  label={t("Customer TIN (optional)")}
                   inputMode="numeric"
                   value={form.customerTin}
                   onChange={(e) => setField("customerTin", e.target.value)}
                 />
-              </div>
+              </>
+            ) : null}
+          </div>
+
+          <section className="border-t border-border pt-4">
+            <h3 className="text-sm font-medium">{t("Items")}</h3>
+            <div
+              aria-hidden
+              className={cn(
+                ROW,
+                "mt-3 text-xs text-muted-foreground max-sm:hidden"
+              )}
+            >
+              <span className="col-start-2">{t("Product")}</span>
+              <span>{t("Quantity")}</span>
+              {CURRENCY_FIELDS.map(({ key, label }) => (
+                <span key={key}>{label}</span>
+              ))}
             </div>
-          ) : null}
 
-          <Label>{t("Items")}</Label>
+            <ul className="divide-y divide-border sm:divide-y-0">
+              {form.items.map((item, index) => {
+                const preview =
+                  item.previewUrl ||
+                  (item.image ? getProductImageUrl(item.image) : undefined)
+                const inStore = variantByKey.get(
+                  `${item.item_id}|${item.storePrice}`
+                )?.quantity
+                const name = t("Item {0}", index + 1)
 
-          {form.items.map((item, index) => {
-            const preview =
-              item.previewUrl ||
-              (item.image ? getProductImageUrl(item.image) : undefined)
+                return (
+                  <li
+                    key={index}
+                    className={cn(ROW, "items-start py-3 sm:py-1")}
+                  >
+                    {preview ? (
+                      <div className="relative size-10">
+                        <img
+                          src={preview}
+                          alt={`${name}, photo`}
+                          className="size-full rounded-lg border border-border object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label={t("{0}, remove the photo", name)}
+                          onClick={() => clearImage(index)}
+                          className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-popover text-foreground outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <X aria-hidden className="size-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label
+                        title={t("Add a photo")}
+                        className="flex size-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-input text-muted-foreground transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-accent hover:text-foreground"
+                      >
+                        <ImagePlus
+                          aria-hidden
+                          strokeWidth={1.5}
+                          className="size-4"
+                        />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          aria-label={t("{0}, add a photo", name)}
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null
+                            if (file && file.size > 2 * 1024 * 1024) {
+                              setError(
+                                t("Each image must be smaller than 2 MB")
+                              )
+                              return
+                            }
+                            handleImageChange(index, file)
+                          }}
+                        />
+                      </label>
+                    )}
 
-            const photoTrigger = preview ? (
-              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border">
-                <img
-                  src={preview}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => clearImage(index)}
-                  className="text-destructive-foreground absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-muted-foreground/40 transition-colors hover:border-muted-foreground hover:bg-accent">
-                <ImagePlus className="h-4 w-4 text-muted-foreground/60" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null
-                    if (file && file.size > 2 * 1024 * 1024) {
-                      setError(t("Each image must be smaller than 2MB"))
-                      return
-                    }
-                    handleImageChange(index, file)
-                  }}
-                />
-              </label>
-            )
-
-            const qtyInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">
-                  {t("Qty")}
-                  {item.item_id && item.storePrice && (
-                    <span className="ml-0.5 text-muted-foreground">
-                      /
-                      {variantByKey.get(`${item.item_id}|${item.storePrice}`)
-                        ?.quantity ?? 0}
-                    </span>
-                  )}
-                </Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max={
-                    variantByKey.get(`${item.item_id}|${item.storePrice}`)
-                      ?.quantity ?? undefined
-                  }
-                  value={item.quantity}
-                  onChange={(e) =>
-                    setItemField(index, "quantity", e.target.value)
-                  }
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const eurInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">EUR</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  aria-label={t("Paid in EUR")}
-                  placeholder="0"
-                  value={item.eur}
-                  onChange={(e) => setItemField(index, "eur", e.target.value)}
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const usdInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">USD</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  aria-label={t("Paid in USD")}
-                  placeholder="0"
-                  value={item.usd}
-                  onChange={(e) => setItemField(index, "usd", e.target.value)}
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const birrInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">{t("Birr")}</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  aria-label={t("Paid in Birr")}
-                  placeholder="0"
-                  value={item.birr}
-                  onChange={(e) => setItemField(index, "birr", e.target.value)}
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const visaInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">
-                  {t("USD Visa")}
-                </Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  aria-label={t("Paid in USD by Visa")}
-                  placeholder="0"
-                  value={item.visa}
-                  onChange={(e) => setItemField(index, "visa", e.target.value)}
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            const gbpInput = (
-              <div className="grid gap-0.5">
-                <Label className="text-[10px] leading-none">GBP</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  aria-label={t("Paid in GBP")}
-                  placeholder="0"
-                  value={item.gbp}
-                  onChange={(e) => setItemField(index, "gbp", e.target.value)}
-                  className="h-8 px-1.5 text-xs"
-                />
-              </div>
-            )
-
-            return (
-              <div key={index}>
-                {/* Mobile layout */}
-                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-3 sm:hidden">
-                  <div className="flex items-end gap-2">
-                    <div className="grid min-w-0 flex-1 gap-2">
-                      <Label className="text-[13px]">{t("Product")}</Label>
+                    <div className="min-w-0 max-sm:col-span-4">
                       <VariantSearchSelect
+                        label={t("{0}, product", name)}
                         variants={storeVariants}
                         value={`${item.item_id}|${item.storePrice}`}
                         onChange={(v) => handleVariantChange(index, v)}
                       />
+                      {inStore !== undefined ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {t("{0} left in the store", inStore)}
+                        </p>
+                      ) : null}
                     </div>
-                    {form.items.length > 1 ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("Remove item {0}", index + 1)}
-                        onClick={() => removeItem(index)}
-                        className="text-destructive"
-                      >
-                        <Trash2 strokeWidth={1.5} />
-                      </Button>
-                    ) : null}
-                  </div>
-                  <div className="flex items-end justify-between gap-3">
-                    <QuantityStepper
+
+                    <Amount
+                      label={t("Quantity")}
+                      name={name}
+                      min="1"
+                      max={inStore}
+                      className="max-sm:order-1"
                       value={item.quantity}
-                      max={
-                        variantByKey.get(`${item.item_id}|${item.storePrice}`)
-                          ?.quantity
+                      onChange={(value) =>
+                        setItemField(index, "quantity", value)
                       }
-                      onChange={(v) => setItemField(index, "quantity", v)}
                     />
-                    <div className="grid justify-items-end gap-2">
-                      <span className="text-[13px] font-medium">
-                        {t("Photo")}
-                      </span>
-                      <div className="flex size-11 items-center justify-center *:size-11">
-                        {photoTrigger}
-                      </div>
-                    </div>
-                  </div>
-                  <fieldset className="grid grid-cols-3 gap-x-2 gap-y-3 [&_label]:text-xs [&_label]:font-normal [&_label]:text-muted-foreground">
-                    <legend className="mb-2 text-[13px] font-medium">
-                      {t("Paid")}
-                    </legend>
-                    {birrInput}
-                    {usdInput}
-                    {eurInput}
-                    {visaInput}
-                    {gbpInput}
-                  </fieldset>
-                </div>
+                    {CURRENCY_FIELDS.map(({ key, label, phone }) => (
+                      <Amount
+                        key={key}
+                        label={label}
+                        name={name}
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        className={phone}
+                        value={item[key]}
+                        onChange={(value) => setItemField(index, key, value)}
+                      />
+                    ))}
 
-                {/* Desktop layout */}
-                <div className="hidden sm:grid sm:grid-cols-[40px_1fr_52px_56px_56px_56px_56px_56px_28px] sm:items-center sm:gap-2">
-                  <div className="flex items-center justify-center">
-                    {photoTrigger}
-                  </div>
-                  <div className="grid min-w-0 gap-0.5">
-                    <Label className="text-[10px] leading-none">
-                      {t("Product")}
-                    </Label>
-                    <VariantSearchSelect
-                      variants={storeVariants}
-                      value={`${item.item_id}|${item.storePrice}`}
-                      onChange={(v) => handleVariantChange(index, v)}
+                    <RemoveLine
+                      label={t("Remove item {0}", index + 1)}
+                      disabled={form.items.length <= 1}
+                      onClick={() => removeItem(index)}
                     />
-                  </div>
-                  {qtyInput}
-                  {eurInput}
-                  {usdInput}
-                  {birrInput}
-                  {visaInput}
-                  {gbpInput}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => removeItem(index)}
-                    disabled={form.items.length <= 1}
-                    className="h-8 w-8"
-                  >
-                    <span className="text-destructive">×</span>
-                  </Button>
-                </div>
-              </div>
-            )
-          })}
+                  </li>
+                )
+              })}
+            </ul>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addItem}
-            disabled={storeVariants.length === 0}
-          >
-            <Plus />
-            {t("Add item")}
-          </Button>
-
-          {storeVariants.length === 0 && !editing && (
-            <p className="text-xs text-muted-foreground">
-              {activeStoreId
-                ? t("This store has no products in stock")
-                : t("Choose a store to see its products")}
-            </p>
-          )}
-
-          <FormActions
-            summary={
-              paid.length > 0 ? (
-                <p className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">{t("Paid")}</span>
-                  <span className="text-right font-mono font-medium tabular-nums">
-                    {paid.join(" + ")}
-                  </span>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addItem}
+                disabled={storeVariants.length === 0}
+              >
+                <Plus data-icon="inline-start" />
+                {t("Add item")}
+              </Button>
+              {storeVariants.length === 0 && !editing ? (
+                <p className="text-xs text-muted-foreground">
+                  {activeStoreId
+                    ? t("This store has no products")
+                    : t("Choose a store to see its products")}
                 </p>
-              ) : null
-            }
-          >
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending
-                ? t("Saving…")
-                : editing
-                  ? t("Save changes")
-                  : t("Save sale")}
-            </Button>
-          </FormActions>
+              ) : null}
+            </div>
+          </section>
+
+          <ErrorText>{error}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? t("Save") : t("Add sale")}
+            pending={isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

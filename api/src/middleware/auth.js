@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import process from "node:process";
 import Company from "../models/Company.js";
 import PlatformOwner from "../models/PlatformOwner.js";
+import User from "../models/User.js";
 import { runInCompany } from "../tenancy/context.js";
 
 function readToken(req) {
@@ -31,10 +32,25 @@ export async function authMiddleware(req, res, next) {
   if (!company) {
     return res.status(401).json({ message: "This company's account is not active" });
   }
-  req.user = decoded;
+  // Switching off, deleting or a new role counts at once, not when the token ends
+  let account;
+  try {
+    account = await runInCompany(company, () =>
+      User.findOne({ _id: decoded.sub, is_active: { $ne: false } }).select("role store").lean().exec());
+    if (!account) return res.status(401).json({ message: "Your account is not active" });
+  } catch (err) {
+    return res.status(503).json({ message: err.message });
+  }
+  req.user = { ...decoded, role: account.role, store: account.store?.toString() };
   req.company = company;
   runInCompany(company, () => next());
 }
+
+/** After authMiddleware: only accounts with one of these roles get through. */
+export const requireRole = (...roles) => (req, res, next) =>
+  roles.includes(req.user?.role)
+    ? next()
+    : res.status(403).json({ message: "Your account can't use this part of the system" });
 
 /** The platform owner, who manages companies but has no access to their data. */
 export async function ownerMiddleware(req, res, next) {

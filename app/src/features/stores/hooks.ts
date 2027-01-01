@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { storeApi } from "./api"
 import type { StorePayload } from "./types"
 
-export function useStores() {
+export function useStores(enabled = true) {
   return useQuery({
     queryKey: ["stores"],
     queryFn: () => storeApi.list(),
+    enabled,
   })
 }
 
@@ -45,6 +46,7 @@ export function useDeleteStore() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The store was not deleted" },
     mutationFn: (id: string) => storeApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["stores"] }),
   })
@@ -54,6 +56,7 @@ export function useDeleteStoreItem() {
   const qc = useQueryClient()
 
   return useMutation({
+    meta: { refused: "The product was not removed from the store" },
     mutationFn: ({ storeId, itemId }: { storeId: string; itemId: string }) =>
       storeApi.deleteItem(storeId, itemId),
     onSuccess: (_, { storeId }) => {
@@ -67,5 +70,6 @@ export function useDeleteStoreItem() {
 export function useTestPedsConnection() {
   return useMutation({
     mutationFn: (storeId: string) => storeApi.testPedsConnection(storeId),
+    meta: { quiet: true },
   })
 }

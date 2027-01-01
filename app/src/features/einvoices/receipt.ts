@@ -1,10 +1,11 @@
 import QRCode from "qrcode"
 import type { EInvoice } from "./types"
+import { t } from "@/lib/i18n"
 
 // 80 mm thermal paper at 203 dpi, so the picture can also be printed as is
 const WIDTH = 576
 const MARGIN = 28
-const FONT = '"Inter Variable", "Noto Sans Ethiopic", system-ui, sans-serif'
+const FONT = '"Figtree Variable", "Noto Sans Ethiopic", system-ui, sans-serif'
 
 const money = (value: number) =>
   value.toLocaleString("en-US", {
@@ -38,7 +39,8 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
 /** Draws a registered invoice as a receipt. A canvas also handles Amharic. */
 export async function renderReceipt(invoice: EInvoice) {
   const { document: doc, irn, qr } = invoice
-  if (!doc?.lines || !irn || !qr) throw new Error("Invoice is not registered")
+  if (!doc?.lines || !irn || !qr)
+    throw new Error(t("Invoice is not registered"))
   await document.fonts.ready
 
   const qrCanvas = document.createElement("canvas")
@@ -66,9 +68,7 @@ export async function renderReceipt(invoice: EInvoice) {
       font(size, bold)
       for (const line of wrap(ctx, value, inner)) {
         y += size * 1.35
-        const x = center
-          ? (WIDTH - ctx.measureText(line).width) / 2
-          : MARGIN
+        const x = center ? (WIDTH - ctx.measureText(line).width) / 2 : MARGIN
         if (paint) ctx.fillText(line, x, y - size * 0.35)
       }
     }
@@ -140,7 +140,9 @@ export async function renderReceipt(invoice: EInvoice) {
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) =>
-        blob ? resolve(blob) : reject(new Error("Could not draw the receipt")),
+        blob
+          ? resolve(blob)
+          : reject(new Error(t("Could not draw the receipt"))),
       "image/png"
     )
   )

@@ -28,7 +28,10 @@ export function setLanguage(next: Language) {
  * The text in the chosen language. The English text is the key, and what has no
  * translation stays English: t("Only {0} left", 6)
  */
-export function t(text: string, ...values: (string | number)[]) {
+export function t(
+  text: string,
+  ...values: (string | number | null | undefined)[]
+) {
   const translated = language === "am" ? (am[text] ?? text) : text
   return values.length === 0
     ? translated

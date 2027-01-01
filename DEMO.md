@@ -17,6 +17,8 @@ Demo accounts (password `demo1234`):
 |-------|---------------------------|
 | Admin | `admin@demo.com`          |
 | Stock | `stock@demo.com`          |
+| HR | `hr@demo.com` |
+| Finance | `finance@demo.com` |
 | Sales | `sales.downtown@demo.com`, `sales.mall@demo.com`, `sales.airport@demo.com` |
 
 ---

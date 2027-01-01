@@ -1,3 +1,4 @@
+import { formatMoment } from "@/lib/erp-format"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +15,6 @@ import { renderReceipt } from "../receipt"
 import type { EInvoice } from "../types"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { formatDateTime } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 function Receipt({ invoice }: { invoice: EInvoice }) {
@@ -49,7 +49,12 @@ function Receipt({ invoice }: { invoice: EInvoice }) {
       {receipt ? (
         <img
           src={receipt.url}
-          alt={`Receipt ${invoice.invoiceNumber}, total ${invoice.document?.totals.gross} ETB, registration number ${invoice.irn}`}
+          alt={t(
+            "Receipt {0}, total {1} ETB, registration number {2}",
+            invoice.invoiceNumber,
+            invoice.document?.totals.gross,
+            invoice.irn
+          )}
           className="mx-auto w-full max-w-80 rounded-md border"
         />
       ) : null}
@@ -101,7 +106,7 @@ function CancelForm({ invoice }: { invoice: EInvoice }) {
           {cancel.error.message}
         </p>
       ) : null}
-      <Button type="submit" variant="destructive" disabled={cancel.isPending}>
+      <Button type="submit" variant="destructive" pending={cancel.isPending}>
         {t("Request cancellation")}
       </Button>
     </form>
@@ -114,7 +119,7 @@ function describe(invoice: EInvoice) {
     case "submitting":
       return t(
         "The sale is saved. The receipt appears here once the invoice is registered. Deadline: {0}.",
-        formatDateTime(invoice.dueAt)
+        formatMoment(invoice.dueAt, true)
       )
     case "rejected":
       return t(

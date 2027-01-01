@@ -2,6 +2,7 @@
 import * as React from "react"
 
 import { setSystemBars } from "@/lib/native.ts"
+import { t } from "@/lib/i18n"
 
 type Theme = "dark" | "light" | "system"
 type ResolvedTheme = "dark" | "light"
@@ -226,7 +227,7 @@ export const useTheme = () => {
   const context = React.useContext(ThemeProviderContext)
 
   if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider")
+    throw new Error(t("useTheme must be used within a ThemeProvider"))
   }
 
   return context

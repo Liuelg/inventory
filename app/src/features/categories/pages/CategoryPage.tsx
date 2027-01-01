@@ -1,10 +1,12 @@
 import { useState, useCallback } from "react"
-import { PageHeader } from "@/components/PageHeader"
 import { CategoryTable } from "@/features/categories/components/CategoryTable"
 import { SubCategoryTable } from "@/features/sub-categories/components/SubCategoryTable"
 import { CategoryForm } from "@/features/categories/components/CategoryForm"
 import { SubCategoryForm } from "@/features/sub-categories/components/SubCategoryForm"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PageHeader } from "@/components/erp"
+import { Button } from "@/components/ui/button"
+import { Plus } from "lucide-react"
 import type { Category } from "@/features/categories/types"
 import type { SubCategory } from "@/features/sub-categories/types"
 import { t } from "@/lib/i18n"
@@ -50,31 +52,36 @@ export function CategoryPage() {
       defaultValue="categories"
       value={selectedTab}
       onValueChange={onTabChange}
-      className="flex w-full flex-col"
+      className="page-grid grid gap-x-(--page-gap) gap-y-5"
     >
       <PageHeader
         title={t("Categories")}
-        description={t("Categories and subcategories for the product catalog")}
-        action={
-          selectedTab === "categories"
-            ? { label: t("Add category"), onClick: openAddCategory }
-            : { label: t("Add subcategory"), onClick: openAddSubCategory }
-        }
-      />
-      <TabsList className="shrink-0 md:mt-4">
-        <TabsTrigger value="categories">{t("Categories")}</TabsTrigger>
-        <TabsTrigger value="sub-categories">{t("Subcategories")}</TabsTrigger>
-      </TabsList>
-      <TabsContent
-        value="categories"
-        className="min-h-0 flex-1 md:overflow-hidden"
+        description={t("How the product catalog is grouped")}
       >
+        {selectedTab === "categories" ? (
+          <Button onClick={openAddCategory}>
+            <Plus data-icon="inline-start" />
+            {t("Add category")}
+          </Button>
+        ) : (
+          <Button onClick={openAddSubCategory}>
+            <Plus data-icon="inline-start" />
+            {t("Add subcategory")}
+          </Button>
+        )}
+      </PageHeader>
+      <TabsList className="group-data-horizontal/tabs:h-10">
+        <TabsTrigger value="categories" className="px-3">
+          {t("Categories")}
+        </TabsTrigger>
+        <TabsTrigger value="sub-categories" className="px-3">
+          {t("Subcategories")}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="categories">
         <CategoryTable onEdit={openEditCategory} />
       </TabsContent>
-      <TabsContent
-        value="sub-categories"
-        className="min-h-0 flex-1 md:overflow-hidden"
-      >
+      <TabsContent value="sub-categories">
         <SubCategoryTable onEdit={openEditSubCategory} />
       </TabsContent>
 

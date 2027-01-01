@@ -1,21 +1,16 @@
 import { useMemo, useState } from "react"
-import { PageHeader } from "@/components/PageHeader"
 import { ProductTable } from "../components/ProductTable"
 import { ProductForm } from "../components/ProductForm"
+import { FilterSelect, PageHeader } from "@/components/erp"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Search } from "lucide-react"
+import { Plus, Search } from "lucide-react"
+import { useViewState } from "@/lib/view-state"
 import { useProducts } from "../hooks"
 import { useCategories } from "@/features/categories/hooks"
 import { useSubCategories } from "@/features/sub-categories/hooks"
 import type { Product } from "../types"
+import { matchesProduct } from "../utils"
 import { t } from "@/lib/i18n"
 
 function getCategoryId(product: Product): string {
@@ -35,11 +30,17 @@ function getSubCategoryId(product: Product): string {
 export function ProductPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedCategory, setSelectedCategory] = useState<string>("all")
-  const [selectedSubCategory, setSelectedSubCategory] = useState<string>("all")
+  const [searchQuery, setSearchQuery] = useViewState("name", "")
+  const [selectedCategory, setSelectedCategory] = useViewState(
+    "category",
+    "all"
+  )
+  const [selectedSubCategory, setSelectedSubCategory] = useViewState(
+    "subcategory",
+    "all"
+  )
 
-  const { data: products, isLoading } = useProducts()
+  const { data: products, isLoading, error, refetch } = useProducts()
   const { data: categories } = useCategories()
   const { data: subCategories } = useSubCategories()
 
@@ -54,8 +55,7 @@ export function ProductPage() {
     let result = products
 
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase()
-      result = result.filter((p) => p.name.toLowerCase().includes(q))
+      result = result.filter((p) => matchesProduct(p, searchQuery))
     }
 
     if (selectedCategory && selectedCategory !== "all") {
@@ -66,7 +66,7 @@ export function ProductPage() {
       result = result.filter((p) => getSubCategoryId(p) === selectedSubCategory)
     }
 
-    return result.sort((a, b) => a.name.localeCompare(b.name))
+    return [...result].sort((a, b) => a.name.localeCompare(b.name))
   }, [products, searchQuery, selectedCategory, selectedSubCategory])
 
   const openAdd = () => {
@@ -80,81 +80,78 @@ export function ProductPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="page-grid gap-y-5">
       <PageHeader
         title={t("Products")}
-        count={filteredProducts.length}
-        description={t("Products and their prices")}
-        action={{ label: t("Add product"), onClick: openAdd }}
-      />
+        description={
+          isLoading
+            ? t("Loading")
+            : filteredProducts.length === products?.length
+              ? t("{0} in the catalog", filteredProducts.length)
+              : t(
+                  "{0} of {1} shown",
+                  filteredProducts.length,
+                  products?.length ?? 0
+                )
+        }
+      >
+        <Button onClick={openAdd}>
+          <Plus data-icon="inline-start" />
+          {t("Add product")}
+        </Button>
+      </PageHeader>
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-end sm:gap-3">
-        <div className="col-span-2 grid flex-1 gap-1.5">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">
-            {t("Search by name")}
-          </Label>
-          <div className="relative">
-            <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={t("Search products")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              type="search"
-              aria-label={t("Search products")}
-              className="pl-9 max-sm:pl-9"
-            />
-          </div>
+      <div className="page-row gap-y-2">
+        <div className="relative @2xl:col-span-6 @5xl:col-span-4">
+          <Search
+            aria-hidden
+            strokeWidth={1.5}
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label={t("Search products by name or code")}
+            placeholder={t("Search name or code")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 text-sm"
+          />
         </div>
-        <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">
-            {t("Filter by category")}
-          </Label>
-          <Select
-            value={selectedCategory}
-            onValueChange={(val) => {
-              setSelectedCategory(val)
-              setSelectedSubCategory("all")
-            }}
-          >
-            <SelectTrigger aria-label={t("Category")}>
-              <SelectValue placeholder={t("All categories")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("All categories")}</SelectItem>
-              {categories?.map((c) => (
-                <SelectItem key={c._id} value={c._id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid w-full min-w-0 gap-1.5 sm:w-[220px]">
-          <Label className="text-xs text-muted-foreground max-sm:sr-only">
-            {t("Filter by subcategory")}
-          </Label>
-          <Select
-            value={selectedSubCategory}
-            onValueChange={setSelectedSubCategory}
-          >
-            <SelectTrigger aria-label={t("Subcategory")}>
-              <SelectValue placeholder={t("All subcategories")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("All subcategories")}</SelectItem>
-              {visibleSubCategories.map((sc) => (
-                <SelectItem key={sc._id} value={sc._id}>
-                  {sc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <FilterSelect
+          label={t("Category")}
+          className="col-span-6 w-full @2xl:col-span-3"
+          value={selectedCategory}
+          onChange={(val) => {
+            setSelectedCategory(val)
+            setSelectedSubCategory("all")
+          }}
+          options={[
+            { value: "all", label: t("All categories") },
+            ...(categories ?? []).map((c) => ({ value: c._id, label: c.name })),
+          ]}
+        />
+        <FilterSelect
+          label={t("Subcategory")}
+          className="col-span-6 w-full @2xl:col-span-3"
+          value={selectedSubCategory}
+          onChange={setSelectedSubCategory}
+          options={[
+            { value: "all", label: t("All subcategories") },
+            ...visibleSubCategories.map((sc) => ({
+              value: sc._id,
+              label: sc.name,
+            })),
+          ]}
+        />
       </div>
 
       <ProductTable
         products={filteredProducts}
         isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
+        filterKey={[searchQuery, selectedCategory, selectedSubCategory].join()}
+        isFiltered={!!products?.length}
         onEdit={openEdit}
       />
       {formOpen ? (

@@ -1,14 +1,9 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import type { ReportTransaction } from "../types"
+import { NUMBER_CELL } from "@/components/erp"
+import { formatMoment } from "@/lib/erp-format"
+import { DataTable, type ColumnDef } from "@/components/Table"
+import { time } from "@/lib/utils"
+import type { ReportTransaction, ReportTransactionItem } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
-import { formatDate } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 function formatProductLabel(name: string, price?: number): string {
@@ -18,86 +13,100 @@ function formatProductLabel(name: string, price?: number): string {
   return name
 }
 
+function formatPayment(item: ReportTransactionItem) {
+  return [
+    item.eur && `€${item.eur}`,
+    item.usd && `$${item.usd}`,
+    item.birr && `Br${item.birr}`,
+    item.visa && t("Visa ${0}", item.visa),
+    item.gbp && `£${item.gbp}`,
+  ]
+    .filter(Boolean)
+    .join(" + ")
+}
+
 type Props = {
   data: ReportTransaction[]
   currency: CurrencyCode
 }
 
+/** One product of one sale */
+type Row = { key: string; sale: ReportTransaction; item: ReportTransactionItem }
+
+const label = ({ item }: Row) =>
+  formatProductLabel(item.product.name, item.product.price)
+
+const columns: ColumnDef<Row>[] = [
+  {
+    header: t("Invoice"),
+    value: (r) => r.sale.invoiceNumber,
+    cell: (r) => <span className="font-medium">{r.sale.invoiceNumber}</span>,
+  },
+  {
+    header: t("Date"),
+    value: (r) => time(r.sale.date),
+    cell: (r) => formatMoment(r.sale.date),
+  },
+  { header: t("Product"), value: label, cell: label },
+  {
+    header: t("Code"),
+    value: (r) => r.item.product.code,
+    cell: (r) => r.item.product.code || "–",
+    className: "whitespace-nowrap",
+  },
+  {
+    header: t("Quantity"),
+    value: (r) => r.item.quantity,
+    cell: (r) => r.item.quantity,
+    className: NUMBER_CELL,
+  },
+  {
+    header: t("Payment"),
+    cell: (r) => formatPayment(r.item) || "–",
+    className: NUMBER_CELL,
+  },
+  {
+    header: t("Store"),
+    value: (r) => r.sale.storeName,
+    cell: (r) => r.sale.storeName,
+  },
+  {
+    header: t("Sales person"),
+    value: (r) => r.sale.salesName,
+    cell: (r) => r.sale.salesName || "–",
+  },
+  {
+    header: t("Customer"),
+    value: (r) => r.sale.customerName,
+    cell: (r) => r.sale.customerName || "–",
+  },
+]
+
 export function ReportTransactionsTable({ data }: Props) {
-  if (data.length === 0) {
-    return (
-      <div className="py-8 text-center text-sm text-muted-foreground">
-        {t("No transactions found for the selected period.")}
-      </div>
-    )
-  }
-
+  const rows = data.flatMap((sale) =>
+    sale.items.map((item, i) => ({ key: `${sale._id}-${i}`, sale, item }))
+  )
   return (
-    <div className="flex flex-col gap-4">
-      {data.map((transaction) => (
-        <div
-          key={transaction._id}
-          className="overflow-hidden rounded-xl border"
-        >
-          <div className="flex items-center justify-between gap-x-3 gap-y-0.5 bg-muted/50 px-4 py-2 text-sm max-md:flex-col max-md:items-start">
-            <div className="flex items-center gap-3">
-              <span className="font-medium">{transaction.invoiceNumber}</span>
-              <span className="text-muted-foreground">
-                {transaction.salesName || "—"}
-              </span>
-              {transaction.customerName ? (
-                <span className="text-muted-foreground">
-                  {transaction.customerName}
-                </span>
-              ) : null}
-            </div>
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <span>{transaction.storeName}</span>
-              <span>
-                {transaction.date
-                  ? formatDate(transaction.date)
-                  : "—"}
-              </span>
-            </div>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Product")}</TableHead>
-                <TableHead className="text-right">{t("Qty")}</TableHead>
-                <TableHead className="text-right">{t("Payment")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transaction.items.map((item, idx) => {
-                const priceParts: string[] = []
-                if (item.eur) priceParts.push(`€${item.eur}`)
-                if (item.usd) priceParts.push(`$${item.usd}`)
-                if (item.birr) priceParts.push(`Br${item.birr}`)
-                if (item.visa) priceParts.push(`Visa $${item.visa}`)
-                if (item.gbp) priceParts.push(`£${item.gbp}`)
-
-                return (
-                  <TableRow key={idx}>
-                    <TableCell className="text-sm font-medium whitespace-normal">
-                      {formatProductLabel(
-                        item.product.name,
-                        item.product.price
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {priceParts.join(" | ") || "—"}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      ))}
-    </div>
+    <DataTable
+      name="report-sales"
+      data={rows}
+      columns={columns}
+      keyExtractor={(r) => r.key}
+      mobileRow={(r) => ({
+        title:
+          r.item.quantity > 1
+            ? `${r.item.product.name} × ${r.item.quantity}`
+            : r.item.product.name,
+        detail: [r.sale.invoiceNumber, r.sale.storeName, r.sale.salesName]
+          .filter(Boolean)
+          .join(" · "),
+        value: formatPayment(r.item) || "–",
+        note: formatMoment(r.sale.date),
+      })}
+      search={t("Search invoice, product or person")}
+      emptyMessage={t("No sales in these dates")}
+      fixedHeader
+      pinFirst
+    />
   )
 }

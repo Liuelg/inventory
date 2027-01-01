@@ -6,6 +6,15 @@ export type EInvoiceStatus =
   | "cancel_requested"
   | "cancelled"
 
+export const EINVOICE_LABELS: Record<EInvoiceStatus, string> = {
+  pending: "Waiting",
+  submitting: "Sending",
+  registered: "Registered",
+  rejected: "Needs fixing",
+  cancel_requested: "Cancelling",
+  cancelled: "Cancelled",
+}
+
 export type EInvoiceSummary = {
   _id: string
   sale: string

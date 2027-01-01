@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react"
-import { FormActions } from "@/components/ui/form-actions"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { ErrorText, Field } from "@/components/erp"
+import { FormButtons } from "@/components/inventory"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -29,10 +27,15 @@ export function CategoryForm({
   const [name, setName] = useState("")
   const create = useCreateCategory()
   const update = useUpdateCategory()
+  const error = create.error ?? update.error
+  const { reset: resetCreate } = create
+  const { reset: resetUpdate } = update
 
   useEffect(() => {
     setName(editing?.name ?? "")
-  }, [editing, open])
+    resetCreate()
+    resetUpdate()
+  }, [editing, open, resetCreate, resetUpdate])
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -50,39 +53,25 @@ export function CategoryForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {editing ? t("Edit category") : t("Add category")}
           </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? t("Change the name")
-              : t("Groups products in the catalog")}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            aria-label={t("Category name")}
-            placeholder={t("Category name")}
+          <Field
+            label={t("Name")}
+            autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <FormActions>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={create.isPending || update.isPending}
-            >
-              {editing ? t("Save changes") : t("Add category")}
-            </Button>
-          </FormActions>
+          <ErrorText>{error?.message}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? t("Save") : t("Add category")}
+            pending={create.isPending || update.isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>

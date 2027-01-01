@@ -1,5 +1,9 @@
 import { fetcher } from "@/lib/api-client"
-import type { AccountUser, CreateAccountPayload } from "./types"
+import type {
+  AccountUser,
+  CreateAccountPayload,
+  UpdateAccountPayload,
+} from "./types"
 
 export const accountApi = {
   list: () => fetcher<AccountUser[]>("/api/users"),
@@ -10,10 +14,16 @@ export const accountApi = {
       body: JSON.stringify(payload),
     }),
 
-  update: (id: string, payload: Partial<CreateAccountPayload>) =>
+  update: (id: string, payload: UpdateAccountPayload) =>
     fetcher<AccountUser>(`/api/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
+    }),
+
+  link: (id: string, employee: string) =>
+    fetcher(`/api/users/${id}/link`, {
+      method: "POST",
+      body: JSON.stringify({ employee }),
     }),
 
   delete: (id: string) =>

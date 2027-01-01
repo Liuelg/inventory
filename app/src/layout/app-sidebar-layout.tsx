@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 
+import { ThemeSwitch } from "@/components/ThemeSwitch.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -26,10 +28,17 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar.tsx"
 import { BottomNav } from "@/layout/bottom-nav.tsx"
+import { Breadcrumbs } from "@/layout/breadcrumbs.tsx"
+import { PageTransition } from "@/layout/page-transition.tsx"
+import { SiteSearch } from "@/layout/site-search.tsx"
 import { ChangePasswordDialog } from "@/layout/change-password-dialog.tsx"
-import { useLogout } from "@/hooks/use-logout.ts"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
-import { useSidebarNavItems } from "@/hooks/useSidebar.ts"
+import { useLogout } from "@/hooks/use-logout.ts"
+import {
+  isPathIn,
+  useCurrentModule,
+  useSidebarNavItems,
+} from "@/hooks/useSidebar.ts"
 import { useStore } from "@/features/stores/hooks"
 import { APP_NAME, IS_DEMO } from "@/lib/demo.ts"
 import { ArrowLeft, KeyRound, LogOutIcon, UserIcon } from "lucide-react"
@@ -39,17 +48,40 @@ export type AppSidebarLayoutProps = {
   children?: ReactNode
 }
 
-function SidebarLogo({ name, context }: { name: string; context?: string }) {
+// By company code. A company without an icon gets its first letter instead
+const COMPANY_ICONS: Record<string, string> = {
+  // Only the leaf: the lettering in the full logo is unreadable this small
+  SINA: "/sina.svg#svgView(viewBox(100,-8,247,247))",
+}
+
+function SidebarLogo({
+  name,
+  code,
+  context,
+}: {
+  name: string
+  code?: string
+  context?: string
+}) {
   const { state } = useSidebar()
   const initial = name.trim().charAt(0).toUpperCase()
+  const icon = code ? COMPANY_ICONS[code] : undefined
   return (
     <>
-      <span
-        aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-medium text-brand-foreground"
-      >
-        {initial}
-      </span>
+      {icon ? (
+        <img
+          src={icon}
+          alt=""
+          className="size-8 shrink-0 rounded-lg bg-white ring-1 ring-border"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-medium text-brand-foreground"
+        >
+          {initial}
+        </span>
+      )}
       {state === "collapsed" ? null : (
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-[15px] font-medium text-sidebar-accent-foreground">
@@ -121,24 +153,26 @@ function UserMenu() {
 function MobileTitle({ context }: { context?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const current = useSidebarNavItems().find((item) => item.isActive)
-  const isNested = current && current.to !== pathname && current.to !== "/"
+  const { current } = useCurrentModule()
+  const page = current?.items.find(({ to }) => isPathIn(pathname, to))
+  const isHome = !page || page.to === "/dashboard"
+  const isNested = page && page.to !== pathname
 
   return (
     <div className="flex min-w-0 items-center gap-1 md:hidden">
       {isNested ? (
         <button
           type="button"
-          aria-label={t("Back to {0}", current.title)}
-          onClick={() => navigate(current.to)}
+          aria-label={t("Back to {0}", page.title)}
+          onClick={() => navigate(page.to)}
           className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
         >
           <ArrowLeft className="size-5" strokeWidth={1.5} />
         </button>
       ) : null}
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-lg leading-6 font-medium">
-          {current?.title ?? APP_NAME}
+        <span className="truncate font-heading text-lg leading-6 font-medium">
+          {isHome ? t("Home") : page.title}
         </span>
         {context ? (
           <span className="truncate text-xs text-muted-foreground">
@@ -153,13 +187,18 @@ function MobileTitle({ context }: { context?: string }) {
 const ROLE_CONTEXT: Record<string, string> = {
   admin: t("Admin"),
   stock: t("Stockroom"),
+  hr: "HR",
+  finance: t("Finance"),
 }
 
 export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
-  const { pathname } = useLocation()
   const { data: session } = useAuthSession()
   const { data: userStore } = useStore(session?.store || "")
-  const navItems = useSidebarNavItems()
+  const allNavItems = useSidebarNavItems()
+  // Inside a module, the way back to all of them stands above its own pages
+  const backToModules = allNavItems.find((item) => item.to === "/")
+  const navItems = allNavItems.filter((item) => item !== backToModules)
+  const { modules, current: currentModule } = useCurrentModule()
   const companyName = session?.company?.name ?? APP_NAME
 
   const context =
@@ -185,16 +224,46 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
                 className="gap-3 hover:bg-transparent"
               >
                 <Link to="/">
-                  <SidebarLogo name={companyName} context={context} />
+                  <SidebarLogo
+                    name={companyName}
+                    code={session?.company?.code}
+                    context={context}
+                  />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup className="py-0">
+          {backToModules ? (
+            <SidebarGroup className="py-0">
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={backToModules.tooltip}
+                    className="h-8 gap-2.5 font-normal [&_svg]:text-sidebar-foreground/80"
+                  >
+                    <Link to={backToModules.to}>
+                      <backToModules.icon strokeWidth={1.5} />
+                      <span>{backToModules.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          ) : null}
+          <SidebarGroup
+            key={backToModules ? currentModule?.id : "home"}
+            className="py-0"
+          >
+            {currentModule && modules.length > 1 ? (
+              <SidebarGroupLabel className="font-normal">
+                {currentModule.title}
+              </SidebarGroupLabel>
+            ) : null}
             <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
+              <SidebarMenu className="stagger gap-0.5 [--enter-x:-8px] [--enter-y:0px]">
                 {navItems.map((item) => {
                   const Icon = item.icon
                   return (
@@ -203,7 +272,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
                         asChild
                         isActive={item.isActive}
                         tooltip={item.tooltip}
-                        className="h-8 gap-2.5 font-normal transition-colors data-active:font-normal data-active:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] [&_svg]:text-sidebar-foreground/80 data-active:[&_svg]:text-sidebar-primary"
+                        className="h-8 gap-2.5 font-normal transition-colors data-active:font-normal [&_svg]:text-sidebar-foreground/80 data-active:[&_svg]:text-sidebar-primary"
                       >
                         <Link to={item.to}>
                           <Icon strokeWidth={1.5} />
@@ -219,7 +288,7 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
         </SidebarContent>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-background md:rounded-xl md:ring-1 md:ring-border">
+      <SidebarInset className="parallax-scope min-h-0 min-w-0 overflow-hidden bg-background md:rounded-xl md:ring-1 md:ring-border">
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:h-12">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger className="hidden text-muted-foreground md:inline-flex" />
@@ -228,22 +297,33 @@ export function AppSidebarLayout({ children }: AppSidebarLayoutProps) {
                 session?.role === "sales" && context ? context : companyName
               }
             />
+            <Breadcrumbs />
             {IS_DEMO ? (
-              <span className="truncate text-xs text-muted-foreground">
-                Demo · sample data, resets daily
+              <span className="truncate text-xs text-muted-foreground max-md:shrink-[9]">
+                {t("Demo · sample data, resets daily")}
               </span>
             ) : null}
           </div>
-          <UserMenu />
-        </header>
-        <div
-          key={pathname}
-          className="app-content flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
-        >
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-4 max-md:has-[.phone-fill]:flex max-md:has-[.phone-fill]:min-h-0 max-md:has-[.phone-fill]:flex-1 max-md:has-[.phone-fill]:flex-col max-md:has-[[data-fab]]:pb-24 md:px-6 md:py-6 md:has-[.page-fill]:flex md:has-[.page-fill]:min-h-0 md:has-[.page-fill]:flex-1 md:has-[.page-fill]:flex-col lg:px-8">
-            {children ?? <Outlet />}
+          <div className="flex shrink-0 items-center gap-1">
+            <SiteSearch />
+            <ThemeSwitch className="mx-1.5 max-md:hidden" />
+            <UserMenu />
           </div>
-        </div>
+        </header>
+        {currentModule ? (
+          // Behind the page, and slower than it when scrolling
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-12 bottom-0 overflow-clip"
+          >
+            <currentModule.icon
+              className="parallax-back absolute -top-6 -right-10 size-64 opacity-[0.07] md:size-104"
+              style={{ color: currentModule.color }}
+              strokeWidth={0.75}
+            />
+          </div>
+        ) : null}
+        <PageTransition>{children ?? <Outlet />}</PageTransition>
         <BottomNav context={context} companyName={companyName} />
       </SidebarInset>
     </SidebarProvider>

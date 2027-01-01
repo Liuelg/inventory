@@ -54,7 +54,7 @@ function Revenue({
         {loading ? (
           <Skeleton className="h-[52px] w-48" />
         ) : (
-          <p className="flex items-baseline gap-2 font-mono font-medium tabular-nums">
+          <p className="flex items-baseline gap-2 font-medium tabular-nums">
             <span
               className={cn(
                 "leading-none tracking-tight",
@@ -91,7 +91,7 @@ function Figure({
       <dt className="text-[13px] leading-4 text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "font-mono text-2xl leading-7 font-medium tabular-nums",
+          "text-2xl leading-7 font-medium tabular-nums",
           alert && "text-destructive"
         )}
       >
@@ -120,7 +120,7 @@ function StoreRow({
           <span className="min-w-16 truncate text-[15px] leading-5 font-medium">
             {row.store.name}
           </span>
-          <span className="text-right font-mono text-sm leading-5 font-medium tabular-nums">
+          <span className="text-right text-sm leading-5 font-medium tabular-nums">
             {paidAmounts(row)}
           </span>
         </span>

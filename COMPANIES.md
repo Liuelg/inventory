@@ -30,6 +30,16 @@ The owner login is separate from staff accounts and can't open a company's data.
 docker exec -it inventory-backend node create-owner.js you@example.com
 ```
 
+## A company with sample data
+
+Adds a separate company with stores, products, stock and a month of sales, to try the system without touching real data. It prints the logins once.
+
+```bash
+docker exec -it inventory-backend node create-demo-company.js "Demo Leather" DEMO
+```
+
+Suspend it on the owner page when you are done.
+
 ## PEDS
 
 A PEDS machine of any company other than the first needs the company code in its callback URL: `/api/peds/callback?company=CODE` and `/api/peds/callback/void?company=CODE`.

@@ -1,15 +1,9 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { PasswordInput } from "@/components/PasswordInput"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { AuthStep } from "@/layout/auth-layout"
 import { platformApi } from "../api"
 import { t } from "@/lib/i18n"
 
@@ -33,51 +27,41 @@ export function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="border-b pb-4">
-        <CardTitle className="text-lg font-medium">
-          {t("Owner sign in")}
-        </CardTitle>
-        <CardDescription>
-          {t("For managing companies, not for staff accounts")}
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit}>
-        <CardContent className="flex flex-col gap-4 py-6">
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="owner-email">{t("Email")}</Label>
-            <Input
-              id="owner-email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="owner-password">{t("Password")}</Label>
-            <Input
-              id="owner-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-        </CardContent>
-        <CardFooter className="border-t bg-transparent pt-6">
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? t("Signing in…") : t("Sign in")}
-          </Button>
-        </CardFooter>
+    <AuthStep
+      title={t("Owner sign in")}
+      note={<p>{t("For managing companies, not for staff accounts")}</p>}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="grid gap-2">
+          <Label htmlFor="owner-email">{t("Email")}</Label>
+          <Input
+            id="owner-email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="owner-password">{t("Password")}</Label>
+          <PasswordInput
+            id="owner-password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        <Button type="submit" size="lg" pending={isPending}>
+          {isPending ? t("Signing in…") : t("Sign in")}
+        </Button>
       </form>
-    </Card>
+    </AuthStep>
   )
 }

@@ -1,22 +1,10 @@
-import { useState, useMemo } from "react"
+import { useState } from "react"
+import { Field, SelectField } from "@/components/erp"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { DateInput } from "@/components/ui/date-input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useStores } from "@/features/stores/hooks"
 import { useAuthSession } from "@/hooks/use-auth-session.ts"
-import { cn } from "@/lib/utils"
 import type { ReportType, ReportParams } from "../types"
 import type { CurrencyCode } from "@/features/currency/types"
-import { BarChart3 } from "lucide-react"
-import { startOfMonth, toDateValue } from "@/lib/date"
 import { t } from "@/lib/i18n"
 
 const REPORT_TYPES: { value: ReportType; label: string }[] = [
@@ -29,29 +17,17 @@ const REPORT_TYPES: { value: ReportType; label: string }[] = [
 const CURRENCY_LABELS: Record<CurrencyCode, string> = {
   eur: "EUR (€)",
   usd: "USD ($)",
-  birr: t("Birr (Br)"),
-  visa: t("Visa ($)"),
+  birr: "Birr (Br)",
+  visa: "Visa ($)",
   gbp: "GBP (£)",
 }
 
-function daysAgo(days: number) {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  return date
+function formatDateInput(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
-
-const PRESETS: { label: string; range: () => [Date, Date] }[] = [
-  { label: t("Today"), range: () => [new Date(), new Date()] },
-  { label: t("7 days"), range: () => [daysAgo(6), new Date()] },
-  { label: t("30 days"), range: () => [daysAgo(29), new Date()] },
-  {
-    label: t("This month"),
-    range: () => {
-      const now = new Date()
-      return [startOfMonth(now), now]
-    },
-  },
-]
 
 type Props = {
   onGenerate: (params: ReportParams) => void
@@ -60,21 +36,17 @@ type Props = {
 
 export function ReportFilters({ onGenerate, isLoading }: Props) {
   const { data: session } = useAuthSession()
-  const isAdmin = session?.role === "admin"
+  // Finance sees every store, like an admin
+  const isAdmin = session?.role === "admin" || session?.role === "finance"
   const userStore = session?.store
 
   const [type, setType] = useState<ReportType>("sales")
-  const [startDate, setStartDate] = useState(toDateValue(new Date()))
-  const [endDate, setEndDate] = useState(toDateValue(new Date()))
+  const [startDate, setStartDate] = useState(formatDateInput(new Date()))
+  const [endDate, setEndDate] = useState(formatDateInput(new Date()))
   const [store, setStore] = useState<string>(userStore || "all")
   const [currency, setCurrency] = useState<CurrencyCode>("usd")
 
   const { data: storesData } = useStores()
-
-  const storeLabel = useMemo(() => {
-    if (isAdmin) return t("Store")
-    return t("Store")
-  }, [isAdmin])
 
   const handleStoreChange = (storeId: string) => {
     setStore(storeId)
@@ -100,129 +72,63 @@ export function ReportFilters({ onGenerate, isLoading }: Props) {
   }
 
   return (
-    <Card>
-      <CardContent className="grid w-full grid-cols-2 items-start gap-4 px-4 py-1 md:px-5 xl:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] xl:items-end">
-        <div className="flex min-w-0 flex-col gap-2 max-sm:col-span-2">
-          <Label htmlFor="report-type">{t("Report type")}</Label>
-          <Select value={type} onValueChange={(v) => setType(v as ReportType)}>
-            <SelectTrigger id="report-type" className="w-full">
-              <SelectValue placeholder={t("Select type")} />
-            </SelectTrigger>
-            <SelectContent>
-              {REPORT_TYPES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>
-                  {t.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="page-row items-end gap-y-3">
+      <SelectField
+        label={t("Report")}
+        className="@2xl:col-span-4 @7xl:col-span-2"
+        value={type}
+        onChange={(v) => setType(v as ReportType)}
+        options={REPORT_TYPES}
+      />
 
-        {type !== "remaining" && (
-          <>
-            <div
-              role="group"
-              aria-label={t("Quick dates")}
-              className="col-span-2 flex gap-2 xl:col-span-full"
-            >
-              {PRESETS.map(({ label, range }) => {
-                const [start, end] = range().map(toDateValue)
-                const selected = start === startDate && end === endDate
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setStartDate(start)
-                      setEndDate(end)
-                    }}
-                    className={cn(
-                      "h-9 min-w-0 flex-auto rounded-lg border px-1.5 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-3",
-                      selected
-                        ? "border-brand text-foreground"
-                        : "border-input text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
+      {type !== "remaining" ? (
+        <>
+          <Field
+            label={t("From")}
+            type="date"
+            className="col-span-6 text-sm @2xl:col-span-4 @7xl:col-span-2"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+          <Field
+            label={t("To")}
+            type="date"
+            className="col-span-6 text-sm @2xl:col-span-4 @7xl:col-span-2"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </>
+      ) : null}
 
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="report-start-date">{t("From")}</Label>
-              <DateInput
-                id="report-start-date"
-                value={startDate}
-                onChange={setStartDate}
-              />
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="report-end-date">{t("To")}</Label>
-              <DateInput
-                id="report-end-date"
-                value={endDate}
-                onChange={setEndDate}
-              />
-            </div>
-          </>
+      <SelectField
+        label={t("Store")}
+        className="col-span-6 @2xl:col-span-4 @7xl:col-span-2"
+        placeholder={t("All stores")}
+        value={isAdmin ? store : userStore || "all"}
+        onChange={handleStoreChange}
+        disabled={!isAdmin}
+        options={[
+          ...(isAdmin ? [{ value: "all", label: t("All stores") }] : []),
+          ...(storesData ?? []).map((s) => ({ value: s._id, label: s.name })),
+        ]}
+      />
+      <SelectField
+        label={t("Currency")}
+        className="col-span-6 @2xl:col-span-4 @7xl:col-span-2"
+        value={currency}
+        onChange={(v) => setCurrency(v as CurrencyCode)}
+        options={(Object.keys(CURRENCY_LABELS) as CurrencyCode[]).map(
+          (code) => ({ value: code, label: CURRENCY_LABELS[code] })
         )}
+      />
 
-        <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="report-store">{storeLabel}</Label>
-          <Select
-            value={isAdmin ? store : userStore || "all"}
-            onValueChange={handleStoreChange}
-            disabled={!isAdmin}
-          >
-            <SelectTrigger id="report-store" className="w-full">
-              <SelectValue placeholder={t("All stores")} />
-            </SelectTrigger>
-            <SelectContent>
-              {isAdmin && (
-                <SelectItem value="all">{t("All stores")}</SelectItem>
-              )}
-              {storesData?.map((s) => (
-                <SelectItem key={s._id} value={s._id}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="report-currency">{t("Currency")}</Label>
-          <Select
-            value={currency}
-            onValueChange={(v) => setCurrency(v as CurrencyCode)}
-          >
-            <SelectTrigger id="report-currency" className="w-full">
-              <SelectValue placeholder={t("Select currency")} />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(CURRENCY_LABELS) as CurrencyCode[]).map((code) => (
-                <SelectItem key={code} value={code}>
-                  {CURRENCY_LABELS[code]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="col-span-2 flex xl:col-span-1">
-          <Button
-            onClick={handleGenerate}
-            disabled={isLoading}
-            className="w-full"
-          >
-            <BarChart3 data-icon="inline-start" strokeWidth={1.5} />
-            {isLoading ? t("Generating…") : t("Generate report")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      <Button
+        onClick={handleGenerate}
+        pending={isLoading}
+        className="h-10 @2xl:col-span-4 @7xl:col-span-2"
+      >
+        {isLoading ? t("Generating…") : t("Generate report")}
+      </Button>
+    </div>
   )
 }

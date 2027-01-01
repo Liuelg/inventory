@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -85,7 +84,7 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
             <Label htmlFor="company-code">{t("Company code")}</Label>
             <Input
               {...field("code")}
-              className="font-mono uppercase"
+              className="font-sans uppercase"
               maxLength={20}
               autoComplete="off"
               spellCheck={false}
@@ -124,18 +123,18 @@ export function CompanyForm({ editing, onClose }: CompanyFormProps) {
               </div>
             </>
           )}
-          <FormActions>
+          <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" pending={isPending}>
               {isPending
                 ? t("Saving…")
                 : editing
                   ? t("Save")
                   : t("Add company")}
             </Button>
-          </FormActions>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

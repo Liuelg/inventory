@@ -1,5 +1,5 @@
+import { SwitchField } from "@/components/erp"
 import { useState, useEffect, useMemo } from "react"
-import { FormActions } from "@/components/ui/form-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -251,18 +251,11 @@ export function GoodInForm({
             </Select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              id="goodin-accepted"
-              type="checkbox"
-              checked={form.is_accepted}
-              onChange={(e) => setField("is_accepted", e.target.checked)}
-              className="h-4 w-4 rounded border-border"
-            />
-            <Label htmlFor="goodin-accepted" className="cursor-pointer">
-              {t("Accepted")}
-            </Label>
-          </div>
+          <SwitchField
+            label={t("Accepted")}
+            checked={form.is_accepted}
+            onChange={(isOn) => setField("is_accepted", isOn)}
+          />
 
           <Label>{t("Items")}</Label>
 
@@ -355,7 +348,7 @@ export function GoodInForm({
             {t("+ Add Item")}
           </Button>
 
-          <FormActions>
+          <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
@@ -363,10 +356,10 @@ export function GoodInForm({
             >
               {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" pending={isPending}>
               {editing ? t("Update") : t("Create")}
             </Button>
-          </FormActions>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

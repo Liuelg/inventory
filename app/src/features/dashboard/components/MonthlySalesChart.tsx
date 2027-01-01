@@ -1,4 +1,4 @@
-import { dateLocale, t } from "@/lib/i18n"
+import { formatDate } from "@/lib/date"
 import {
   Bar,
   BarChart,
@@ -16,6 +16,7 @@ import type {
 import type { TooltipProps } from "recharts"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { MonthlySalesData } from "../types"
+import { t } from "@/lib/i18n"
 
 const SERIES_COLORS = [
   "var(--chart-1)",
@@ -48,7 +49,7 @@ function formatCompact(value: number) {
 function monthTitle(key: unknown) {
   if (typeof key !== "string") return t("Monthly sales")
   const [year, month] = key.split("-").map(Number)
-  return new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {
+  return formatDate(new Date(year, month - 1, 1), {
     month: "long",
     year: "numeric",
   })
@@ -86,7 +87,7 @@ function ChartTooltip({ active, payload }: TooltipProps<ValueType, NameType>) {
                 {row.name}
               </span>
             </span>
-            <span className="font-mono tabular-nums">
+            <span className="font-sans tabular-nums">
               {formatCurrency(row.value)}
             </span>
           </li>
@@ -95,7 +96,7 @@ function ChartTooltip({ active, payload }: TooltipProps<ValueType, NameType>) {
       {rows.length > 1 && (
         <p className="mt-2 flex justify-between gap-4 border-t border-border pt-2">
           <span>{t("Total")}</span>
-          <span className="font-mono tabular-nums">
+          <span className="font-sans tabular-nums">
             {formatCurrency(total)}
           </span>
         </p>
@@ -130,7 +131,7 @@ function MonthTick({
         dy={14}
         textAnchor="middle"
         fontSize={11}
-        fontFamily="var(--font-mono)"
+        fontFamily="var(--font-sans)"
         fill={isCurrent ? "var(--foreground)" : "var(--muted-foreground)"}
       >
         {label}
@@ -219,7 +220,7 @@ export function MonthlySalesChart({ data, mode, period, isLoading }: Props) {
             tick={{
               fontSize: 11,
               fill: "var(--muted-foreground)",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-sans)",
             }}
             axisLine={false}
             tickLine={false}

@@ -1,15 +1,17 @@
+import { formatMoment } from "@/lib/erp-format"
+import { formatAmount } from "@/lib/format"
 import { useState } from "react"
+import { PageHeader } from "@/components/erp"
 import { DataTable, type ColumnDef } from "@/components/Table.tsx"
 import { Button } from "@/components/ui/button"
 import { useAuthSession } from "@/hooks/use-auth-session"
-import { formatDateTime } from "@/lib/date"
-import { formatAmount, formatDay } from "@/lib/format"
-import { cn } from "@/lib/utils"
+import { cn, time } from "@/lib/utils"
+import { useViewState } from "@/lib/view-state"
 import { EInvoiceBadge } from "../components/EInvoiceBadge"
 import { ReceiptDialog } from "../components/ReceiptDialog"
 import { TaxSettingsForm } from "../components/TaxSettingsForm"
 import { useEInvoices, useEInvoicingStatus } from "../hooks"
-import type { EInvoice } from "../types"
+import { EINVOICE_LABELS, type EInvoice } from "../types"
 import { t } from "@/lib/i18n"
 
 const OPEN_STATUSES = ["pending", "submitting", "rejected"]
@@ -33,31 +35,55 @@ function Deadline({ invoice }: { invoice: EInvoice }) {
   )
 }
 
-const columns: ColumnDef<EInvoice>[] = [
+const getColumns = (open: (saleId: string) => void): ColumnDef<EInvoice>[] => [
   {
     header: t("Invoice"),
-    cell: (i) => <span className="font-medium">{i.invoiceNumber}</span>,
+    value: (i) => i.invoiceNumber,
+    cell: (i) => (
+      <button
+        type="button"
+        className="rounded-sm font-medium outline-none hover:underline hover:underline-offset-3 focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={(e) => {
+          e.stopPropagation()
+          open(i.sale)
+        }}
+      >
+        {i.invoiceNumber}
+      </button>
+    ),
   },
-  { header: t("Status"), cell: (i) => <EInvoiceBadge status={i.status} /> },
+  {
+    header: t("Status"),
+    value: (i) => EINVOICE_LABELS[i.status],
+    cell: (i) => <EInvoiceBadge status={i.status} />,
+  },
   {
     header: t("Total (ETB)"),
+    value: (i) => i.document?.totals.gross,
     cell: (i) => i.document?.totals.gross.toFixed(2) ?? "-",
     className: "text-right",
   },
   {
-    header: t("VAT"),
+    header: "VAT",
+    value: (i) => i.document?.totals.vat,
     cell: (i) => i.document?.totals.vat.toFixed(2) ?? "-",
     className: "hidden text-right sm:table-cell",
   },
-  { header: t("Deadline"), cell: (i) => <Deadline invoice={i} /> },
+  {
+    header: t("Deadline"),
+    value: (i) => (isOpen(i) ? time(i.dueAt) : undefined),
+    cell: (i) => <Deadline invoice={i} />,
+  },
   {
     header: t("Store"),
+    value: (i) => i.store?.name,
     cell: (i) => i.store?.name ?? "-",
     className: "hidden md:table-cell",
   },
   {
     header: t("Date"),
-    cell: (i) => formatDateTime(i.issuedAt),
+    value: (i) => time(i.issuedAt),
+    cell: (i) => formatMoment(i.issuedAt, true),
     className: "hidden md:table-cell",
   },
 ]
@@ -65,8 +91,14 @@ const columns: ColumnDef<EInvoice>[] = [
 export function EInvoicesPage() {
   const { data: session } = useAuthSession()
   const { data: status } = useEInvoicingStatus()
-  const { data: invoices, isLoading, error } = useEInvoices(!!status?.enabled)
-  const [onlyOpen, setOnlyOpen] = useState(false)
+  const {
+    data: invoices,
+    isLoading,
+    error,
+    refetch,
+  } = useEInvoices(!!status?.enabled)
+  const [shown, setShown] = useViewState("shown", "all")
+  const onlyOpen = shown === "open"
   const [saleId, setSaleId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -74,33 +106,28 @@ export function EInvoicesPage() {
   const rows = (invoices ?? []).filter((i) => !onlyOpen || isOpen(i))
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] leading-tight font-medium max-md:sr-only">
-            {t("Tax invoices")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {openCount
-              ? t("{0} not registered yet", openCount)
-              : t("Everything is registered")}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            aria-pressed={onlyOpen}
-            onClick={() => setOnlyOpen((v) => !v)}
-          >
-            {onlyOpen ? t("Show all") : t("Show unregistered")}
+    <div className="page-grid gap-y-5">
+      <PageHeader
+        title={t("Tax invoices")}
+        description={
+          openCount
+            ? t("{0} not registered yet", openCount)
+            : t("Everything is registered")
+        }
+      >
+        <Button
+          variant="outline"
+          aria-pressed={onlyOpen}
+          onClick={() => setShown(onlyOpen ? "all" : "open")}
+        >
+          {onlyOpen ? t("Show all") : t("Show unregistered")}
+        </Button>
+        {session?.role === "admin" ? (
+          <Button onClick={() => setSettingsOpen(true)}>
+            {t("Tax settings")}
           </Button>
-          {session?.role === "admin" ? (
-            <Button onClick={() => setSettingsOpen(true)}>
-              {t("Tax settings")}
-            </Button>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </PageHeader>
       {status?.isTest ? (
         <p className="rounded-lg border bg-card px-3 py-2 text-sm text-subtle-foreground">
           {t(
@@ -108,21 +135,21 @@ export function EInvoicesPage() {
           )}
         </p>
       ) : null}
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error.message}
-        </p>
-      ) : null}
       <DataTable
         data={rows}
-        columns={columns}
+        columns={getColumns(setSaleId)}
         keyExtractor={(i) => i._id}
         loading={isLoading}
-        emptyMessage={t("No tax invoices yet")}
+        error={error}
+        onRetry={refetch}
+        search={t("Search invoice, store or status")}
+        filterKey={shown}
+        emptyMessage={
+          onlyOpen ? t("Everything is registered") : t("No tax invoices yet")
+        }
         mobileRow={(i) => ({
-          name: i.invoiceNumber,
           title: i.invoiceNumber,
-          detail: [formatDay(i.issuedAt), i.store?.name]
+          detail: [formatMoment(i.issuedAt), i.store?.name]
             .filter(Boolean)
             .join(" · "),
           value: i.document
@@ -133,7 +160,6 @@ export function EInvoicesPage() {
           ) : (
             <EInvoiceBadge status={i.status} />
           ),
-          onPress: () => setSaleId(i.sale),
         })}
         onRowClick={(i) => setSaleId(i.sale)}
       />

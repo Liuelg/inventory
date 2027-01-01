@@ -1,56 +1,48 @@
 import { Fragment, type ReactNode } from "react"
-import { MoreVertical, type LucideIcon } from "lucide-react"
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { RowSheet, type RowAction } from "@/components/row-actions"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
-
-export interface RowAction {
-  label: string
-  icon: LucideIcon
-  onSelect: () => void
-  destructive?: boolean
-  disabled?: boolean
-}
+import { cn } from "@/lib/utils"
 
 export interface MobileRow {
-  /** Used in the label of the row's menu button */
-  name: string
   media?: ReactNode
   title: ReactNode
   detail?: ReactNode
   /** Right-hand side: the figure, and a quieter line below it */
   value?: ReactNode
   note?: ReactNode
+  /** A switch or button of its own, beside the row */
+  control?: ReactNode
   onPress?: () => void
-  actions?: RowAction[]
 }
 
-export interface MobileListProps<T> {
+/** Rows with the same key sit under one heading */
+export type MobileGroup = { key: string; label: ReactNode; note?: ReactNode }
+
+interface MobileListProps<T> {
   data: T[]
   row: (item: T) => MobileRow
   keyExtractor: (item: T) => string | number
-  /** Rows with the same key sit under one heading */
-  group?: (item: T) => { key: string; label: ReactNode; note?: ReactNode }
+  group?: (item: T) => MobileGroup
+  actions?: (item: T) => RowAction[]
+  rowName?: (item: T) => string | undefined
+  /** Totals, below the rows */
+  footer?: T
   loading?: boolean
-  emptyMessage?: ReactNode
+  /** Shown when there are no rows */
+  empty?: ReactNode
 }
 
 function RowBody({ row }: { row: MobileRow }) {
   return (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="line-clamp-2 text-[15px] leading-5 font-medium">
+        <span className="line-clamp-2 text-[15px] leading-5 font-medium break-words">
           {row.title}
         </span>
         {row.detail ? (
-          <span className="line-clamp-1 text-[13px] leading-[18px] break-all text-muted-foreground">
+          <span className="line-clamp-2 text-[13px] leading-[18px] break-words text-muted-foreground">
             {row.detail}
           </span>
         ) : null}
@@ -58,7 +50,7 @@ function RowBody({ row }: { row: MobileRow }) {
       {row.value != null || row.note ? (
         <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
           {row.value != null ? (
-            <span className="font-mono text-sm leading-5 font-medium tabular-nums">
+            <span className="text-sm leading-5 font-medium tabular-nums">
               {row.value}
             </span>
           ) : null}
@@ -73,40 +65,17 @@ function RowBody({ row }: { row: MobileRow }) {
   )
 }
 
-function RowMenu({ row }: { row: MobileRow }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("Actions for {0}", row.name)}
-        className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted"
-      >
-        <MoreVertical className="size-[18px]" strokeWidth={1.5} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        {row.actions?.map((action) => (
-          <DropdownMenuItem
-            key={action.label}
-            variant={action.destructive ? "destructive" : "default"}
-            disabled={action.disabled}
-            onSelect={action.onSelect}
-          >
-            <action.icon strokeWidth={1.5} />
-            {action.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 /** A table's rows on a phone: everything that matters without scrolling sideways */
 export function MobileList<T>({
   data,
   row,
   keyExtractor,
   group,
+  actions,
+  rowName,
+  footer,
   loading,
-  emptyMessage,
+  empty,
 }: MobileListProps<T>) {
   if (loading) {
     return (
@@ -126,9 +95,9 @@ export function MobileList<T>({
 
   if (data.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-input px-6 py-12 text-center text-sm text-muted-foreground">
-        {emptyMessage}
-      </p>
+      <div className="rounded-xl border border-dashed border-input px-6 py-12 text-center text-sm text-muted-foreground">
+        {empty}
+      </div>
     )
   }
 
@@ -140,6 +109,7 @@ export function MobileList<T>({
         const startsGroup =
           heading &&
           heading.key !== (index > 0 ? group?.(data[index - 1]).key : null)
+        const rowActions = actions?.(item) ?? []
         return (
           <Fragment key={keyExtractor(item)}>
             {startsGroup ? (
@@ -149,17 +119,16 @@ export function MobileList<T>({
                   index > 0 && "pt-6"
                 )}
               >
-                <h2 className="font-medium text-subtle-foreground">
+                <h2 className="font-sans font-medium text-subtle-foreground">
                   {heading.label}
                 </h2>
-                <span className="font-mono tabular-nums">{heading.note}</span>
+                <span className="tabular-nums">{heading.note}</span>
               </li>
             ) : null}
             <li
               className={cn(
-                "flex min-h-16 items-center gap-3 px-4 transition-colors has-[[data-press]:active]:bg-muted/60",
-                startsGroup && "border-t border-border",
-                "border-b border-border"
+                "flex min-h-16 items-center gap-3 border-b border-border px-4 transition-colors has-[[data-press]:active]:bg-muted/60",
+                (startsGroup || index === 0) && "border-t"
               )}
             >
               {content.media}
@@ -177,11 +146,21 @@ export function MobileList<T>({
                   <RowBody row={content} />
                 </div>
               )}
-              {content.actions?.length ? <RowMenu row={content} /> : null}
+              {content.control}
+              {rowActions.length > 0 ? (
+                <div className="-mr-2 shrink-0">
+                  <RowSheet actions={rowActions} name={rowName?.(item)} />
+                </div>
+              ) : null}
             </li>
           </Fragment>
         )
       })}
+      {footer ? (
+        <li className="flex min-h-16 items-center gap-3 px-4 py-3">
+          <RowBody row={row(footer)} />
+        </li>
+      ) : null}
     </ul>
   )
 }

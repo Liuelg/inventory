@@ -1,0 +1,93 @@
+# The new ERP version, next to the live site on the same server.
+#
+#   docker compose -f docker-compose.erp.yml up -d --build
+#
+# The project name keeps its containers, network, database and pictures apart
+# from the live site, so it can never read or change the live data. Telegram,
+# PEDS and tax registration are left off here. See ERP-PREVIEW.md.
+name: inventory-erp
+
+services:
+  backend:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - MONGO_URI=mongodb://mongo:27017/inventory_erp${ERP_DEMO:+_demo}
+      - JWT_SECRET=${ERP_JWT_SECRET:?Set ERP_JWT_SECRET in .env (use a different value from the live JWT_SECRET)}
+      - JWT_EXPIRES_IN=1d
+      - EINVOICE_PROVIDER=off
+      # ERP_DEMO=true in .env: anyone signs in with one click, sample data only,
+      # reset every day. It uses a database of its own.
+      - DEMO_MODE=${ERP_DEMO:-false}
+      - NODE_ENV=production
+    expose:
+      - "3000"
+    volumes:
+      - erp-uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - erp-network
+    # Limits: if this copy needs too much memory, it stops and not the live site
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: &small-logs
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mongo:
+    image: mongo:6
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - erp-mongo-data:/data/db
+    expose:
+      - "27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 60s
+    networks:
+      - erp-network
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *small-logs
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        VITE_DEMO_MODE: ${ERP_DEMO:-false}
+    restart: unless-stopped
+    ports:
+      - "${ERP_PORT:-8090}:80"
+    volumes:
+      - erp-uploads:/usr/share/nginx/html/uploads:ro
+    depends_on:
+      - backend
+    networks:
+      - erp-network
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *small-logs
+
+volumes:
+  erp-mongo-data:
+  erp-uploads:
+
+networks:
+  erp-network:
+    driver: bridge

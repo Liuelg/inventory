@@ -10,6 +10,22 @@ import Transfer from "../models/Transfer.js";
 
 const router = Router();
 
+const sameText = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+
+/** Tidies the code in the request; returns what is wrong with it, if anything. */
+async function codeProblem(body, productId) {
+  if (body.code === undefined) return null;
+  body.code = String(body.code ?? "").trim();
+  if (body.code.length > 50) return "The product code can have 50 characters at most";
+  if (!body.code) return null;
+  const other = await Product.findOne({ code: sameText(body.code), _id: { $ne: productId } });
+  return other && `The code ${other.code} already belongs to "${other.name}"`;
+}
+
+/** Two people saving the same code at once get past codeProblem. */
+const saveProblem = (err) =>
+  err.code === 11000 && err.keyPattern?.code ? "Another product already has this code" : err.message;
+
 router.post("/", async (req, res) => {
   try {
     const body = req.body;
@@ -23,18 +39,23 @@ router.post("/", async (req, res) => {
     const name = body.name?.trim();
     if (name) {
       const existing = await Product.findOne({
-        name: { $regex: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }
+        name: sameText(name)
       });
       if (existing) {
         return res.status(409).json({ message: `A product named "${existing.name}" already exists.` });
       }
     }
 
+    const problem = await codeProblem(body);
+    if (problem) return res.status(409).json({ message: problem });
+    // Only products without the field may share having no code
+    if (!body.code) delete body.code;
+
     const newProduct = new Product(body);
     const savedProduct = await newProduct.save();
     return res.status(201).json(savedProduct);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: saveProblem(err) });
   }
 });
 
@@ -76,9 +97,14 @@ router.patch("/:id", async (req, res) => {
       delete body.taxType;
     }
 
+    const problem = await codeProblem(body, req.params.id);
+    if (problem) return res.status(409).json({ message: problem });
+    const { code, ...rest } = body;
+    const change = code === "" ? { $set: rest, $unset: { code: 1 } } : { $set: body };
+
     const oldProduct = await Product.findByIdAndUpdate(
       req.params.id,
-      { $set: body },
+      change,
       { new: false, runValidators: true }
     );
 
@@ -108,7 +134,7 @@ router.patch("/:id", async (req, res) => {
     if (err.kind === "ObjectId") {
       return res.status(400).json({ message: "Invalid Product ID format" });
     }
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: saveProblem(err) });
   }
 });
 
@@ -237,6 +263,8 @@ router.post("/merge-duplicates", async (req, res) => {
 
       // Delete duplicate products
       await Product.deleteMany({ _id: { $in: dupIds } });
+      const code = !canonical.code && duplicates.find((d) => d.code)?.code;
+      if (code) await Product.updateOne({ _id: canonical._id }, { $set: { code } });
 
       // Clean up duplicate images
       for (const dup of duplicates) {

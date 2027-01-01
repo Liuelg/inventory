@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { PageHeader } from "@/components/PageHeader"
+import { PageHeader } from "@/components/erp"
+import { Button } from "@/components/ui/button"
+import { Plus } from "lucide-react"
 import { AccountTable } from "../components/AccountTable"
 import { AccountForm } from "../components/AccountForm"
 import { t } from "@/lib/i18n"
@@ -8,18 +10,20 @@ export function AccountsPage() {
   const [formOpen, setFormOpen] = useState(false)
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="page-grid gap-y-5">
       <PageHeader
         title={t("Accounts")}
-        description={t("Staff accounts and roles")}
-        action={{ label: t("Add account"), onClick: () => setFormOpen(true) }}
-      />
+        description={t(
+          "Who can sign in. New accounts are for employees in HR."
+        )}
+      >
+        <Button onClick={() => setFormOpen(true)}>
+          <Plus data-icon="inline-start" />
+          {t("Add account")}
+        </Button>
+      </PageHeader>
       <AccountTable />
-      <AccountForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        onSuccess={() => setFormOpen(false)}
-      />
+      {formOpen ? <AccountForm onClose={() => setFormOpen(false)} /> : null}
     </div>
   )
 }

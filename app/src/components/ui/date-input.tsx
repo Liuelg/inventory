@@ -1,4 +1,5 @@
-import { Input } from "@/components/ui/input"
+import type { ChangeEvent, ComponentProps } from "react"
+
 import {
   ETHIOPIAN_MONTHS,
   ethiopianMonthLength,
@@ -7,14 +8,13 @@ import {
   toEthiopian,
   type EthiopianDate,
 } from "@/lib/date"
-import { language, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 
-type Props = {
-  id?: string
-  /** "2026-12-27", or "" for no date */
-  value: string
-  onChange: (value: string) => void
-}
+/** Used like any date input: its value is "2026-12-27", or "" for no date */
+type Props = Pick<
+  ComponentProps<"input">,
+  "id" | "value" | "onChange" | "required" | "disabled" | "aria-label"
+>
 
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i)
@@ -23,7 +23,17 @@ const selectClass =
   "h-full min-w-0 cursor-pointer appearance-none bg-transparent text-center text-sm outline-none focus-visible:text-brand [&>option]:bg-popover [&>option]:text-popover-foreground"
 
 /** The browser's date picker is always Gregorian, so Amharic gets its own */
-function EthiopianDateInput({ id, value, onChange }: Props) {
+export function EthiopianDateInput({
+  id,
+  value: given,
+  onChange: report,
+  required,
+  disabled,
+  "aria-label": label,
+}: Props) {
+  const value = String(given ?? "")
+  const onChange = (next: string) =>
+    report?.({ target: { value: next } } as ChangeEvent<HTMLInputElement>)
   const today = toEthiopian(new Date())
   const date = value ? toEthiopian(new Date(`${value}T00:00:00`)) : null
   const { year, month } = date ?? today
@@ -43,9 +53,12 @@ function EthiopianDateInput({ id, value, onChange }: Props) {
   return (
     <div
       role="group"
-      className="flex h-10 w-full min-w-0 items-center rounded-lg border border-input bg-transparent px-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 max-sm:h-11 dark:bg-input/30"
+      aria-label={label}
+      className="flex h-10 w-full min-w-0 items-center rounded-lg border border-input bed px-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 max-sm:h-11"
     >
       <select
+        required={required}
+        disabled={disabled}
         id={id}
         aria-label={t("Month")}
         className={`${selectClass} flex-[2]`}
@@ -60,6 +73,8 @@ function EthiopianDateInput({ id, value, onChange }: Props) {
         ))}
       </select>
       <select
+        required={required}
+        disabled={disabled}
         aria-label={t("Day")}
         className={`${selectClass} flex-1`}
         value={date?.day ?? ""}
@@ -73,6 +88,8 @@ function EthiopianDateInput({ id, value, onChange }: Props) {
         ))}
       </select>
       <select
+        required={required}
+        disabled={disabled}
         aria-label={t("Year")}
         className={`${selectClass} flex-[1.4]`}
         value={date?.year ?? ""}
@@ -86,17 +103,5 @@ function EthiopianDateInput({ id, value, onChange }: Props) {
         ))}
       </select>
     </div>
-  )
-}
-
-export function DateInput(props: Props) {
-  if (language === "am") return <EthiopianDateInput {...props} />
-  return (
-    <Input
-      id={props.id}
-      type="date"
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value)}
-    />
   )
 }

@@ -20,6 +20,7 @@ import { useCategories } from "@/features/categories/hooks"
 import { useSubCategories } from "@/features/sub-categories/hooks"
 import { useCreateProductGroup, useUpdateProductGroup } from "../hooks"
 import type { ProductGroup, ProductGroupPayload } from "../types"
+import { t } from "@/lib/i18n"
 
 interface ProductGroupFormProps {
   open: boolean
@@ -96,17 +97,13 @@ function getInitialState(editing?: ProductGroup | null): ProductGroupFormState {
     items: editing.items.length
       ? editing.items.map((i) => ({
           _key: nextKey(),
-          name: typeof i.product === "object" ? i.product.name ?? "" : "",
+          name: typeof i.product === "object" ? (i.product.name ?? "") : "",
           quantity: String(i.quantity),
           image: getProductImage(i.product),
           category:
-            typeof i.product === "object"
-              ? getId(i.product.category)
-              : "",
+            typeof i.product === "object" ? getId(i.product.category) : "",
           subCategory:
-            typeof i.product === "object"
-              ? getId(i.product.subCategory)
-              : "",
+            typeof i.product === "object" ? getId(i.product.subCategory) : "",
         }))
       : [createEmptyItem()],
   }
@@ -215,7 +212,7 @@ export function ProductGroupForm({
     setError(null)
 
     if (!form.name.trim()) {
-      setError("Group name is required.")
+      setError(t("Group name is required."))
       return
     }
 
@@ -223,7 +220,7 @@ export function ProductGroupForm({
       (i) => i.name.trim() && Number(i.quantity) > 0
     )
     if (validItems.length === 0) {
-      setError("Please add at least one valid product.")
+      setError(t("Please add at least one valid product."))
       return
     }
 
@@ -250,44 +247,47 @@ export function ProductGroupForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-[600px] md:max-w-[800px] w-full">
+      <DialogContent className="max-h-[90vh] w-full overflow-auto sm:max-w-[600px] md:max-w-[800px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Product Group" : "Add Product Group"}
+            {editing ? t("Edit Product Group") : t("Add Product Group")}
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full mt-2">
+        <form
+          onSubmit={handleSubmit}
+          className="mt-2 flex w-full flex-col gap-5"
+        >
           {error ? (
-            <p className="text-destructive text-sm font-medium" role="alert">
+            <p className="text-sm font-medium text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
           <div className="grid gap-2">
-            <Label htmlFor="group-name">Name</Label>
+            <Label htmlFor="group-name">{t("Name")}</Label>
             <Input
               id="group-name"
-              placeholder="Group name"
+              placeholder={t("Group name")}
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label>Group Image</Label>
+            <Label>{t("Group Image")}</Label>
             <div className="flex items-center gap-3">
               {form.image ? (
                 <div className="relative">
                   <img
                     src={form.image}
                     alt="Preview"
-                    className="h-20 w-20 rounded-md object-cover border"
+                    className="h-20 w-20 rounded-md border object-cover"
                   />
                   <button
                     type="button"
                     onClick={() => setField("image", "")}
-                    className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
+                    className="text-destructive-foreground absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -295,7 +295,7 @@ export function ProductGroupForm({
               ) : null}
               <label className="flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent">
                 <ImagePlus className="h-4 w-4" />
-                {form.image ? "Change Image" : "Upload Image"}
+                {form.image ? t("Change Image") : t("Upload Image")}
                 <input
                   type="file"
                   accept="image/*"
@@ -304,7 +304,7 @@ export function ProductGroupForm({
                     const file = e.target.files?.[0]
                     if (!file) return
                     if (file.size > 2 * 1024 * 1024) {
-                      setError("Image must be smaller than 2MB")
+                      setError(t("Image must be smaller than 2MB"))
                       return
                     }
                     const reader = new FileReader()
@@ -319,7 +319,9 @@ export function ProductGroupForm({
           </div>
 
           <div className="space-y-3">
-            <Label className="font-medium text-sm block border-b pb-1.5">Products</Label>
+            <Label className="block border-b pb-1.5 text-sm font-medium">
+              {t("Products")}
+            </Label>
 
             <div className="flex flex-col gap-3">
               {form.items.map((item) => {
@@ -329,15 +331,17 @@ export function ProductGroupForm({
                 return (
                   <div
                     key={item._key}
-                    className="grid grid-cols-1 sm:grid-cols-[1fr_100px_40px] gap-3 items-start border p-3 rounded-lg"
+                    className="grid grid-cols-1 items-start gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_100px_40px]"
                   >
                     {/* Left column: name row + category row */}
                     <div className="grid gap-2">
                       {/* Name + image on same row */}
                       <div className="grid gap-1">
-                        <Label className="text-xs text-muted-foreground">Product Name</Label>
+                        <Label className="text-xs text-muted-foreground">
+                          {t("Product Name")}
+                        </Label>
                         <div className="flex items-center gap-2">
-                          <label className="flex cursor-pointer shrink-0 items-center justify-center rounded-md border border-input bg-background h-9 w-9 hover:bg-accent">
+                          <label className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background hover:bg-accent">
                             <ImagePlus className="h-4 w-4" />
                             <input
                               type="file"
@@ -347,12 +351,15 @@ export function ProductGroupForm({
                                 const file = e.target.files?.[0]
                                 if (!file) return
                                 if (file.size > 2 * 1024 * 1024) {
-                                  setError("Image must be smaller than 2MB")
+                                  setError(t("Image must be smaller than 2MB"))
                                   return
                                 }
                                 const reader = new FileReader()
                                 reader.onloadend = () => {
-                                  setItemImage(item._key, reader.result as string)
+                                  setItemImage(
+                                    item._key,
+                                    reader.result as string
+                                  )
                                 }
                                 reader.readAsDataURL(file)
                               }}
@@ -363,12 +370,12 @@ export function ProductGroupForm({
                               <img
                                 src={item.image}
                                 alt="Preview"
-                                className="h-9 w-9 rounded-md object-cover border"
+                                className="h-9 w-9 rounded-md border object-cover"
                               />
                               <button
                                 type="button"
                                 onClick={() => setItemImage(item._key, "")}
-                                className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
+                                className="text-destructive-foreground absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive"
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>
@@ -376,7 +383,7 @@ export function ProductGroupForm({
                           ) : null}
                           <Input
                             type="text"
-                            placeholder="Enter product name"
+                            placeholder={t("Enter product name")}
                             value={item.name}
                             onChange={(e) =>
                               setItemField(item._key, "name", e.target.value)
@@ -389,15 +396,17 @@ export function ProductGroupForm({
                       {/* Category + SubCategory row */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="grid gap-1">
-                          <Label className="text-xs text-muted-foreground">Category</Label>
+                          <Label className="text-xs text-muted-foreground">
+                            {t("Category")}
+                          </Label>
                           <Select
                             value={item.category}
                             onValueChange={(v) =>
                               setItemField(item._key, "category", v)
                             }
                           >
-                            <SelectTrigger className="w-full h-9 text-xs">
-                              <SelectValue placeholder="Select" />
+                            <SelectTrigger className="h-9 w-full text-xs">
+                              <SelectValue placeholder={t("Select")} />
                             </SelectTrigger>
                             <SelectContent>
                               {categories?.map((c) => (
@@ -410,7 +419,9 @@ export function ProductGroupForm({
                         </div>
 
                         <div className="grid gap-1">
-                          <Label className="text-xs text-muted-foreground">Sub Category</Label>
+                          <Label className="text-xs text-muted-foreground">
+                            {t("Sub Category")}
+                          </Label>
                           <Select
                             value={item.subCategory}
                             onValueChange={(v) =>
@@ -418,10 +429,12 @@ export function ProductGroupForm({
                             }
                             disabled={!item.category}
                           >
-                            <SelectTrigger className="w-full h-9 text-xs">
+                            <SelectTrigger className="h-9 w-full text-xs">
                               <SelectValue
                                 placeholder={
-                                  item.category ? "Select" : "Category first"
+                                  item.category
+                                    ? t("Select")
+                                    : t("Category first")
                                 }
                               />
                             </SelectTrigger>
@@ -439,7 +452,9 @@ export function ProductGroupForm({
 
                     {/* Quantity */}
                     <div className="grid gap-1">
-                      <Label className="text-xs text-muted-foreground">Qty</Label>
+                      <Label className="text-xs text-muted-foreground">
+                        {t("Qty")}
+                      </Label>
                       <Input
                         type="number"
                         min="1"
@@ -476,20 +491,20 @@ export function ProductGroupForm({
               className="mt-1"
               onClick={addItem}
             >
-              + Add Product
+              {t("+ Add Product")}
             </Button>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t mt-2">
+          <div className="mt-2 flex justify-end gap-2 border-t pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {editing ? "Update" : "Create"}
+            <Button type="submit" pending={isPending}>
+              {editing ? t("Update") : t("Create")}
             </Button>
           </div>
         </form>

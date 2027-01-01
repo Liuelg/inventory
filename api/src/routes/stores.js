@@ -56,7 +56,7 @@ router.get('/:id', async (req, res) => {
   try {
     const store = await Store.findById(req.params.id)
       .populate('manager_id')
-      .populate('items.item_id', 'name image category price prices')
+      .populate('items.item_id', 'name code image category price prices')
       .populate('items.group', 'name image');
 
     if (!store) return res.status(404).json({ message: 'Store not found' });

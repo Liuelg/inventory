@@ -1,21 +1,12 @@
 import { useState, useEffect } from "react"
-import { FormActions } from "@/components/ui/form-actions"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { ErrorText, Field, SelectField } from "@/components/erp"
+import { FormButtons } from "@/components/inventory"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useCategories } from "@/features/categories/hooks"
 import { useCreateSubCategory, useUpdateSubCategory } from "../hooks"
 import type { SubCategory } from "../types"
@@ -39,11 +30,16 @@ export function SubCategoryForm({
   const { data: categories } = useCategories()
   const create = useCreateSubCategory()
   const update = useUpdateSubCategory()
+  const error = create.error ?? update.error
+  const { reset: resetCreate } = create
+  const { reset: resetUpdate } = update
 
   useEffect(() => {
     setName(editing?.name ?? "")
     setCategoryId(editing ? editing.categoryId : "")
-  }, [editing, open])
+    resetCreate()
+    resetUpdate()
+  }, [editing, open, resetCreate, resetUpdate])
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -63,51 +59,35 @@ export function SubCategoryForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {editing ? t("Edit subcategory") : t("Add subcategory")}
           </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? t("Change the name or its category")
-              : t("Belongs to one category")}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            aria-label={t("Subcategory name")}
-            placeholder={t("Subcategory name")}
+          <Field
+            label={t("Name")}
+            autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Select value={categoryId} onValueChange={setCategoryId}>
-            <SelectTrigger>
-              <SelectValue placeholder={t("Select category")} />
-            </SelectTrigger>
-            <SelectContent>
-              {categories?.map((c) => (
-                <SelectItem key={c._id} value={c._id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FormActions>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={create.isPending || update.isPending}
-            >
-              {editing ? t("Save changes") : t("Add subcategory")}
-            </Button>
-          </FormActions>
+          <SelectField
+            label={t("Category")}
+            placeholder={t("Choose a category")}
+            value={categoryId}
+            onChange={setCategoryId}
+            options={(categories ?? []).map((c) => ({
+              value: c._id,
+              label: c.name,
+            }))}
+          />
+          <ErrorText>{error?.message}</ErrorText>
+          <FormButtons
+            submitLabel={editing ? t("Save") : t("Add subcategory")}
+            pending={create.isPending || update.isPending}
+            onCancel={() => onOpenChange(false)}
+          />
         </form>
       </DialogContent>
     </Dialog>
