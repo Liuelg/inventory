@@ -15,6 +15,14 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 9
         versionName "2.0"
+        manifestPlaceholders = [appLabel: "@string/app_name", plainHttp: "false"]
+        // "npm run mobile:test": a second app next to the real one, for a test
+        // server without https
+        if (project.hasProperty("testApp")) {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+            manifestPlaceholders = [appLabel: "IMS Test", plainHttp: "true"]
+        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

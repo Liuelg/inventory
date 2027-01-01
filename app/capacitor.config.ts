@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   // Separate from dist/, which holds the website build
   webDir: "dist-mobile",
   backgroundColor: "#161615",
+  // Only for the test app: a page on https may not call a plain http server
+  ...(process.env.MOBILE_TEST && { server: { androidScheme: "http" } }),
 }
 
 export default config

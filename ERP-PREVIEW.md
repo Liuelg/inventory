@@ -43,6 +43,27 @@ The sign-in page then has one button per role. Everyone shares the same sample d
 
 This uses its own database (`inventory_erp_demo`). What was entered before stays in `inventory_erp` and is back after removing the `ERP_DEMO` line and running the last command again. Never enter real data while visitors can sign in.
 
+## Test with new data
+
+Every company has its own database, so a new company is a clean start and nothing has to be erased. Turn the visitors' mode off, which brings back the normal sign-in, then create an owner and add the company at `/owner`:
+
+```bash
+cd ~/inventory-erp && sed -i '/^ERP_DEMO=/d' .env
+docker compose -f docker-compose.erp.yml up -d --build
+docker compose -f docker-compose.erp.yml exec backend node create-owner.js you@example.com
+```
+
+## Phone app for this copy
+
+The branch `app-erp` has the phone version too. To run it here instead of `erp`:
+
+```bash
+cd ~/inventory-erp && git remote set-branches --add origin app-erp && git fetch origin && git checkout app-erp
+docker compose -f docker-compose.erp.yml up -d --build
+```
+
+On your own computer, in `app/`, `npm run mobile:test -- http://165.232.32.216:8090` builds `app/android/apk/IMS-Test.apk`. It is called IMS Test and installs next to the real app. It uses plain `http`, so sample data only.
+
 ## Update
 
 ```bash
